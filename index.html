@@ -182,6 +182,17 @@ nav#tabs button{min-width:0;font-size:10.5px}
 @keyframes updIn{from{opacity:0}to{opacity:1}}
 textarea{font:inherit;font-size:16px;color:var(--text);background:var(--card2);border:1px solid transparent;border-radius:10px;padding:10px;width:100%;min-height:240px;resize:vertical}
 textarea:focus{outline:none;border-color:var(--acc)}
+#impTa{min-height:130px}
+.imp-ex{padding:10px 0;border-bottom:1px solid var(--line)}.imp-ex:last-child{border-bottom:0}
+.imp-ex select{margin-top:6px;font-size:15px;padding:8px}
+.imp-part{gap:8px;margin-top:6px}.imp-part select{margin-top:0}.imp-hint{font-size:12px;color:var(--warn);margin-top:4px}
+.imp-b{flex:none;width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700}
+.imp-b.ok{background:rgba(48,209,88,.2);color:var(--ok)}.imp-b.chk{background:rgba(255,159,10,.2);color:var(--warn)}.imp-b.new{background:rgba(10,132,255,.2);color:var(--acc)}
+.imp-chk{display:flex;gap:12px;align-items:flex-start;padding:8px 0;cursor:pointer}
+.imp-chk input{width:22px;min-width:22px;height:22px;margin-top:2px;accent-color:var(--acc);-webkit-appearance:checkbox;appearance:auto}
+.imp-chk small{display:block;font-size:13px}
+.imp-help summary{cursor:pointer;list-style:none}.imp-help summary::-webkit-details-marker{display:none}
+.spin{border-radius:50%;border:2px solid var(--line);border-top-color:var(--acc);animation:spin .8s linear infinite}
 </style>
 </head>
 <body>
@@ -307,7 +318,7 @@ const plf=(n,a,b,c)=>n===1?a:(n%10>=2&&n%10<=4&&(n%100<12||n%100>14))?b:c;
 const hm=t=>new Date(t).toLocaleTimeString('pl-PL',{hour:'2-digit',minute:'2-digit'});
 const sEnd=s=>s.end||(s.dur?s.date+s.dur:null); /* starsze treningi: koniec = start + czas trwania */
 const durTxt=ms=>{const m=Math.round(ms/60000);return m>=60?`${Math.floor(m/60)} h ${m%60} min`:`${m} min`};
-function spanTxt(s){const e=sEnd(s);return e?`${hm(s.date)}–${hm(e)} · ${durTxt(e-s.date)}`:hm(s.date)}
+function spanTxt(s){if(s.imp)return'z importu';const e=sEnd(s);return e?`${hm(s.date)}–${hm(e)} · ${durTxt(e-s.date)}`:hm(s.date)}
 const isoOf=t=>{const d=new Date(t);d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,10)};
 const isoToday=()=>isoOf(Date.now());
 const target=e=>e.unit==='time'?`${e.sets} × ${e.min===e.max?e.max:e.min+'–'+e.max} s`:`${e.sets} × ${e.min===e.max?e.max:e.min+'–'+e.max}`;
@@ -327,10 +338,10 @@ function go(v,p){editRules=false;editProfile=false;xf=null;if(v!=='plan')view.nw
 function render(){
  const v=views[view.v]||views.home;$('#app').innerHTML=v();
  $('#tabs').style.display=view.v==='welcome'?'none':'';
- const tab={workout:'home',session:'history'}[view.v]||view.v;
+ const tab={workout:'home',session:'history',import:'settings'}[view.v]||view.v;
  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));
 }
-const views={home:vHome,workout:vWorkout,history:vHistory,session:vSession,measures:vMeasures,plan:vPlan,settings:vSettings,welcome:vWelcome};
+const views={home:vHome,workout:vWorkout,history:vHistory,session:vSession,measures:vMeasures,plan:vPlan,settings:vSettings,welcome:vWelcome,import:vImport};
 
 /* ---------- START ---------- */
 /* ---------- TYGODNIE ----------
@@ -558,7 +569,7 @@ function vHistory(){
 function vSession(){
  const s=db.sessions.find(x=>x.id===view.p);if(!s){view.v='history';return vHistory()}
  let h=`<button class="back" onclick="go('history')">‹ Postępy</button><h1>${esc(s.name)}</h1><div class="mut">${new Date(s.date).toLocaleDateString('pl-PL',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</div>
- <div class="stat" style="margin-top:10px"><div><span class="mut">Rozpoczęcie</span><b>${hm(s.date)}</b></div><div><span class="mut">Zakończenie</span><b>${sEnd(s)?hm(sEnd(s)):'–'}</b></div><div><span class="mut">Czas</span><b>${sEnd(s)?durTxt(sEnd(s)-s.date):'–'}</b></div></div>`;
+ ${s.imp?`<div class="mut" style="margin-top:6px">Trening zaimportowany z pliku – bez godzin.</div>`:`<div class="stat" style="margin-top:10px"><div><span class="mut">Rozpoczęcie</span><b>${hm(s.date)}</b></div><div><span class="mut">Zakończenie</span><b>${sEnd(s)?hm(sEnd(s)):'–'}</b></div><div><span class="mut">Czas</span><b>${sEnd(s)?durTxt(sEnd(s)-s.date):'–'}</b></div></div>`}`;
  s.ex.forEach(x=>{h+=`<div class="card ${x.extra?'extra':''}"><div class="ex-h">${esc(x.name)}${x.extra?' <span class="mut" style="font-size:13px;font-weight:400">· dodatkowe</span>':''}</div>`;x.sets.forEach((q,i)=>{h+=`<div class="li"><span class="mut" style="width:22px">${i+1}</span><span class="sp">${x.unit==='kg'?`<b>${fmt(q.w)||0} kg</b> × ${q.r??'–'}`:x.unit==='time'?`${q.r??'–'} s`:`${q.r??'–'} powt.`}</span></div>`});h+=`</div>`});
  h+=`<button class="btn bad" onclick="delSession(${s.id})">Usuń ten trening</button>`;return h;
 }
@@ -771,7 +782,7 @@ function obFinish(){
  if(choice==='gen'){const {ws}=genPlan(ob.days,ob.place,ob.goal);db.plan.push(...ws);const ids=ws.map(w=>w.id);
   db.home=clone(ids);if(Object.keys(db.weeks).length)db.weeks[wkKey(mondayOff(0))]=clone(ids)}
  db.onboarded=true;save();ob=null;view.wk=0;
- if(choice==='own'){go('plan');addW()}else go('home');
+ if(choice==='own'){go('plan');addW()}else if(choice==='imp')startImport('ob');else go('home');
 }
 function vWelcome(){
  if(!ob)obInit();const s=ob.step;let h='';
@@ -784,7 +795,7 @@ function vWelcome(){
   <div class="card"><div class="ob-li"><b class="ob-n">1</b><div>Kilka danych o Tobie – płeć, wiek, wzrost i waga.</div></div>
   <div class="ob-li"><b class="ob-n">2</b><div>Twoja aktywność i cel: redukcja, utrzymanie albo masa.</div></div>
   <div class="ob-li"><b class="ob-n">3</b><div>Aplikacja wyliczy kalorie i makroskładniki na każdy dzień.</div></div>
-  <div class="ob-li"><b class="ob-n">4</b><div>Ułożysz własny trening albo aplikacja wygeneruje plan za Ciebie.</div></div></div>
+  <div class="ob-li"><b class="ob-n">4</b><div>Ułożysz własny trening, wygenerujesz plan albo zaimportujesz treningi z Excela.</div></div></div>
   <div class="mut ob-lead" style="font-size:13px">Dane zostają tylko na tym telefonie. Wszystko zmienisz później w zakładce Pomiary.</div>
   <button class="btn" style="margin-top:14px" onclick="obGo(1)">Zaczynamy</button>
   <button class="link ob-skip" onclick="obSkip()">${db.profile?'Anuluj':'Pomiń na razie'}</button>`;
@@ -817,7 +828,8 @@ function vWelcome(){
   h+=`<h1>Twoje treningi</h1><p class="mut">Jak chcesz zacząć? Wszystko zmienisz później w zakładkach Trening i Plan.</p>
   ${db.plan.length?opt('plan','keep','Zostaw obecne treningi',`Masz już ${db.plan.length} ${db.plan.length===1?'trening':db.plan.length<5?'treningi':'treningów'} w planie.`):''}
   ${opt('plan','own','Utworzę trening sam','Ułożysz ćwiczenia w zakładce Plan: najpierw partia, potem ćwiczenie z listy.')}
-  ${opt('plan','gen','Wygeneruj plan automatycznie','Aplikacja dobierze ćwiczenia, serie i powtórzenia do Twojego celu.')}`;
+  ${opt('plan','gen','Wygeneruj plan automatycznie','Aplikacja dobierze ćwiczenia, serie i powtórzenia do Twojego celu.')}
+  ${opt('plan','imp','Zaimportuj z Excela lub notatek','Masz treningi zapisane w Excelu albo w zeszycie? Aplikacja zbuduje z nich historię i plan.')}`;
   if(ob.plan==='gen'){
    const chip=(k,v,l,sub)=>`<button class="chip ${ob[k]===v?'on':''}" onclick="obPick('${k}',${typeof v==='string'?`'${v}'`:v})">${l}${sub?`<small>${sub}</small>`:''}</button>`;
    const G=genPlan(ob.days,ob.place,ob.goal);
@@ -827,7 +839,7 @@ function vWelcome(){
    ${G.ws.map(w=>`<div class="card gen-w"><div class="ex-h">${esc(w.name)}</div>${w.ex.map(e=>`<div class="gen-e"><span class="sp">${esc(e.name)}</span><span class="mut">${target(e)}</span></div>`).join('')}</div>`).join('')}
    <div class="mut" style="font-size:13px">${ob.goal==='bulk'?'Na masę: mniej powtórzeń, większy ciężar.':ob.goal==='recomp'?'Na rekompozycję: ciężkie ćwiczenia wielostawowe i stały progres ciężaru – to sygnał dla mięśni, by rosły mimo deficytu.':'Na redukcję i utrzymanie: umiarkowane powtórzenia, żeby zachować siłę i mięśnie.'} Kończ serie z 1–2 powtórzeniami w zapasie.</div>`;
   }
-  h+=`${obErr?`<div class="ob-err">${esc(obErr)}</div>`:''}<button class="btn" style="margin-top:16px" onclick="obFinish()">${ob.plan==='own'?'Zapisz i utwórz trening':ob.plan==='gen'?'Zapisz plan i zacznij':'Zapisz i przejdź do treningów'}</button>`;
+  h+=`${obErr?`<div class="ob-err">${esc(obErr)}</div>`:''}<button class="btn" style="margin-top:16px" onclick="obFinish()">${ob.plan==='own'?'Zapisz i utwórz trening':ob.plan==='imp'?'Zapisz i wybierz plik':ob.plan==='gen'?'Zapisz plan i zacznij':'Zapisz i przejdź do treningów'}</button>`;
  }
  if(s>=1&&s<=5)h+=`${obErr?`<div class="ob-err">${esc(obErr)}</div>`:''}<button class="btn" style="margin-top:18px" onclick="obGo(1)">Dalej</button>`;
  return h;
@@ -919,6 +931,265 @@ function nwSave(){const s=view.nw;if(!s||!s.ex.length)return;
 function openW(id){view.nw=null;view.pw=view.pw===id?null:id;view.pe=null;render();if(view.pw)setTimeout(()=>{const el=$('#weditor');if(el)el.scrollIntoView({block:'start',behavior:'smooth'})},30)}
 function openEx(id){view.pe=view.pe===id?null:id;render()}
 
+/* ---------- IMPORT TRENINGÓW: Excel (.xlsx), CSV, wklejony tekst ----------
+ Wszystko dzieje się na telefonie, bez wysyłania danych. Plik .xlsx to ZIP z plikami XML –
+ rozpakowujemy go wbudowanym w przeglądarkę DecompressionStream, bez dodatkowych bibliotek. */
+async function unzip(buf){
+ const u8=new Uint8Array(buf),dv=new DataView(buf);let eo=-1;
+ for(let i=u8.length-22;i>=Math.max(0,u8.length-66000);i--)if(dv.getUint32(i,true)===0x06054b50){eo=i;break}
+ if(eo<0)throw new Error('To nie jest plik Excel (.xlsx). Starsze pliki .xls zapisz w Excelu jako .xlsx albo CSV.');
+ const n=dv.getUint16(eo+10,true),F={};let p=dv.getUint32(eo+16,true);
+ for(let i=0;i<n&&dv.getUint32(p,true)===0x02014b50;i++){
+  const nl=dv.getUint16(p+28,true),xl=dv.getUint16(p+30,true),cl=dv.getUint16(p+32,true);
+  F[new TextDecoder().decode(u8.subarray(p+46,p+46+nl))]={m:dv.getUint16(p+10,true),cs:dv.getUint32(p+20,true),off:dv.getUint32(p+42,true)};p+=46+nl+xl+cl}
+ return async name=>{const f=F[name];if(!f)return null;const s=f.off+30+dv.getUint16(f.off+26,true)+dv.getUint16(f.off+28,true),d=u8.subarray(s,s+f.cs);
+  if(f.m===0)return new TextDecoder().decode(d);if(f.m!==8||typeof DecompressionStream==='undefined')throw new Error('Ten telefon nie potrafi rozpakować pliku. Zaktualizuj iOS albo zapisz plik jako CSV.');
+  return new TextDecoder().decode(await new Response(new Blob([d]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer())}}
+const colIdx=ref=>{let n=0;for(const ch of ref.replace(/\d+/g,''))n=n*26+ch.charCodeAt(0)-64;return n-1};
+const excelDate=n=>{const d=new Date(Math.round((n-25569)*864e5));return new Date(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate(),12)};
+async function readXlsx(buf){
+ const get=await unzip(buf),P=new DOMParser(),X=t=>P.parseFromString(t,'application/xml'),tags=(x,t)=>[...x.getElementsByTagName(t)];
+ const wbt=await get('xl/workbook.xml');if(!wbt)throw new Error('Nie znaleziono arkuszy w pliku.');
+ const rel={};const rt=await get('xl/_rels/workbook.xml.rels');if(rt)tags(X(rt),'Relationship').forEach(r=>rel[r.getAttribute('Id')]=r.getAttribute('Target'));
+ const ss=[];const st=await get('xl/sharedStrings.xml');if(st)tags(X(st),'si').forEach(si=>ss.push(tags(si,'t').map(t=>t.textContent).join('')));
+ /* które style komórek to daty (żeby 45901 pokazać jako datę) */
+ const ds=new Set();const sy=await get('xl/styles.xml');if(sy){const x=X(sy),cf={};tags(x,'numFmt').forEach(f=>cf[f.getAttribute('numFmtId')]=f.getAttribute('formatCode'));
+  const xfs=x.getElementsByTagName('cellXfs')[0];if(xfs)tags(xfs,'xf').forEach((xf,i)=>{const id=+xf.getAttribute('numFmtId'),c=(cf[id]||'').replace(/"[^"]*"|\[[^\]]*\]/g,'');if((id>=14&&id<=22)||(id>=45&&id<=47)||/[dy]/i.test(c))ds.add(i)})}
+ const out=[];
+ for(const s of tags(X(wbt),'sheet')){
+  const rid=s.getAttribute('r:id')||s.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships','id');
+  const tg=(rel[rid]||'').replace(/^\//,'');const xml=await get(tg.startsWith('xl/')?tg:'xl/'+tg);if(!xml)continue;const rows=[];
+  for(const r of tags(X(xml),'row')){const row=rows[+r.getAttribute('r')-1]=[];
+   for(const c of tags(r,'c')){const t=c.getAttribute('t'),v=c.getElementsByTagName('v')[0];let val=null;
+    if(t==='s')val=v?ss[+v.textContent]:'';else if(t==='inlineStr')val=tags(c,'t').map(x=>x.textContent).join('');
+    else if(t==='str'||t==='e')val=v?v.textContent:'';else if(v){const n=+v.textContent;val=ds.has(+c.getAttribute('s')||0)&&n>20000&&n<80000?excelDate(n):n}
+    row[colIdx(c.getAttribute('r'))]=val}}
+  out.push({name:s.getAttribute('name'),rows:Array.from(rows,r=>r?Array.from(r,c=>c??null):[])})}
+ return out}
+function readCsv(text){
+ text=text.replace(/^﻿/,'');const f=text.split(/\r?\n/)[0]||'';const sep=[';','\t',','].map(s=>[s,f.split(s).length]).sort((a,b)=>b[1]-a[1])[0][0];
+ const rows=[];let row=[],cur='',q=false;
+ for(let i=0;i<text.length;i++){const ch=text[i];
+  if(q){if(ch==='"'){if(text[i+1]==='"'){cur+='"';i++}else q=false}else cur+=ch}
+  else if(ch==='"')q=true;else if(ch===sep){row.push(cur);cur=''}
+  else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&text[i+1]==='\n')i++;row.push(cur);rows.push(row);row=[];cur=''}else cur+=ch}
+ if(cur||row.length){row.push(cur);rows.push(row)}return[{name:'CSV',rows}]}
+
+/* --- rozpoznawanie wartości --- */
+const nrm=s=>String(s??'').toLowerCase().replace(/ł/g,'l').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
+const isDate=v=>v instanceof Date&&!isNaN(v);
+const mkD=(y,m,d)=>m>=1&&m<=12&&d>=1&&d<=31&&y>1990&&y<2100?new Date(y,m-1,d,12):null;
+function toDate(v){if(isDate(v))return v;if(typeof v==='number')return v>30000&&v<80000?excelDate(v):null;const s=String(v??'');
+ let m=s.match(/(\d{4})[-.\/](\d{1,2})[-.\/](\d{1,2})/);if(m)return mkD(+m[1],+m[2],+m[3]);
+ m=s.match(/(\d{1,2})[.\/-](\d{1,2})[.\/-](\d{4}|\d{2})(?!\d)/);if(m){let y=+m[3];if(y<100)y+=2000;return mkD(y,+m[2],+m[1])}return null}
+const numv=v=>{if(typeof v==='number')return v;const m=String(v??'').replace(',','.').match(/\d+(\.\d+)?/);return m?+m[0]:null};
+const wOf=v=>{if(v==null||v==='')return null;if(typeof v==='number')return v;const s=nrm(v);if(!s||/masa|ciala|bw|^-$|^x$/.test(s))return null;return numv(v)};
+/* jedna seria w komórce: "80x8", "80 kg x 8", "8", "45 s", "0:45" */
+function parseSet(v){if(v==null||v==='')return null;if(typeof v==='number')return{r:v};
+ const s=String(v).toLowerCase().replace(/,/g,'.').trim();if(!s||/^[-–—x]$/.test(s))return null;
+ let m=s.match(/^(\d+(?:\.\d+)?)\s*(kg)?\s*[x×*]\s*(\d+)\s*(kg)?/);if(m){let w=+m[1],r=+m[3];if(m[4]&&!m[2])[w,r]=[r,w];return{w,r}}
+ m=s.match(/^(\d+)\s*(s|sek|sec|sekund)/);if(m)return{t:+m[1]};m=s.match(/^(\d+):(\d{2})$/);if(m)return{t:+m[1]*60+ +m[2]};
+ m=s.match(/^(\d+)\s*(powt|rep|razy)?\.?$/);if(m)return{r:+m[1]};return null}
+/* schemat: "4x8", "3 x 10-12" = serie × powtórzenia */
+function parseScheme(v){const m=String(v??'').toLowerCase().replace(',','.').match(/(\d+)\s*[x×*]\s*(\d+)(?:\s*[-–]\s*(\d+))?\s*(s\b|sek|sec)?/);return m?{sets:+m[1],r:+m[2],rmax:m[3]?+m[3]:+m[2],time:!!m[4]}:null}
+/* nagłówki kolumn (po polsku i angielsku) */
+const HDR=[['scheme',/^(serie ?x ?powt|serie i powt|schemat|s ?x ?p|sets ?x ?reps)/],['setcol',/^(seria|set|s)\s*\d+$|^\d$/],['date',/^(data|dzien|date|kiedy)$|^data /],
+ ['workout',/^(trening|workout|plan|sesja|typ treningu|rodzaj treningu)$/],['ex',/^(cwiczenie|cwiczenia|exercise|nazwa|nazwa cwiczenia)$/],['set',/^(seria|set|nr serii|nr)$/],
+ ['sets',/^(serie|ilosc serii|liczba serii|sets)$/],['w',/^(ciezar|obciazenie|kg|waga|weight|ciezar kg|obciazenie kg)/],['r',/^(powtorzenia|powt|reps|ilosc powt|liczba powt|powtorzen)/],
+ ['time',/^(czas|sekundy|sek|time|czas s)$/],['note',/^(uwagi|notatki|notatka|komentarz|notes)$/]];
+function headerOf(cells){const H={setcols:[]};let n=0;
+ cells.forEach((c,j)=>{if(c==null||isDate(c)||typeof c==='number'&&!(c>=1&&c<=9))return;const s=nrm(c);if(!s)return;
+  for(const[k,re]of HDR)if(re.test(s)){if(k==='setcol')H.setcols.push(j);else if(H[k]==null)H[k]=j;n++;break}});
+ return H.ex!=null&&(n>=2)?H:null}
+const GENERIC_SHEET=/^(arkusz|sheet|treningi|trening|dane|data|log|historia|csv|zeszyt|dziennik|moje)/i;
+const WEEKDAYS=/(poniedzialek|wtorek|sroda|czwartek|piatek|sobota|niedziela|pon|wt|sr|czw|pt|sob|nd|ndz)\.?/g;
+function workoutFromText(t){const s=String(t).replace(/\d{1,4}[.\/-]\d{1,2}[.\/-]\d{2,4}/g,' ').replace(/[–—:|,]/g,' ').trim();
+ const n=nrm(s).replace(WEEKDAYS,' ').replace(/\s+/g,' ').trim();if(!n)return null;
+ const w=s.split(/\s+/).filter(x=>!WEEKDAYS.test(nrm(x).replace(WEEKDAYS,m=>m))&&!new RegExp('^('+WEEKDAYS.source+')$').test(nrm(x))).join(' ').replace(/^[-–\s]+|[-–\s]+$/g,'');
+ return w||null}
+const dKey=d=>d?isoOf(d.getTime()):'';
+/* arkusz → rekordy {date, workout, ex, sets:[{w,r,t}]} */
+function parseSheet(sh){
+ const recs=[],skip=[];let H=null,ctxD=null,ctxW=null,lastD=null,lastW=null,fmtName='';
+ const shW=GENERIC_SHEET.test(sh.name.trim())||/\d{4}/.test(sh.name)?null:sh.name.trim();
+ sh.rows.forEach((row,i)=>{
+  const filled=row.map((c,j)=>[c,j]).filter(([c])=>c!=null&&(isDate(c)||String(c).trim()!==''));if(!filled.length)return;
+  const h=headerOf(row);if(h){H=h;fmtName=h.setcols.length?'serie w kolumnach':h.scheme!=null?'schemat serie × powtórzenia':h.sets!=null?'liczba serii i powtórzeń':'jedna seria w wierszu';return}
+  /* wiersz z samą datą (i nazwą treningu) – początek bloku, np. „Poniedziałek 01.09.2025 – FBW A” */
+  if(filled.length<=2&&(!H||H.date==null)){const d=filled.map(([c])=>toDate(c)).find(Boolean);
+   if(d&&!filled.some(([c])=>parseSet(c)&&!toDate(c))){ctxD=d;ctxW=filled.map(([c])=>isDate(c)?'':workoutFromText(c)).filter(Boolean).join(' ')||null;return}}
+  if(!H){if(i>0&&filled.length>1)skip.push({i,why:'przed wierszem z nagłówkami'});return}
+  const ex=String(row[H.ex]??'').trim();if(!ex||toDate(ex)){skip.push({i,why:'brak nazwy ćwiczenia'});return}
+  let date=ctxD;if(H.date!=null){const d=toDate(row[H.date]);if(d)lastD=d;date=row[H.date]==null||row[H.date]===''?lastD:d}
+  let wk=ctxW||shW;if(H.workout!=null){const w=String(row[H.workout]??'').trim();if(w)lastW=w;wk=w||lastW||wk}
+  const w=H.w!=null?wOf(row[H.w]):null;let sets=[];
+  if(H.setcols.length)sets=H.setcols.map(j=>parseSet(row[j])).filter(Boolean).map(s=>s.w==null&&w!=null&&s.r!=null?{...s,w}:s);
+  else if(H.scheme!=null){const sc=parseScheme(row[H.scheme]);if(sc)sets=Array.from({length:sc.sets},()=>sc.time?{t:sc.r,rmax:sc.rmax}:{w,r:sc.r,rmax:sc.rmax})}
+  else if(H.sets!=null&&H.r!=null){const n=numv(row[H.sets])||1,r=numv(row[H.r]);if(r!=null)sets=Array.from({length:Math.min(n,10)},()=>({w,r}))}
+  else{const r=H.r!=null?parseSet(row[H.r]):null,t=H.time!=null?parseSet(row[H.time]):null;
+   if(r||t)sets=[{w,r:r&&r.r!=null?r.r:null,t:t?(t.t??t.r):r&&r.t!=null?r.t:null}]}
+  sets=sets.filter(s=>s.r!=null||s.t!=null);if(!sets.length){skip.push({i,why:'brak serii / powtórzeń'});return}
+  /* kolejne wiersze tego samego ćwiczenia w tym samym dniu = kolejne serie */
+  const one=H.setcols.length===0&&H.scheme==null&&H.sets==null,L=one&&date?recs.find(r=>r.ex===ex&&r.date&&dKey(r.date)===dKey(date)&&r.workout===(wk||null)):one?recs[recs.length-1]:null;
+  if(L&&L.ex===ex&&dKey(L.date)===dKey(date)&&L.workout===(wk||null))L.sets.push(...sets);
+  else recs.push({date,workout:wk||null,ex,sets})});
+ return{name:sh.name,fmt:fmtName,recs,skip}}
+/* wklejony tekst, np. z Tekstu na żywo w Zdjęciach: „Przysiad 4x8 100kg”, „Wyciskanie 80x8, 80x8, 85x6” */
+function parseText(text){const recs=[],skip=[];let d=null,wk=null;
+ text.split(/\r?\n/).forEach((ln,i)=>{const s=ln.trim();if(!s)return;const dd=toDate(s);
+  const m=s.match(/^([^\d]+?)\s*[:\-–]?\s*(\d.*)$/);
+  if(dd&&(!m||toDate(m[2]))){d=dd;wk=workoutFromText(s);return}
+  if(!m){if(s.length<40){wk=s.replace(/[:\-–]+$/,'').trim();return}skip.push({i,why:'nie rozpoznano'});return}
+  const ex=m[1].replace(/[:\-–•*]+$/,'').trim(),rest=m[2].toLowerCase().replace(/,(?=\d)/g,'.');
+  const pairs=[...rest.matchAll(/(\d+(?:\.\d+)?)\s*(kg)?\s*[x×*]\s*(\d+)(?:\s*[-–]\s*(\d+))?/g)],tsc=rest.match(/^\s*(\d+)\s*[x×*]\s*(\d+)(?:\s*[-–]\s*(\d+))?\s*(s\b|sek|sec)/);
+  const kgAlone=rest.replace(/(\d+(?:\.\d+)?)\s*(kg)?\s*[x×*]\s*(\d+)(?:\s*[-–]\s*(\d+))?/g,' ').match(/(\d+(?:\.\d+)?)\s*kg|^\s*(\d+(?:\.\d+)?)\s*$/);
+  let sets=[];
+  if(tsc)sets=Array.from({length:Math.min(10,+tsc[1])},()=>({t:+tsc[2],rmax:+(tsc[3]||tsc[2])}));
+  else if(pairs.length===1&&(+pairs[0][1]<=10&&!pairs[0][2])){const w=kgAlone?+(kgAlone[1]||kgAlone[2]):null;sets=Array.from({length:+pairs[0][1]},()=>({w,r:+pairs[0][3]}))}
+  else if(pairs.length)sets=pairs.map(p=>({w:+p[1],r:+p[3]}));
+  else{const t=[...rest.matchAll(/(\d+)\s*(s|sek)\b/g)],r=[...rest.matchAll(/\d+/g)];if(t.length)sets=t.map(x=>({t:+x[1]}));else if(r.length)sets=r.slice(0,10).map(x=>({r:+x[0]}))}
+  if(!sets.length){skip.push({i,why:'brak serii'});return}recs.push({date:d,workout:wk,ex,sets})});
+ return{name:'Wklejony tekst',fmt:'tekst',recs,skip}}
+
+/* --- dopasowanie nazw do katalogu --- */
+const ALIAS=[[/bench|^wyciskanie( sztangi)?( lezac| na lawce( plaskiej| poziomej)?| w lezeniu.*poziom.*)?$|^klata$/,'Wyciskanie sztangi na ławce płaskiej'],
+ [/wyciskanie hantli.*(skos|skosnej)|incline dumbbell/,'Wyciskanie hantli na skosie 30°'],[/wyciskanie( sztangi)?.*(skos|skosnej)|incline/,'Wyciskanie sztangi na skosie (głową w górę)'],
+ [/\bohp\b|zolniersk|overhead press|military|wyciskanie( sztangi)? nad glowe/,'Wyciskanie sztangi nad głowę (żołnierskie)'],[/rumunsk|\brdl\b|romanian/,'Martwy ciąg rumuński'],
+ [/prostych nogach|stiff/,'Martwy ciąg na prostych nogach'],[/^martwy( ciag)?$|^deadlift$/,'Martwy ciąg'],[/^przysiad(y)?( ze sztanga)?( na barkach)?$|^(back )?squat$/,'Przysiady ze sztangą na barkach'],
+ [/przysiad.*(przod|przedni)|front squat/,'Przysiady przednie'],[/bulgarsk/,'Przysiad bułgarski'],[/wioslowanie hantl|dumbbell row/,'Wiosłowanie hantlem jednorącz'],
+ [/^wioslowanie( sztanga)?( w opadzie)?$|barbell row|bent over row/,'Wiosłowanie sztangą w opadzie'],[/^podciaganie( na drazku)?( nachwytem)?$|^pull ?ups?$/,'Podciąganie nachwytem'],
+ [/podciaganie podchwyt|chin ?up/,'Podciąganie podchwytem'],[/^dipy$|pompki na poreczach|^dips$/,'Pompki na poręczach (dipy)'],[/francusk.*(lez|leza)|skull/,'Wyciskanie francuskie sztangi leżąc'],
+ [/uginanie( ramion)? (ze )?sztang|barbell curl/,'Uginanie ramion ze sztangą stojąc'],[/mlotk|hammer curl/,'Uginanie młotkowe z hantlami'],[/wznosy( hantli)? bokiem|lateral raise|unoszenie.*bokiem/,'Wznosy bokiem'],
+ [/face ?pull/,'Face pull'],[/hip thrust/,'Hip thrust'],[/prasa|leg press|wypychanie/,'Prasa nóg'],[/uginanie nog|leg curl/,'Uginanie nóg leżąc na maszynie'],[/prostowanie nog|leg extension/,'Prostowanie nóg na maszynie'],
+ [/(lydki|wspiecia).*siedz/,'Wspięcia na palce siedząc'],[/(lydki|wspiecia).*(stoj|stan)|^lydki$|calf raise/,'Wspięcia na palce stojąc'],[/wykrok|lunge/,'Wykroki'],
+ [/^plank$|^deska$/,'Plank'],[/brzuszki|crunch|spiecia/,'Spięcia brzucha leżąc'],[/sciaganie( drazka)?|lat ?pull ?down|wyciag gorny/,'Ściąganie drążka szerokim chwytem'],
+ [/prostowanie ramion.*wyciag|pushdown/,'Prostowanie ramion na wyciągu górnym'],[/szrug|shrug/,'Szrugsy (wznosy barków)'],[/arnold/,'Arnoldki'],[/pompki$|^push ?ups?$/,'Pompki klasyczne']];
+function allEx(){return PARTS.flatMap(p=>exList(p.k).map(r=>({name:exName(r),part:p.k,unit:exUnit(r)})))}
+const SYN={biceps:'ramio',bicepsa:'ramio',bicepsow:'ramio',ramienia:'ramio',ramion:'ramio',przysiady:'przys',przysiad:'przys',hantlami:'hantl',hantlem:'hantl',hantli:'hantl',hantle:'hantl'};
+const stems=s=>new Set(nrm(s).split(' ').filter(w=>w.length>2&&!['na','ze','do','w','z'].includes(w)).map(w=>SYN[w]||w.slice(0,5)));
+/* rodzaj ruchu (pierwsze słowo): „wyciskanie” nigdy nie zostanie dopasowane do „uginania” itd. */
+const MOVES=['wycis','ugina','prost','wiosl','przys','martw','podci','sciag','wznos','pompk','wspie','rozpi','unosz','wykro','brzus','spiec','odwod','przyw','szrug'];
+const moveOf=s=>{const w=nrm(s).split(' ')[0]||'';const m=w.slice(0,5);return MOVES.includes(m)?m:null};
+const sameMove=(a,b)=>{const x=moveOf(a),y=moveOf(b);return!x||!y||x===y};
+function matchEx(raw){const n=nrm(raw),A=allEx();
+ const ex=A.find(e=>nrm(e.name)===n);if(ex)return{...ex,how:'exact'};
+ for(const[re,name]of ALIAS)if(re.test(n)&&sameMove(raw,name)){const e=A.find(x=>x.name===name);if(e)return{...e,how:'alias'}}
+ const S=stems(raw);let best=null,bs=0;for(const e of A){if(!sameMove(raw,e.name))continue;const T=stems(e.name);let c=0;S.forEach(x=>{if(T.has(x))c++});const sc=2*c/(S.size+T.size||1);if(sc>bs){bs=sc;best=e}}
+ if(best&&bs>=0.6)return{...best,how:'fuzzy'};
+ return{name:raw.trim(),part:guessPart({name:raw}),unit:null,how:'new'}}
+
+/* --- budowanie historii i planu --- */
+const median=a=>{const s=[...a].sort((x,y)=>x-y);return s.length?s[Math.floor(s.length/2)]:null};
+function impAnalyze(res){
+ const recs=res.flatMap(r=>r.recs),M={};
+ [...new Set(recs.map(r=>r.ex))].forEach(raw=>{M[raw]=matchEx(raw)});
+ return{res,recs,M}}
+function impBuild(I){
+ const fin=raw=>{const m=I.M[raw];return m};
+ /* jednostka ćwiczenia: z katalogu, albo z danych (ciężar → kg, sekundy → czas) */
+ const unitOf=raw=>{const m=fin(raw),ss=I.recs.filter(r=>r.ex===raw).flatMap(r=>r.sets);
+  if(m.unit&&m.how!=='new')return m.unit;if(ss.some(s=>s.t!=null&&s.r==null))return'time';return ss.some(s=>s.w)?'kg':'reps'};
+ const U={};Object.keys(I.M).forEach(raw=>U[raw]=unitOf(raw));
+ const exId=name=>{for(const w of db.plan)for(const e of w.ex)if(e.name===name)return e.id;return'imp_'+nrm(name).replace(/ /g,'_')};
+ const toSet=(s,u)=>u==='time'?{w:null,r:s.t??s.r}:u==='reps'?{w:null,r:s.r??s.t}:{w:s.w??0,r:s.r??s.t};
+ /* treningi z datą → historia; grupujemy po dniu i nazwie treningu */
+ const G=new Map();I.recs.filter(r=>r.date).forEach(r=>{const k=dKey(r.date)+'|'+(r.workout||'');if(!G.has(k))G.set(k,{date:r.date,workout:r.workout,items:[]});G.get(k).items.push(r)});
+ let sess=[...G.values()].sort((a,b)=>a.date-b.date);
+ /* bez nazw treningów: łączymy dni z tym samym zestawem ćwiczeń (A, B, C…) */
+ if(sess.length&&sess.every(s=>!s.workout)){const cl=[];sess.forEach(s=>{const sig=new Set(s.items.map(r=>fin(r.ex).name));
+  let c=cl.find(c=>{let n=0;sig.forEach(x=>{if(c.sig.has(x))n++});return n/Math.max(sig.size,c.sig.size)>=0.6});if(!c){c={sig,n:cl.length};cl.push(c)}s.cl=c.n});
+  sess.forEach(s=>s.workout=cl.length===1?'Trening':'Trening '+String.fromCharCode(65+s.cl))}
+ /* szablony planu: z treningów z datą albo z rekordów bez daty (sam plan) */
+ const byW=new Map();const add=(w,items,date)=>{if(!byW.has(w))byW.set(w,[]);byW.get(w).push({items,date})};
+ sess.forEach(s=>add(s.workout,s.items,s.date));I.recs.filter(r=>!r.date).forEach(r=>{const w=r.workout||'Trening';const L=byW.get(w);if(L&&L.undated)L.undated.items.push(r);else{add(w,[r],0);byW.get(w).undated=byW.get(w)[byW.get(w).length-1]}});
+ const plan=[...byW.entries()].map(([name,list])=>{list.sort((a,b)=>b.date-a.date);const recent=list.slice(0,4),cnt={};
+  list.forEach(l=>new Set(l.items.map(r=>fin(r.ex).name)).forEach(n=>cnt[n]=(cnt[n]||0)+1));
+  const order=[];[recent[0],...list].forEach(l=>l.items.forEach(r=>{const n=fin(r.ex).name;if(!order.includes(n)&&(list.length<3||cnt[n]/list.length>=0.4||l===recent[0]))order.push(n)}));
+  const ex=order.map(n=>{const raws=Object.keys(I.M).filter(r=>fin(r).name===n),u=U[raws[0]],m=fin(raws[0]);
+   const its=recent.flatMap(l=>l.items.filter(r=>raws.includes(r.ex)));const rs=its.flatMap(r=>r.sets.map(s=>u==='time'?(s.t??s.r):s.r)).filter(x=>x!=null),rm=its.flatMap(r=>r.sets.map(s=>s.rmax)).filter(x=>x!=null);
+   let mn=rs.length?Math.min(...rs):(u==='time'?30:8),mx=Math.max(rm.length?Math.max(...rm):0,rs.length?Math.max(...rs):(u==='time'?45:12));
+   if(u!=='time'&&mx-mn>6)mn=mx-4;
+   const e={id:exId(n),name:n,part:m.part,unit:u,sets:Math.min(10,Math.max(1,median(its.map(r=>r.sets.length))||3)),min:Math.max(1,Math.round(mn)),max:Math.max(1,Math.round(mx))};autoVid(e);return e});
+  return{name,ex,n:list.filter(l=>l.date).length}}).filter(w=>w.ex.length);
+ return{sess,plan,U,exId,toSet}}
+function impApply(I,opt){
+ const B=impBuild(I),fin=raw=>I.M[raw];
+ try{localStorage.setItem('trening-przed-importem',JSON.stringify({at:Date.now(),db}))}catch(e){}
+ const used=new Set(db.plan.map(w=>w.name)),wid={};let nPlan=0,nSess=0,nDup=0;
+ /* własne nazwy (★) dopisujemy do listy partii */
+ Object.keys(I.M).forEach(raw=>{const m=fin(raw);if(m.how==='new'&&m.part)addCustom(m.part,m.name,B.U[raw])});
+ if(opt.plan)B.plan.forEach(t=>{let name=t.name,i=2;while(used.has(name))name=t.name+' (import'+(i>2?' '+(i-1):'')+')',i++;used.add(name);
+  const id='W'+Date.now()+'_'+nPlan;db.plan.push({id,name,notes:'',ex:t.ex.map(e=>({...e}))});wid[t.name]=id;nPlan++});
+ if(opt.hist){const have=new Set(db.sessions.map(s=>dKey(new Date(s.date))+'|'+s.name));
+  B.sess.forEach((s,i)=>{const name=s.workout||'Trening';if(have.has(dKey(s.date)+'|'+name)){nDup++;return}
+   const ex=[];s.items.forEach(r=>{const m=fin(r.ex),u=B.U[r.ex],id=B.exId(m.name);let x=ex.find(e=>e.id===id);if(!x){x={id,name:m.name,unit:u,sets:[]};ex.push(x)}x.sets.push(...r.sets.map(q=>B.toSet(q,u)))});
+   db.sessions.push({id:Date.now()+i+1,workout:wid[s.workout]||('imp:'+name),name,date:s.date.getTime(),imp:1,ex});nSess++});
+  db.sessions.sort((a,b)=>a.date-b.date)}
+ if(nPlan){cleanWeeks(db);db.home=db.plan.map(w=>w.id)}
+ save();return{nPlan,nSess,nDup}}
+
+/* --- ekran importu --- */
+let imp=null;
+function startImport(from){imp={step:'pick',from:from||''};go('import')}
+async function impFile(inp){const f=inp.files&&inp.files[0];if(!f)return;imp.step='busy';render();
+ try{const buf=await f.arrayBuffer();let sheets;
+  if(/\.csv$|\.txt$/i.test(f.name))sheets=readCsv(new TextDecoder().decode(buf));else sheets=await readXlsx(buf);
+  impDone(sheets.map(parseSheet),f.name)}catch(e){imp.step='pick';imp.err=e.message||'Nie udało się odczytać pliku.';render()}}
+function impText(){const t=($('#impTa')||{}).value||'';if(!t.trim()){note('Wklej najpierw tekst z treningami.');return}impDone([parseText(t)],'Wklejony tekst')}
+function impDone(res,file){const I=impAnalyze(res);imp={...imp,step:I.recs.length?'review':'pick',file,I,opt:{hist:true,plan:true},err:I.recs.length?'':'Nie znalazłem w pliku ćwiczeń z seriami. Sprawdź, czy kolumny mają nagłówki, np. Data, Ćwiczenie, Ciężar, Powtórzenia.'};render();window.scrollTo(0,0)}
+function impMatch(raw,v){const m=imp.I.M[raw];if(v==='__new')imp.I.M[raw]={name:raw.trim(),part:m.part&&m.how==='new'?m.part:guessPart({name:raw}),unit:null,how:'new'};
+ else{const e=allEx().find(x=>x.name===v);if(e)imp.I.M[raw]={...e,how:'user'}}render()}
+function impPart(raw,k){imp.I.M[raw].part=k;render()}
+async function impGo(){const o=imp.opt;if(!o.hist&&!o.plan){note('Zaznacz, co chcesz zaimportować.');return}
+ const r=impApply(imp.I,o);imp={step:'done',r,file:imp.file};render();window.scrollTo(0,0)}
+async function impUndo(){let b;try{b=JSON.parse(localStorage.getItem('trening-przed-importem'))}catch(e){}if(!b)return;
+ if(!await ask(`Cofnąć ostatni import z ${new Date(b.at).toLocaleString('pl-PL',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})}? Wrócą dane sprzed importu – zmiany zrobione od tamtej pory też zostaną cofnięte.`,'Cofnij import',true))return;
+ db=fix(b.db);save();localStorage.removeItem('trening-przed-importem');note('Import cofnięty.');render()}
+function vImport(){
+ if(!imp)imp={step:'pick'};const back=`<button class="back" onclick="imp=null;go('${imp.from==='ob'?'home':'settings'}')">‹ ${imp.from==='ob'?'Start':'Ustawienia'}</button>`;
+ if(imp.step==='busy')return back+`<h1>Import treningów</h1><div class="card" style="text-align:center;padding:30px"><span class="spin" style="display:inline-block;width:28px;height:28px;border-width:3px"></span><div class="mut" style="margin-top:12px">Czytam plik…</div></div>`;
+ if(imp.step==='pick'){return back+`<h1>Import treningów</h1><p class="mut">Wczytaj treningi zapisane w Excelu albo w notatkach. Aplikacja zbuduje z nich historię (wykresy postępów) i plan treningów. Wszystko dzieje się na tym telefonie.</p>
+  ${imp.err?`<div class="ob-err">${esc(imp.err)}</div>`:''}
+  <div class="card"><div class="ex-h">📄 Plik Excel lub CSV</div><div class="mut" style="margin:4px 0 10px">Z aplikacji Pliki, iCloud Drive albo z załącznika maila (.xlsx, .csv).</div>
+  <label class="btn" style="text-align:center">Wybierz plik<input type="file" accept=".xlsx,.csv,.txt,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" style="display:none" onchange="impFile(this)"></label></div>
+  <div class="card"><div class="ex-h">📋 Wklej tekst (np. ze zdjęcia notatek)</div><div class="mut" style="margin:4px 0 8px">Na iPhonie otwórz zdjęcie w Zdjęciach, przytrzymaj palec na tekście → Zaznacz wszystko → Kopiuj, i wklej tutaj.</div>
+  <textarea id="impTa" rows="6" placeholder="12.03.2025 Góra&#10;Wyciskanie leżąc 80x8, 80x8, 85x6&#10;Wiosłowanie 4x10 60kg&#10;Podciąganie 8, 7, 6&#10;Plank 45s"></textarea>
+  <button class="btn sec" style="margin-top:8px" onclick="impText()">Rozpoznaj tekst</button></div>
+  <details class="card imp-help"><summary class="ex-h">Jakie układy pliku rozumie aplikacja?</summary><ul class="rules">
+  <li><b>Jedna seria w wierszu:</b> Data · Trening · Ćwiczenie · Seria · Ciężar · Powtórzenia</li>
+  <li><b>Jedno ćwiczenie w wierszu:</b> Data · Ćwiczenie · Serie x powt. (np. 4x8) · Ciężar</li>
+  <li><b>Serie w kolumnach:</b> Ćwiczenie · Seria 1 · Seria 2… z wpisami „80x8”, „8” albo „45 s”</li>
+  <li><b>Zeszyt:</b> wiersz z datą i nazwą treningu (np. „Pon 03.03.2025 – FBW A”), pod nim ćwiczenia</li>
+  <li>Każdy arkusz może być innym treningiem (nazwa arkusza = nazwa treningu). Nagłówki po polsku lub angielsku.</li></ul></details>`}
+ if(imp.step==='done'){const r=imp.r;return`<h1>Gotowe!</h1><div class="card" style="text-align:center;padding:24px"><div style="font-size:44px">✅</div>
+  <div class="ex-h" style="margin-top:8px">Zaimportowano z: ${esc(imp.file)}</div>
+  <div class="mut" style="margin-top:6px">${r.nSess?`${r.nSess} ${plf(r.nSess,'trening','treningi','treningów')} w historii`:''}${r.nSess&&r.nPlan?' · ':''}${r.nPlan?`${r.nPlan} ${plf(r.nPlan,'trening','treningi','treningów')} w planie`:''}${r.nDup?`<br>Pominięto ${r.nDup} – były już w historii.`:''}</div></div>
+  ${r.nPlan?`<button class="btn" onclick="imp=null;go('plan')">Zobacz plan</button>`:''}${r.nSess?`<button class="btn ${r.nPlan?'sec':''}" onclick="imp=null;go('history')">Zobacz postępy</button>`:''}
+  <div class="mut" style="font-size:13px;margin-top:12px;text-align:center">Coś nie tak? Import cofniesz w Ustawieniach → „Cofnij ostatni import”.</div>`}
+ /* podgląd */
+ const I=imp.I,B=impBuild(I),ds=B.sess.map(s=>s.date),raws=Object.keys(I.M),nSets=I.recs.reduce((a,r)=>a+r.sets.length,0),skips=I.res.flatMap(r=>r.skip.map(s=>({...s,sh:r.name})));
+ const cnt=raw=>I.recs.filter(r=>r.ex===raw).length,how={exact:['✓','ok'],alias:['✓','ok'],user:['✓','ok'],fuzzy:['?','chk'],new:['★','new']};
+ const opts=sel=>PARTS.filter(p=>exList(p.k).length).map(p=>`<optgroup label="${esc(p.l)}">${exList(p.k).map(r=>`<option ${exName(r)===sel?'selected':''}>${esc(exName(r))}</option>`).join('')}</optgroup>`).join('');
+ const dr=ds.length?`${ds[0].toLocaleDateString('pl-PL',{day:'numeric',month:'short',year:'numeric'})} – ${ds[ds.length-1].toLocaleDateString('pl-PL',{day:'numeric',month:'short',year:'numeric'})}`:'';
+ let h=`<button class="back" onclick="imp={step:'pick',from:imp.from};render()">‹ Inny plik</button><h1>Podgląd importu</h1>
+ <div class="card"><div class="ex-h">${esc(imp.file)}</div>
+ ${I.res.filter(r=>r.recs.length).map(r=>`<div class="mut" style="font-size:13px">• ${esc(r.name)}: ${r.recs.length} ${plf(r.recs.length,'wpis','wpisy','wpisów')}${r.fmt?' ('+esc(r.fmt)+')':''}</div>`).join('')}
+ ${I.res.filter(r=>!r.recs.length).length?`<div class="mut" style="font-size:13px">• Pominięte arkusze: ${esc(I.res.filter(r=>!r.recs.length).map(r=>r.name).join(', '))} (brak treningów)</div>`:''}
+ <div class="stat" style="margin-top:10px"><div><span class="mut">Treningi</span><b>${B.sess.length}</b></div><div><span class="mut">Ćwiczenia</span><b>${new Set(raws.map(r=>I.M[r].name)).size}</b></div><div><span class="mut">Serie</span><b>${nSets}</b></div></div>
+ ${dr?`<div class="mut" style="font-size:13px;margin-top:6px;text-align:center">${dr}</div>`:''}
+ ${skips.length?`<details style="margin-top:8px"><summary class="mut" style="font-size:13px">Pominięto ${skips.length} ${plf(skips.length,'wiersz','wiersze','wierszy')} – pokaż</summary><div class="mut" style="font-size:12px">${skips.slice(0,30).map(s=>`${esc(s.sh)}, wiersz ${s.i+1}: ${s.why}`).join('<br>')}</div></details>`:''}</div>
+ <h2>Ćwiczenia</h2><div class="mut" style="font-size:13px;margin:-4px 2px 6px">✓ rozpoznane · ? sprawdź dopasowanie · ★ nowe (dodane jako własne). Dotknij listy, żeby zmienić.</div>
+ <div class="card" style="padding:4px 14px">${raws.map(raw=>{const m=I.M[raw],[ic,c]=how[m.how];return`<div class="imp-ex"><div class="row"><span class="imp-b ${c}">${ic}</span><span class="sp"><b>${esc(raw)}</b><small class="mut"> · ${cnt(raw)}×</small></span></div>
+  <select onchange="impMatch(${esc(JSON.stringify(raw))},this.value)"><option value="__new" ${m.how==='new'?'selected':''}>★ Zostaw jako własne: ${esc(raw)}</option>${opts(m.how==='new'?'':m.name)}</select>
+  ${m.how==='new'?`<div class="row imp-part"><span class="mut">Partia:</span><select class="sp" onchange="impPart(${esc(JSON.stringify(raw))},this.value)">${PARTS.filter(p=>p.k!=='dom').map(p=>`<option value="${p.k}" ${p.k===m.part?'selected':''}>${esc(p.l)}</option>`).join('')}</select></div>${m.part==='inne'?`<div class="mut imp-hint">Nie rozpoznałem partii – wybierz ją, żeby ćwiczenie było na właściwej liście.</div>`:''}`:''}</div>`}).join('')}</div>
+ <h2>Co zaimportować</h2><div class="card">
+ <label class="imp-chk"><input type="checkbox" ${imp.opt.hist&&B.sess.length?'checked':''} ${B.sess.length?'':'disabled'} onchange="imp.opt.hist=this.checked"><span><b>Historia – ${B.sess.length} ${plf(B.sess.length,'trening','treningi','treningów')}</b><small class="mut">${B.sess.length?'Wykresy postępów i „Ostatni trening” przy ćwiczeniach.':'W pliku nie ma dat – można zbudować tylko plan.'}</small></span></label>
+ <label class="imp-chk"><input type="checkbox" ${imp.opt.plan?'checked':''} onchange="imp.opt.plan=this.checked"><span><b>Plan – ${B.plan.length} ${plf(B.plan.length,'trening','treningi','treningów')}</b><small class="mut">Nowe kafelki w Planie z ćwiczeniami, seriami i zakresami powtórzeń.</small></span></label>
+ ${B.plan.map(w=>`<div class="gen-w" style="background:var(--card2);border-radius:12px;margin-top:8px"><div class="ex-h" style="font-size:16px">${esc(w.name)}${w.n?` <small class="mut" style="font-weight:400">· ${w.n}× w historii</small>`:''}</div>${w.ex.map(e=>`<div class="gen-e"><span class="sp">${esc(e.name)}</span><span class="mut">${e.unit==='kg'?'':e.unit==='time'?'czas · ':'powt. · '}${target(e)}</span></div>`).join('')}</div>`).join('')}</div>
+ <div class="mut" style="font-size:13px;margin:8px 2px">Obecne dane zostają. Treningi z tą samą datą i nazwą, które już są w historii, zostaną pominięte. Przed importem zapisuję kopię – import cofniesz w Ustawieniach.</div>
+ <button class="btn" onclick="impGo()">Importuj</button>`;
+ return h}
+
 /* ---------- USTAWIENIA ---------- */
 function vSettings(){
  const S=db.sessions.length,M=db.measures.length;
@@ -937,6 +1208,9 @@ function vSettings(){
  <button class="link" onclick="showUpdate(null,true)">Co nowego w tej wersji</button></div>
  <h2>Filmy z ćwiczeniami</h2><div class="card"><div class="mut" style="margin-bottom:10px">Przy pierwszym uruchomieniu w danym dniu aplikacja sprawdza w tle, czy filmy z YouTube w Twoim planie nadal istnieją (pasek na górze ekranu).${db.vchkAt?` Ostatnio: ${new Date(db.vchkAt).toLocaleDateString('pl-PL',{day:'numeric',month:'long'})}.`:''}${Object.keys(db.vdead||{}).length?` <b style="color:#ffb340">Niedostępne: ${Object.keys(db.vdead).length}</b> – znajdziesz je w Planie (⚠︎).`:''}</div>
  <button class="btn sec" id="vchkBtn" onclick="vchkNow()">Sprawdź linki teraz</button></div>
+ <h2>Import treningów</h2><div class="card"><div class="mut" style="margin-bottom:10px">Wczytaj treningi z Excela, CSV albo wklejonego tekstu (np. ze zdjęcia notatek). Powstanie z nich historia i plan – obecne dane zostają.</div>
+ <button class="btn sec" onclick="startImport()">Importuj z pliku lub tekstu</button>
+ ${localStorage.getItem('trening-przed-importem')?`<button class="link" style="margin-top:8px" onclick="impUndo()">Cofnij ostatni import</button>`:''}</div>
  <h2 style="color:var(--bad)">Restart aplikacji</h2><div class="card danger"><div class="mut" style="margin-bottom:10px">Usuwa z tego telefonu wszystkie dane: treningi, historię, pomiary, plan, cele i ustawienia. Po ponownym uruchomieniu zobaczysz ekran startowy jak przy pierwszej instalacji.</div>
  <button class="btn red" onclick="resetApp()">Zresetuj aplikację</button></div>`;
 }
@@ -1012,8 +1286,9 @@ async function importD(inp){const f=inp.files[0];inp.value='';if(!f)return;let d
 
 /* ---------- WERSJA I OKIENKO PO AKTUALIZACJI ----------
  Przy każdym wgraniu poprawek: podnieś APP_VERSION i dopisz zmiany na początku CHANGES. */
-const APP_VERSION='1.7';
+const APP_VERSION='1.8';
 const CHANGES=[
+ {v:'1.8',d:'2026-12-15',items:['Import treningów z Excela (.xlsx), CSV albo wklejonego tekstu – np. ze zdjęcia notatek (Tekst na żywo w iPhonie). Aplikacja rozpoznaje układ pliku i nazwy ćwiczeń, pokazuje podgląd, a potem buduje historię (wykresy postępów) i plan treningów.','Import znajdziesz w Ustawieniach i w kroku „Twoje treningi” przy pierwszym uruchomieniu. Ostatni import można cofnąć.']},
  {v:'1.7',d:'2026-12-15',items:['Nowy trening w Planie: utwórz własny albo wygeneruj automatycznie – wybierasz partie mięśni i liczbę ćwiczeń, a aplikacja dobiera ćwiczenia, serie i powtórzenia pod Twój cel.']},
  {v:'1.6',d:'2026-12-15',items:['Plan w kafelkach – widzisz wszystkie treningi naraz, a ćwiczenia rozwijasz jednym dotknięciem.','Zapisywana jest godzina rozpoczęcia i zakończenia treningu – widać je w historii i szczegółach treningu.','„Zasady” ze strony głównej zastąpiły Notatki – osobne dla każdego treningu, wpisujesz je w Planie, a widzisz na górze w trakcie treningu.','Nowy cel: Rekompozycja (mały deficyt, dużo białka).','Własne ćwiczenia zapisują się na liście partii (★) i wybierzesz je ponownie.','W trakcie treningu dodasz ćwiczenie tylko na dziś – plan zostaje bez zmian.','Pole „Link do filmu” przy ćwiczeniu – link z atlasu ćwiczeń wpisuje się sam, możesz go podmienić na własny. Przycisk ▶ Obejrzyj ćwiczenie otwiera film.','Codziennie przy pierwszym uruchomieniu aplikacja sprawdza w tle, czy filmy z YouTube nadal istnieją (pasek na górze) – niedostępne oznacza ⚠︎ i podpowiada wyszukanie nowego.','Koniec przerwy: komunikat głosowy, ekran nie gaśnie podczas treningu, a przerwa liczy się dalej po zminimalizowaniu aplikacji.']},
  {v:'1.5',d:'2026-12-15',items:['W Planie wybierasz partię mięśniową, a potem ćwiczenie z listy dla tej partii (albo wpisujesz własne).','Nowa zakładka Ustawienia: kopia zapasowa, wersja aplikacji i pełny restart.','Nowa instalacja startuje z pustym planem – układasz własne treningi albo generujesz plan w przewodniku (krok 6).','Po aktualizacji pokazuje się to okienko z listą zmian.']},
