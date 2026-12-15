@@ -91,6 +91,12 @@ input:disabled{color:var(--mut)}
 .ob-err{color:var(--bad);font-size:14px;margin-top:12px}
 .ob-cta{border:1px solid rgba(10,132,255,.5)}
 .gen-w{padding:12px 14px}
+.nw{border:1px solid rgba(10,132,255,.4);margin-top:14px;scroll-margin-top:12px}
+.nw .ob-opt{background:var(--card2)}
+.nw .ob-opt.on,.nw .chip.on{background:rgba(10,132,255,.18)}
+.nw .chip{background:var(--card2)}
+.pchips{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+.pchips .chip{font-size:14px;padding:10px 6px;text-align:left}
 .gen-e{display:flex;gap:10px;align-items:baseline;padding:5px 0;border-bottom:1px solid var(--line);font-size:15px}
 .gen-e:last-child{border-bottom:0}
 .gen-e .mut{white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -317,7 +323,7 @@ function lastTxt(x,unit){const s=x.sets;if(unit==='time')return s.map(q=>(q.r??'
 function canIncrease(pe,last){if(!last||pe.unit!=='kg')return false;const s=last.sets.filter(q=>q.r!=null);return s.length>=pe.sets&&s.every(q=>q.r>=pe.max)}
 
 let view={v:'home',p:null,ex:null};
-function go(v,p){editRules=false;editProfile=false;xf=null;view.v=v;view.p=p??null;render();window.scrollTo(0,0)}
+function go(v,p){editRules=false;editProfile=false;xf=null;if(v!=='plan')view.nw=null;view.v=v;view.p=p??null;render();window.scrollTo(0,0)}
 function render(){
  const v=views[view.v]||views.home;$('#app').innerHTML=v();
  $('#tabs').style.display=view.v==='welcome'?'none':'';
@@ -355,7 +361,7 @@ function vHome(){
  if(!db.plan.length){
   h+=`<div class="card" style="text-align:center;padding:28px 18px"><div style="font-size:40px;line-height:1">🏋️</div><div class="ex-h" style="margin-top:10px">Nie masz jeszcze treningów</div>
   <div class="mut" style="margin:6px 0 16px">Utwórz pierwszy trening i dodaj do niego ćwiczenia. Potem zaplanujesz go na kolejne tygodnie.</div>
-  <button class="btn" onclick="go('plan');addW()">+ Utwórz pierwszy trening</button></div>`;return h;
+  <button class="btn" onclick="go('plan');newW(true)">+ Utwórz pierwszy trening</button></div>`;return h;
  }
  const off=view.wk||0,mon=mondayOff(off),key=wkKey(mon),sun=new Date(mon.getTime()+6*DAY);
  cleanWeeks(db);
@@ -832,9 +838,10 @@ function vPlan(){
  /* kafelki: wszystkie treningi na jednym ekranie; dotknięcie otwiera edycję jednego treningu */
  let h=`<h1>Plan</h1><div class="mut">${db.plan.length?'Dotknij kafelka, aby edytować trening. Zmiany działają od następnego treningu, historia zostaje.':'Tu układasz własne treningi. Utwórz trening, nadaj mu nazwę (np. „Góra”, „Nogi”, „FBW 1”) i dodaj ćwiczenia: najpierw partia, potem ćwiczenie z listy.'}</div>`;
  if(view.pw&&!planW(view.pw))view.pw=null;
- h+=`<div class="tiles">${db.plan.map(w=>{const parts=[...new Set(w.ex.map(e=>e.part).filter(Boolean))].map(k=>(partOf(k)||{l:''}).l.split(' ')[0]);
+ h+=`<div class="tiles">${db.plan.map(w=>{const parts=[...new Set(w.ex.map(e=>e.part).filter(Boolean))].map(shortPart);
   return`<button class="tile ${view.pw===w.id?'on':''}" onclick="openW('${w.id}')"><b>${esc(w.name)}</b><span>${w.ex.length} ${w.ex.length===1?'ćwiczenie':w.ex.length>1&&w.ex.length<5?'ćwiczenia':'ćwiczeń'}</span><small>${esc(parts.slice(0,3).join(' · '))}${parts.length>3?' +'+(parts.length-3):''}</small></button>`}).join('')}
-  <button class="tile add" onclick="addW()"><b>+</b><span>${db.plan.length?'Nowy trening':'Utwórz pierwszy trening'}</span></button></div>`;
+  <button class="tile add ${view.nw?'on':''}" onclick="newW()"><b>+</b><span>${db.plan.length?'Nowy trening':'Utwórz pierwszy trening'}</span></button></div>`;
+ if(view.nw){h+=nwCard();return h}
  const wi=db.plan.findIndex(w=>w.id===view.pw);
  if(wi>=0){const w=db.plan[wi];
   h+=`<div class="card weditor" id="weditor"><div class="row"><input class="title-in sp" value="${esc(w.name)}" onchange="db.plan[${wi}].name=this.value.trim()||db.plan[${wi}].name;save();render()"><button class="link" style="padding-left:12px" onclick="openW(null)" aria-label="Zwiń">Zwiń ✕</button></div>
@@ -859,7 +866,57 @@ function vPlan(){
  }
  return h;
 }
-function openW(id){view.pw=view.pw===id?null:id;view.pe=null;render();if(view.pw)setTimeout(()=>{const el=$('#weditor');if(el)el.scrollIntoView({block:'start',behavior:'smooth'})},30)}
+/* ---- nowy trening: własny albo wygenerowany z wybranych partii ---- */
+const shortPart=k=>({klatka:'Klatka',nogi:'Nogi',dom:'W domu',inne:'Inne'})[k]||(partOf(k)||{l:''}).l;
+const NW_PARTS=['klatka','plecy','barki','biceps','triceps','nogi','lydki','brzuch','przedr','dom'];
+function newW(open){view.nw=view.nw&&!open?null:{step:'choose'};view.pw=null;view.pe=null;render();if(view.nw)setTimeout(()=>{const el=$('#nwcard');if(el)el.scrollIntoView({block:'start',behavior:'smooth'})},30)}
+function nwOwn(){view.nw=null;addW()}
+/* want = liczba wybrana przez użytkownika; n = faktyczna: co najmniej jedno ćwiczenie na partię (rośnie i wraca razem z partiami) */
+function nwGen(){view.nw={step:'gen',parts:[],want:6,n:6,ex:[]};render()}
+function nwPart(k){const p=view.nw.parts,i=p.indexOf(k);if(i>=0)p.splice(i,1);else p.push(k);nwRoll()}
+function nwN(n){view.nw.want=n;nwRoll()}
+function nwRoll(){const s=view.nw;s.n=Math.max(s.want,s.parts.length);s.ex=s.parts.length?genW(s.parts,s.n,(db.profile||{}).goal):[];render()}
+function nwOpts(s){const lo=Math.max(4,s.parts.length),hi=Math.max(8,lo+2),o=[];for(let i=lo;i<=hi;i++)o.push(i);return o}
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+/* serie/powtórzenia jak w generatorze z przewodnika: wielostawowe 8–10 (masa 6–8), izolowane 12–15 (masa 10–12) */
+function setReps(e,first,comp,goal){const bulk=goal==='bulk';e.sets=first&&comp?4:3;
+ if(e.unit==='time'){e.min=30;e.max=45}else if(e.unit==='reps'){e.min=10;e.max=15}
+ else if(comp){e.min=bulk?6:8;e.max=bulk?8:10}else{e.min=bulk?10:12;e.max=bulk?12:15}return e}
+function genW(parts,n,goal){
+ n=Math.max(n,parts.length);const per=parts.map((_,i)=>Math.floor(n/parts.length)+(i<n%parts.length?1:0));
+ const used=new Set(),firsts=[],rest=[],t0=Date.now();
+ parts.forEach((k,pi)=>{const L=exList(k).filter(r=>!used.has(exName(r)));if(!L.length)return;
+  /* pierwsze z listy partii to zwykle ćwiczenia wielostawowe – jedno z nich na początek */
+  const top=shuffle(L.slice(0,Math.min(4,L.length))),pick=[top[0]];
+  pick.push(...shuffle(L.filter(r=>r!==top[0])).slice(0,per[pi]-1));
+  /* wielostawowe (cięższe, mniej powtórzeń) tylko w dużych partiach */
+  const big=['klatka','plecy','barki','nogi'].includes(k);
+  pick.forEach((r,i)=>{used.add(exName(r));(i===0?firsts:rest).push({part:k,raw:r,comp:i===0&&big})})});
+ firsts.sort((a,b)=>b.comp-a.comp);
+ return[...firsts,...rest].map((x,i)=>{const e={id:'n'+t0+'_'+i,name:exName(x.raw),part:x.part,unit:exUnit(x.raw)};
+  setReps(e,i===0,x.comp&&e.unit==='kg',goal);autoVid(e);return e})}
+function nwCard(){const s=view.nw;
+ if(s.step==='choose')return`<div class="card nw" id="nwcard"><div class="row"><div class="sp ex-h">Nowy trening</div><button class="link" onclick="newW()">Anuluj ✕</button></div>
+  <button class="ob-opt" onclick="nwOwn()"><b>✎ Utwórz własny</b><span>Pusty trening – sam nadasz nazwę i dodasz ćwiczenia.</span></button>
+  <button class="ob-opt" onclick="nwGen()"><b>⚡ Wygeneruj automatycznie</b><span>Wybierz partie mięśni, a aplikacja dobierze ćwiczenia, serie i powtórzenia${db.profile?' pod Twój cel':''}.</span></button></div>`;
+ let h=`<div class="card nw" id="nwcard"><div class="row"><div class="sp ex-h">Wygeneruj trening</div><button class="link" onclick="newW()">Anuluj ✕</button></div>
+ <div class="ob-q" style="margin-top:8px">Które partie chcesz ćwiczyć?</div>
+ <div class="pchips">${NW_PARTS.map(k=>{const P=partOf(k);return`<button class="chip ${s.parts.includes(k)?'on':''}" onclick="nwPart('${k}')">${s.parts.includes(k)?'✓ ':''}${esc(P.l)}</button>`}).join('')}</div>
+ <div class="ob-q" style="margin-top:14px">Ile ćwiczeń?</div>
+ <div class="chips">${nwOpts(s).map(n=>`<button class="chip ${s.n===n?'on':''}" onclick="nwN(${n})">${n}</button>`).join('')}</div>
+ ${s.parts.length>4?`<div class="mut" style="font-size:13px;margin-top:6px">Co najmniej jedno ćwiczenie na każdą partię – przy ${s.parts.length} partiach minimum to ${s.parts.length}.</div>`:''}`;
+ if(!s.parts.length)h+=`<div class="mut" style="margin-top:12px">Zaznacz co najmniej jedną partię – podgląd treningu pojawi się tutaj.</div>`;
+ else{h+=`<div class="row" style="margin-top:16px"><div class="sp ob-q" style="margin:0">Podgląd</div><button class="link" onclick="nwRoll()">↻ Inne ćwiczenia</button></div>
+  <div class="gen-w" style="background:var(--card2);border-radius:12px;margin-top:6px">${s.ex.map(e=>`<div class="gen-e"><span class="sp">${esc(e.name)}<small class="mut" style="display:block;font-size:12px">${esc(partOf(e.part).l)}</small></span><span class="mut">${target(e)}</span></div>`).join('')}</div>
+  <div class="mut" style="font-size:13px;margin-top:8px">Po utworzeniu wszystko zmienisz w Planie: ćwiczenia, serie, powtórzenia i kolejność.</div>
+  <button class="btn" style="margin-top:12px" onclick="nwSave()">Utwórz ten trening</button>`}
+ return h+`</div>`}
+function nwSave(){const s=view.nw;if(!s||!s.ex.length)return;
+ const lbl=s.parts.map(shortPart);
+ const used=new Set(db.plan.map(w=>w.name));let name=lbl.length<=3?lbl.join(' + '):'Trening '+(db.plan.length+1),b=name,i=2;while(used.has(name))name=b+' '+i++;
+ const id='W'+Date.now();db.plan.push({id,name,notes:'',ex:s.ex});view.nw=null;view.pw=id;view.pe=null;save();render();
+ setTimeout(()=>{const el=$('#weditor');if(el)el.scrollIntoView({block:'start',behavior:'smooth'})},30)}
+function openW(id){view.nw=null;view.pw=view.pw===id?null:id;view.pe=null;render();if(view.pw)setTimeout(()=>{const el=$('#weditor');if(el)el.scrollIntoView({block:'start',behavior:'smooth'})},30)}
 function openEx(id){view.pe=view.pe===id?null:id;render()}
 
 /* ---------- USTAWIENIA ---------- */
@@ -955,8 +1012,9 @@ async function importD(inp){const f=inp.files[0];inp.value='';if(!f)return;let d
 
 /* ---------- WERSJA I OKIENKO PO AKTUALIZACJI ----------
  Przy każdym wgraniu poprawek: podnieś APP_VERSION i dopisz zmiany na początku CHANGES. */
-const APP_VERSION='1.6';
+const APP_VERSION='1.7';
 const CHANGES=[
+ {v:'1.7',d:'2026-12-15',items:['Nowy trening w Planie: utwórz własny albo wygeneruj automatycznie – wybierasz partie mięśni i liczbę ćwiczeń, a aplikacja dobiera ćwiczenia, serie i powtórzenia pod Twój cel.']},
  {v:'1.6',d:'2026-12-15',items:['Plan w kafelkach – widzisz wszystkie treningi naraz, a ćwiczenia rozwijasz jednym dotknięciem.','Zapisywana jest godzina rozpoczęcia i zakończenia treningu – widać je w historii i szczegółach treningu.','„Zasady” ze strony głównej zastąpiły Notatki – osobne dla każdego treningu, wpisujesz je w Planie, a widzisz na górze w trakcie treningu.','Nowy cel: Rekompozycja (mały deficyt, dużo białka).','Własne ćwiczenia zapisują się na liście partii (★) i wybierzesz je ponownie.','W trakcie treningu dodasz ćwiczenie tylko na dziś – plan zostaje bez zmian.','Pole „Link do filmu” przy ćwiczeniu – link z atlasu ćwiczeń wpisuje się sam, możesz go podmienić na własny. Przycisk ▶ Obejrzyj ćwiczenie otwiera film.','Codziennie przy pierwszym uruchomieniu aplikacja sprawdza w tle, czy filmy z YouTube nadal istnieją (pasek na górze) – niedostępne oznacza ⚠︎ i podpowiada wyszukanie nowego.','Koniec przerwy: komunikat głosowy, ekran nie gaśnie podczas treningu, a przerwa liczy się dalej po zminimalizowaniu aplikacji.']},
  {v:'1.5',d:'2026-12-15',items:['W Planie wybierasz partię mięśniową, a potem ćwiczenie z listy dla tej partii (albo wpisujesz własne).','Nowa zakładka Ustawienia: kopia zapasowa, wersja aplikacji i pełny restart.','Nowa instalacja startuje z pustym planem – układasz własne treningi albo generujesz plan w przewodniku (krok 6).','Po aktualizacji pokazuje się to okienko z listą zmian.']},
  {v:'1.4',d:'2026-12-15',items:['Przewodnik przy pierwszym uruchomieniu: dane, aktywność i cel.','Własny podział makroskładników w % – gramy przeliczają się same.','10 parametrów w Pomiarach i wykres dla wybranego parametru.','Kalkulator kalorii i makro w sekcji Cele.']},
