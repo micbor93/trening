@@ -1,4 +1,4 @@
-const CACHE = 'trening-v5';
+﻿const CACHE = 'trening-v6';
 const FILES = ['./', './index.html', './manifest.json', './icon-180.png', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
@@ -11,7 +11,7 @@ self.addEventListener('activate', e => {
   self.clients.claim();
 });
 
-// Najpierw sieć (żeby dostać nową wersję), a bez zasięgu – kopia z pamięci telefonu.
+// Najpierw sieÄ‡ (ĹĽeby dostaÄ‡ nowÄ… wersjÄ™), a bez zasiÄ™gu â€“ kopia z pamiÄ™ci telefonu.
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
   e.respondWith(
