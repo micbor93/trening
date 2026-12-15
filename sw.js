@@ -11,7 +11,7 @@ self.addEventListener('activate', e => {
   self.clients.claim();
 });
 
-// Najpierw sieÄ‡ (ĹĽeby dostaÄ‡ nowÄ… wersjÄ™), a bez zasiÄ™gu â€“ kopia z pamiÄ™ci telefonu.
+// Najpierw sieć (żeby dostać nową wersję), a bez zasięgu – kopia z pamięci telefonu.
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
   e.respondWith(
