@@ -90,6 +90,10 @@ input:disabled{color:var(--mut)}
 .chip.on{border-color:var(--acc);background:rgba(10,132,255,.14)}
 .ob-err{color:var(--bad);font-size:14px;margin-top:12px}
 .ob-cta{border:1px solid rgba(10,132,255,.5)}
+.gen-w{padding:12px 14px}
+.gen-e{display:flex;gap:10px;align-items:baseline;padding:5px 0;border-bottom:1px solid var(--line);font-size:15px}
+.gen-e:last-child{border-bottom:0}
+.gen-e .mut{white-space:nowrap;font-variant-numeric:tabular-nums}
 .li{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--line)}
 .li:last-child{border-bottom:0}
 .warn{background:rgba(255,159,10,.15);color:var(--warn);border-radius:12px;padding:12px;font-size:14px;margin:10px 0}
@@ -114,6 +118,23 @@ nav#tabs svg{width:26px;height:26px;display:block;margin:0 auto 2px;fill:none;st
 #dlg .msg{font-size:17px;margin-bottom:16px;line-height:1.35}
 #dlg .row .btn{flex:1}
 .btn.red{background:var(--bad)}
+.expick{display:grid;grid-template-columns:1fr;gap:8px}
+.expick select{font-size:16px;text-overflow:ellipsis;padding:10px 26px 10px 8px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238e8e93' stroke-width='2.5'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 8px center}
+.expick #ee_x,.expick select[id^=ee_]{font-weight:600}
+.ex-own{margin-top:8px;font-weight:600}
+.card.danger{border:1px solid rgba(255,69,58,.45)}
+nav#tabs button{min-width:0;font-size:10.5px}
+#upd{position:fixed;inset:0;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;padding:20px;z-index:30;animation:updIn .25s ease-out}
+#upd .box{background:var(--card);border-radius:20px;padding:22px 20px 18px;width:100%;max-width:360px;max-height:calc(100vh - 40px);overflow:auto}
+#upd h2{text-align:center;margin:10px 0 2px}
+.upd-ic{width:60px;height:60px;border-radius:50%;background:var(--ok);color:#000;font-size:32px;font-weight:700;display:flex;align-items:center;justify-content:center;margin:0 auto}
+.upd-list{margin:14px 0 4px;font-size:15px}
+.upd-list ul{margin:4px 0 8px;padding-left:20px}
+.upd-list li{margin:5px 0}
+.upd-v{font-size:13px;color:var(--mut);font-weight:600;margin-top:8px}
+.upd-ok{background:rgba(48,209,88,.14);color:var(--mut);border-radius:12px;padding:10px 12px;font-size:14px;margin:8px 0 14px}
+.upd-ok b{display:block;color:var(--ok)}
+@keyframes updIn{from{opacity:0}to{opacity:1}}
 textarea{font:inherit;font-size:16px;color:var(--text);background:var(--card2);border:1px solid transparent;border-radius:10px;padding:10px;width:100%;min-height:240px;resize:vertical}
 textarea:focus{outline:none;border-color:var(--acc)}
 </style>
@@ -127,40 +148,43 @@ textarea:focus{outline:none;border-color:var(--acc)}
 <button data-t="history" onclick="go('history')"><svg viewBox="0 0 24 24"><path d="M4 19V5M4 19h16M8 15l4-4 3 3 5-6"/></svg>Postępy</button>
 <button data-t="measures" onclick="go('measures')"><svg viewBox="0 0 24 24"><path d="M4 7h16v10H4zM8 7v3M12 7v4M16 7v3"/></svg>Pomiary</button>
 <button data-t="plan" onclick="go('plan')"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></svg>Plan</button>
+<button data-t="settings" onclick="go('settings')"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Ustawienia</button>
 </nav>
 <script>
-const DEFAULT_PLAN=[
- {id:'A',name:'Trening A',ex:[
-  {id:'a1',name:'Podciąganie nachwytem',sets:4,min:6,max:10,unit:'kg',note:'Z gumą, jeśli trzeba. Kg = obciążenie dodatkowe (0 = masa ciała).'},
-  {id:'a2',name:'Wyciskanie hantli na skosie 30°',sets:3,min:8,max:10,unit:'kg'},
-  {id:'a3',name:'Martwy ciąg rumuński',sets:3,min:8,max:10,unit:'kg'},
-  {id:'a4',name:'Wiosłowanie hantlem jednorącz',sets:3,min:10,max:12,unit:'kg'},
-  {id:'a5',name:'Wznosy bokiem',sets:3,min:12,max:15,unit:'kg'},
-  {id:'a6',name:'Unoszenie nóg w zwisie',sets:3,min:10,max:15,unit:'reps'}]},
- {id:'B',name:'Trening B',ex:[
-  {id:'b1',name:'Ściąganie drążka szerokim chwytem',sets:4,min:10,max:12,unit:'kg'},
-  {id:'b2',name:'Wyciskanie hantli nad głowę siedząc',sets:3,min:8,max:10,unit:'kg'},
-  {id:'b3',name:'Hip thrust',sets:3,min:10,max:12,unit:'kg'},
-  {id:'b4',name:'Prasa nóg',sets:3,min:10,max:12,unit:'kg',note:'Tylko w zakresie bez bólu kolana.'},
-  {id:'b5',name:'Face pull',sets:3,min:15,max:15,unit:'kg'},
-  {id:'b6',name:'Plank',sets:3,min:45,max:45,unit:'time'}]},
- {id:'C',name:'Trening C',ex:[
-  {id:'c1',name:'Ściąganie / podciąganie neutralnym chwytem',sets:3,min:8,max:10,unit:'kg'},
-  {id:'c2',name:'Wyciskanie sztangi na ławce płaskiej',sets:3,min:6,max:8,unit:'kg'},
-  {id:'c3',name:'Wiosłowanie na maszynie lub sztangą',sets:3,min:8,max:10,unit:'kg'},
-  {id:'c4',name:'Hiperekstensje na ławce 45°',sets:3,min:12,max:15,unit:'kg'},
-  {id:'c5',name:'Pullover na wyciągu',sets:3,min:12,max:15,unit:'kg'},
-  {id:'c6',name:'Biceps',sets:3,min:12,max:12,unit:'kg',note:'Superseria z tricepsem.'},
-  {id:'c7',name:'Triceps',sets:3,min:12,max:12,unit:'kg',note:'Superseria z bicepsem.'}]}
+/* Aplikacja startuje z pustym planem – użytkownik układa własne treningi w zakładce Plan. */
+const DEFAULT_PLAN=[];
+/* ---------- KATALOG ĆWICZEŃ wg partii (układ jak w atlasie ćwiczeń kulturystyka.pl) ----------
+ Dopisek |r = tylko powtórzenia, |t = czas w sekundach; bez dopisku = ciężar + powtórzenia. */
+const PARTS=[
+ {k:'barki',l:'Barki',ex:['Wyciskanie hantli nad głowę siedząc','Wyciskanie sztangi nad głowę (żołnierskie)','Wyciskanie sztangi zza głowy','Arnoldki','Wznosy bokiem','Unoszenie hantli bokiem w opadzie tułowia','Unoszenie ramion w przód ze sztangą','Unoszenie ramion w przód z hantlami','Unoszenie ramion bokiem na wyciągu','Unoszenie ramion w przód na wyciągu','Odwrotne rozpiętki','Odwrotne rozpiętki na maszynie','Face pull','Podciąganie sztangi wzdłuż tułowia','Podciąganie hantli wzdłuż tułowia']},
+ {k:'klatka',l:'Klatka piersiowa',ex:['Wyciskanie sztangi na ławce płaskiej','Wyciskanie hantli na ławce płaskiej','Wyciskanie sztangi na skosie (głową w górę)','Wyciskanie hantli na skosie 30°','Wyciskanie sztangi na skosie (głową w dół)','Wyciskanie hantli na skosie (głową w dół)','Rozpiętki z hantlami na ławce płaskiej','Rozpiętki z hantlami na skosie','Rozpiętki na maszynie','Krzyżowanie linek wyciągu','Wyciskanie na maszynie siedząc','Przenoszenie hantla w leżeniu w poprzek ławki','Pompki na poręczach (dipy)|r','Pompki klasyczne|r']},
+ {k:'plecy',l:'Plecy',ex:['Podciąganie nachwytem','Podciąganie neutralnym chwytem','Podciąganie podchwytem','Ściąganie drążka szerokim chwytem','Ściąganie drążka podchwytem','Ściąganie drążka neutralnym chwytem','Ściąganie / podciąganie neutralnym chwytem','Wiosłowanie sztangą w opadzie','Wiosłowanie hantlem jednorącz','Wiosłowanie końcem sztangi (T-bar)','Wiosłowanie na maszynie lub sztangą','Przyciąganie linki wyciągu dolnego siedząc','Wiosłowanie w leżeniu na ławce','Pullover na wyciągu','Pullover ze sztangą w leżeniu','Martwy ciąg','Hiperekstensje na ławce 45°','Skłony ze sztangą na karku („dzień dobry”)','Szrugsy (wznosy barków)']},
+ {k:'biceps',l:'Biceps',ex:['Uginanie ramion ze sztangą stojąc','Uginanie ramion z hantlami z supinacją','Uginanie młotkowe z hantlami','Uginanie ramion ze sztangą na modlitewniku','Uginanie ramienia z hantlem na modlitewniku','Uginanie ramion z hantlami na ławce skośnej','Uginanie ramienia w podporze o kolano','Uginanie ramion na wyciągu dolnym']},
+ {k:'triceps',l:'Triceps',ex:['Prostowanie ramion na wyciągu górnym','Prostowanie ramion na wyciągu podchwytem','Wyciskanie francuskie sztangi leżąc','Wyciskanie francuskie hantla leżąc','Wyciskanie francuskie sztangi siedząc','Wyciskanie francuskie hantla jednorącz siedząc','Prostowanie ramienia z hantlem w opadzie','Wyciskanie sztangi wąsko na ławce płaskiej','Pompki na poręczach (dipy)|r','Pompki w podporze tyłem|r']},
+ {k:'przedr',l:'Przedramiona',ex:['Uginanie nadgarstków podchwytem siedząc','Uginanie nadgarstków nachwytem siedząc','Uginanie ramion ze sztangą nachwytem','Uginanie ramion nachwytem na modlitewniku','Spacer farmera']},
+ {k:'brzuch',l:'Brzuch',ex:['Unoszenie nóg w zwisie|r','Unoszenie nóg w podporze|r','Unoszenie nóg leżąc na ławce skośnej|r','Spięcia brzucha leżąc|r','Skłony tułowia na ławce skośnej (głową w dół)|r','Skłony z linką wyciągu klęcząc (allahy)','Skłony z linką wyciągu siedząc','Skłony boczne z hantlem','Skręty tułowia|r','Plank|t','Plank boczny|t']},
+ {k:'nogi',l:'Uda i pośladki',ex:['Przysiady ze sztangą na barkach','Przysiady przednie','Hack-przysiady','Przysiady na suwnicy skośnej','Prasa nóg','Prostowanie nóg na maszynie','Uginanie nóg leżąc na maszynie','Wykroki','Przysiad bułgarski','Wchodzenie na podest z hantlami','Martwy ciąg rumuński','Martwy ciąg na prostych nogach','Hip thrust','Odwodzenie nogi w tył na wyciągu','Przywodzenie nóg na maszynie','Odwodzenie nóg na maszynie','Syzyfki|r']},
+ {k:'lydki',l:'Łydki',ex:['Wspięcia na palce stojąc','Wspięcia na palce siedząc','Ośle wspięcia','Wspięcia na palce na suwnicy','Wspięcia na palce na hack-maszynie','Odwrotne wspięcia (piszczele)']},
+ {k:'dom',l:'W domu (bez sprzętu)',ex:['Pompki klasyczne|r','Pompki na krzesłach|r','Pompki w staniu na rękach|r','Pompki w podporze tyłem|r','Przysiady bez obciążenia|r','Wspięcia na palce|r','Brzuszki|r','Nożyce leżąc|r','Unoszenie tułowia leżąc przodem|r','Rozciąganie ekspandera przed sobą|r','Uginanie ramienia z ekspanderem|r']},
+ {k:'inne',l:'Inne / własne',ex:[]}
 ];
+const exName=s=>s.split('|')[0],exUnit=s=>({r:'reps',t:'time'})[s.split('|')[1]]||'kg';
+const partOf=k=>PARTS.find(p=>p.k===k);
+const DEFAULT_PART={a1:'plecy',a2:'klatka',a3:'nogi',a4:'plecy',a5:'barki',a6:'brzuch',b1:'plecy',b2:'barki',b3:'nogi',b4:'nogi',b5:'barki',b6:'brzuch',c1:'plecy',c2:'klatka',c3:'plecy',c4:'plecy',c5:'plecy',c6:'biceps',c7:'triceps'};
+function guessPart(e){
+ if(DEFAULT_PART[e.id])return DEFAULT_PART[e.id];
+ const n=(e.name||'').toLowerCase();for(const p of PARTS)if(p.ex.some(x=>exName(x).toLowerCase()===n))return p.k;
+ const kw=[['biceps','biceps'],['triceps','triceps'],['francusk','triceps'],['łydk','lydki'],['wspięcia','lydki'],['brzuch','brzuch'],['plank','brzuch'],['klatk','klatka'],['rozpiętki','klatka'],['bark','barki'],['wznosy bok','barki'],['przysiad','nogi'],['wykrok','nogi'],['nóg','nogi'],['pośladk','nogi'],['podciąg','plecy'],['wiosł','plecy'],['ściąg','plecy'],['martwy','plecy'],['nadgarst','przedr'],['wyciskanie','klatka']];
+ for(const[k,p]of kw)if(n.includes(k))return p;return'inne'}
 const DEFAULT_RULES=['Kończ serie z 1–2 powtórzeniami w zapasie.','Gdy zrobisz górny zakres powtórzeń we wszystkich seriach, dołóż ciężar. Aplikacja podpowie to na pomarańczowo.','Jeśli ćwiczenie na nogi boli w kolanie, pomiń je i skonsultuj się z fizjoterapeutą.'];
 const KEY='trening-fbw-v1';
 const clone=o=>JSON.parse(JSON.stringify(o));
 let db=load();
-function fix(d){d.sessions=d.sessions||[];d.measures=d.measures||[];d.rest=d.rest||90;d.goal=d.goal||3;delete d.next;if(!Array.isArray(d.home))d.home=d.plan.map(w=>w.id);d.weeks=d.weeks||{};cleanWeeks(d);if(!Array.isArray(d.rules))d.rules=clone(DEFAULT_RULES);return d}
+function fix(d){d.sessions=d.sessions||[];d.measures=d.measures||[];d.rest=d.rest||90;d.goal=d.goal||3;delete d.next;if(!Array.isArray(d.home))d.home=d.plan.map(w=>w.id);d.weeks=d.weeks||{};cleanWeeks(d);if(!Array.isArray(d.rules))d.rules=clone(DEFAULT_RULES);
+ d.plan.forEach(w=>w.ex.forEach(e=>{if(e.part===undefined)e.part=guessPart(e)}));return d}
 function cleanWeeks(d){const ok=new Set(d.plan.map(w=>w.id));d.home=d.home.filter(id=>ok.has(id));if(!d.home.length)d.home=d.plan.map(w=>w.id);for(const k in d.weeks)d.weeks[k]=d.weeks[k].filter(id=>ok.has(id))}
 function load(){try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&d.plan)return fix(d)}catch(e){}return fix({plan:clone(DEFAULT_PLAN),active:null})}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){note('Nie udało się zapisać danych.')}}
+function save(){if(wiped)return;try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){note('Nie udało się zapisać danych.')}}
 
 /* własne okienka – systemowe confirm()/alert() bywają blokowane */
 function ask(msg,yes='OK',danger=false,no='Wróć'){return new Promise(res=>{
@@ -197,7 +221,7 @@ function render(){
  const tab={workout:'home',session:'history'}[view.v]||view.v;
  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));
 }
-const views={home:vHome,workout:vWorkout,history:vHistory,session:vSession,measures:vMeasures,plan:vPlan,welcome:vWelcome};
+const views={home:vHome,workout:vWorkout,history:vHistory,session:vSession,measures:vMeasures,plan:vPlan,settings:vSettings,welcome:vWelcome};
 
 /* ---------- START ---------- */
 /* ---------- TYGODNIE ----------
@@ -217,7 +241,7 @@ function matchDone(list,ss,key){const m=list.map(()=>null);const rest=[];
  let extra=0;rest.forEach(s=>{const i=list.findIndex((id,j)=>id===s.workout&&!m[j]);if(i>=0)m[i]=s;else extra++});return{m,extra}}
 function shiftW(d){view.wk=d===0?0:(view.wk||0)+d;render()}
 function setSlot(si,id){ensureWeek(curKey())[si]=id;save();render()}
-function addSlot(){const l=ensureWeek(curKey());const id=(db.plan.find(w=>!l.includes(w.id))||db.plan[0]).id;l.push(id);save();render()}
+function addSlot(){if(!db.plan.length){note('Najpierw utwórz trening w zakładce Plan.');return}const l=ensureWeek(curKey());const id=(db.plan.find(w=>!l.includes(w.id))||db.plan[0]).id;l.push(id);save();render()}
 function delSlot(si){ensureWeek(curKey()).splice(si,1);save();render()}
 function mvSlot(si,d){const a=ensureWeek(curKey()),j=si+d;if(j<0||j>=a.length)return;[a[si],a[j]]=[a[j],a[si]];save();render()}
 function copyPrevWeek(){const key=curKey();const pk=wkKey(mondayOff((view.wk||0)-1));db.weeks[key]=clone(getWeek(pk));save();render()}
@@ -226,6 +250,12 @@ function vHome(){
  let h=`<div class="mut" style="margin-top:8px">${today}</div><h1>Trening</h1>`;
  if(!db.profile)h+=`<div class="card ob-cta"><div class="ex-h">Ustaw swoje cele</div><div class="mut">Podaj kilka danych o sobie, a aplikacja wyliczy kalorie i makroskładniki.</div><button class="btn" style="margin-top:10px" onclick="startOnboarding()">Uzupełnij dane</button></div>`;
  if(db.active){const w=planW(db.active.workout);h+=`<div class="card" style="background:var(--acc);cursor:pointer" onclick="go('workout')"><div class="ex-h">Trwa: ${esc(w?w.name:db.active.workout)}</div><div>Dotknij, aby wrócić · <span class="elapsed"></span></div></div>`}
+ if(!db.plan.length){
+  h+=`<div class="card" style="text-align:center;padding:28px 18px"><div style="font-size:40px;line-height:1">🏋️</div><div class="ex-h" style="margin-top:10px">Nie masz jeszcze treningów</div>
+  <div class="mut" style="margin:6px 0 16px">Utwórz pierwszy trening i dodaj do niego ćwiczenia. Potem zaplanujesz go na kolejne tygodnie.</div>
+  <button class="btn" onclick="go('plan');addW()">+ Utwórz pierwszy trening</button></div>`;
+  h+=`<div class="card" id="rules" style="margin-top:20px">${rulesCard()}</div>`;return h;
+ }
  const off=view.wk||0,mon=mondayOff(off),key=wkKey(mon),sun=new Date(mon.getTime()+6*DAY);
  cleanWeeks(db);
  const list=getWeek(key),own=!!db.weeks[key];
@@ -512,7 +542,7 @@ const OB_ACT=[[1.2,'Mało ruchu','Praca siedząca, niewiele kroków, bez trening
 const OB_GOAL=[['cut','Redukcja','Chcę schudnąć i zachować mięśnie'],['keep','Utrzymanie wagi','Chcę utrzymać obecną wagę'],['bulk','Budowa masy','Chcę budować mięśnie i przybrać na wadze']];
 let ob=null,obErr='';
 function obInit(){const p=db.profile||{};const m=[...db.measures].sort((a,b)=>a.d.localeCompare(b.d));const lw=lastOf(m,'w')??p.w;
- ob={step:0,sex:p.sex||'',age:p.age?String(p.age):'',h:p.h?fmt(p.h):'',w:lw!=null?fmt(lw):'',lw,bf:'',t:'',act:p.act||null,goal:p.goal||'',pace:p.pace||0.5,steps:p.steps?String(p.steps):'9000',macro:p.macro?clone(p.macro):null,macroSum:100};obErr=''}
+ ob={step:0,sex:p.sex||'',age:p.age?String(p.age):'',h:p.h?fmt(p.h):'',w:lw!=null?fmt(lw):'',lw,bf:'',t:'',act:p.act||null,goal:p.goal||'',pace:p.pace||0.5,steps:p.steps?String(p.steps):'9000',macro:p.macro?clone(p.macro):null,macroSum:100,plan:db.plan.length?'keep':'',days:3,place:'gym'};obErr=''}
 function startOnboarding(){obInit();view.v='welcome';render();window.scrollTo(0,0)}
 function obPick(k,v){ob[k]=v;obErr='';if(k==='goal'&&v==='bulk'&&ob.pace>0.5)ob.pace=0.5;render()}
 function obProfile(){return{sex:ob.sex,age:parseInt(ob.age),h:num(ob.h),act:ob.act,goal:ob.goal,pace:ob.goal==='keep'?0.5:ob.pace,steps:parseInt(ob.steps)||null,macro:ob.macro}}
@@ -545,29 +575,68 @@ function obCheck(){const s=ob.step,age=parseInt(ob.age),h=num(ob.h),w=num(ob.w),
  if(s===1){if(!ob.sex)return'Wybierz płeć.';if(!(age>=14&&age<=100))return'Wpisz wiek od 14 do 100 lat.';if(!(h>=120&&h<=230))return'Wpisz wzrost w centymetrach, np. 180.'}
  if(s===2){if(!(w>=30&&w<=300))return'Wpisz wagę w kilogramach, np. 82,5.';if(bf!=null&&!(bf>=3&&bf<=70))return'Tkanka tłuszczowa to zwykle 5–50%. Jeśli nie wiesz, zostaw puste.';if(t!=null&&!(t>=40&&t<=250))return'Sprawdź obwód talii (w centymetrach).'}
  if(s===3&&!ob.act)return'Wybierz, ile się ruszasz.';
+ if(s===5&&ob.macroSum!==100)return'Procenty makroskładników muszą dać razem 100%.';
+ if(s===6&&!ob.plan)return'Wybierz, jak chcesz zacząć.';
  if(s===4){if(!ob.goal)return'Wybierz swój cel.';if(ob.steps&&!(parseInt(ob.steps)>=1000&&parseInt(ob.steps)<=50000))return'Cel kroków wpisz jako liczbę, np. 9000.'}
  return''}
-function obGo(d){if(d>0){const e=obCheck();if(e){obErr=e;render();return}}ob.step=Math.max(0,Math.min(5,ob.step+d));obErr='';render();window.scrollTo(0,0)}
+function obGo(d){if(d>0){const e=obCheck();if(e){obErr=e;render();return}}ob.step=Math.max(0,Math.min(6,ob.step+d));obErr='';render();window.scrollTo(0,0)}
 function obSkip(){db.onboarded=true;save();ob=null;go('home')}
+/* ---------- GENERATOR PLANU: dni w tygodniu × miejsce × cel ---------- */
+const GEN={
+ fbwA:['nogi:Przysiady ze sztangą na barkach','klatka:Wyciskanie sztangi na ławce płaskiej','plecy:Wiosłowanie sztangą w opadzie','barki:Wyciskanie hantli nad głowę siedząc','biceps:Uginanie ramion ze sztangą stojąc','brzuch:Plank|t'],
+ fbwB:['nogi:Martwy ciąg rumuński','klatka:Wyciskanie hantli na skosie 30°','plecy:Ściąganie drążka szerokim chwytem','barki:Wznosy bokiem','triceps:Prostowanie ramion na wyciągu górnym','brzuch:Unoszenie nóg w zwisie|r'],
+ fbwC:['nogi:Prasa nóg','plecy:Podciąganie nachwytem','klatka:Wyciskanie hantli na ławce płaskiej','plecy:Wiosłowanie hantlem jednorącz','barki:Face pull','lydki:Wspięcia na palce stojąc','brzuch:Skłony z linką wyciągu klęcząc (allahy)'],
+ upA:['klatka:Wyciskanie sztangi na ławce płaskiej','plecy:Wiosłowanie sztangą w opadzie','barki:Wyciskanie hantli nad głowę siedząc','plecy:Ściąganie drążka szerokim chwytem','biceps:Uginanie ramion ze sztangą stojąc','triceps:Prostowanie ramion na wyciągu górnym'],
+ loA:['nogi:Przysiady ze sztangą na barkach','nogi:Martwy ciąg rumuński','nogi:Wykroki','nogi:Uginanie nóg leżąc na maszynie','lydki:Wspięcia na palce stojąc','brzuch:Plank|t'],
+ upB:['klatka:Wyciskanie hantli na skosie 30°','plecy:Podciąganie nachwytem','barki:Arnoldki','plecy:Wiosłowanie hantlem jednorącz','barki:Wznosy bokiem','biceps:Uginanie młotkowe z hantlami','triceps:Wyciskanie francuskie hantla leżąc'],
+ loB:['nogi:Prasa nóg','nogi:Hip thrust','nogi:Przysiad bułgarski','nogi:Prostowanie nóg na maszynie','lydki:Wspięcia na palce siedząc','brzuch:Unoszenie nóg w zwisie|r'],
+ push:['klatka:Wyciskanie sztangi na ławce płaskiej','klatka:Wyciskanie hantli na skosie 30°','barki:Wyciskanie hantli nad głowę siedząc','barki:Wznosy bokiem','triceps:Prostowanie ramion na wyciągu górnym','triceps:Wyciskanie francuskie hantla leżąc'],
+ pull:['plecy:Podciąganie nachwytem','plecy:Wiosłowanie sztangą w opadzie','plecy:Ściąganie drążka neutralnym chwytem','barki:Face pull','biceps:Uginanie ramion ze sztangą stojąc','biceps:Uginanie młotkowe z hantlami'],
+ legs:['nogi:Przysiady ze sztangą na barkach','nogi:Martwy ciąg rumuński','nogi:Prasa nóg','nogi:Uginanie nóg leżąc na maszynie','lydki:Wspięcia na palce stojąc','brzuch:Plank|t'],
+ domA:['dom:Przysiady bez obciążenia|r','dom:Pompki klasyczne|r','dom:Unoszenie tułowia leżąc przodem|r','dom:Pompki w podporze tyłem|r','dom:Wspięcia na palce|r','brzuch:Plank|t'],
+ domB:['nogi:Wykroki|r','dom:Pompki na krzesłach|r','dom:Rozciąganie ekspandera przed sobą|r','dom:Uginanie ramienia z ekspanderem|r','dom:Brzuszki|r','dom:Nożyce leżąc|r'],
+ domC:['nogi:Przysiad bułgarski|r','dom:Pompki w staniu na rękach|r','dom:Unoszenie tułowia leżąc przodem|r','dom:Pompki klasyczne|r','dom:Wspięcia na palce|r','brzuch:Plank boczny|t']
+};
+function genPlan(days,place,goal){
+ let lay,label;
+ if(place==='home'){lay=[['Dom A','domA'],['Dom B','domB'],['Dom C','domC']];while(lay.length<days)lay.push([`Dom ${String.fromCharCode(65+lay.length)}`,lay[lay.length%3][1]]);lay=lay.slice(0,days);label=`trening w domu ${days}× w tygodniu`}
+ else if(days<=3){lay=[['FBW A','fbwA'],['FBW B','fbwB'],['FBW C','fbwC']].slice(0,days);label=`FBW (cały organizm) ${days}× w tygodniu`}
+ else if(days===4){lay=[['Góra A','upA'],['Dół A','loA'],['Góra B','upB'],['Dół B','loB']];label='góra / dół 4× w tygodniu'}
+ else{lay=[['Push','push'],['Pull','pull'],['Nogi','legs'],['Góra','upB'],['Dół','loB']];label='push / pull / nogi + góra / dół 5× w tygodniu'}
+ const bulk=goal==='bulk',t0=Date.now();
+ const ws=lay.map(([name,key],wi)=>({id:'G'+t0+wi,name,ex:GEN[key].map((s,i)=>{
+  const [part,raw]=[s.slice(0,s.indexOf(':')),s.slice(s.indexOf(':')+1)],unit=exUnit(raw),comp=i<3&&unit==='kg';
+  const e={id:'g'+t0+'_'+wi+'_'+i,name:exName(raw),part,unit,sets:comp&&i===0?4:3};
+  if(unit==='time'){e.min=30;e.max=45}else if(unit==='reps'){e.min=10;e.max=15}
+  else if(comp){e.min=bulk?6:8;e.max=bulk?8:10}else{e.min=bulk?10:12;e.max=bulk?12:15}
+  return e})}));
+ return{ws,label};
+}
 function obFinish(){
  if(ob.macroSum!==100){note('Procenty makroskładników muszą dać razem 100%.');return}
+ if(!ob.plan){obErr='Wybierz, jak chcesz zacząć.';render();return}
  const w=num(ob.w),bf=num(ob.bf),t=num(ob.t);
  db.profile=Object.assign(obProfile(),{w:null,wAt:null});
  const vals={};if(ob.lw==null||Math.abs(w-ob.lw)>0.001){vals.w=w;vals.wts=Date.now()}if(bf!=null)vals.bf=bf;if(t!=null)vals.t=t;
  if(Object.keys(vals).length){const d=isoToday(),ex=db.measures.find(x=>x.d===d);if(ex)Object.assign(ex,vals);else db.measures.push({id:String(Date.now()),d,...vals})}
- db.onboarded=true;save();ob=null;go('home');
+ const choice=ob.plan;
+ if(choice==='gen'){const {ws}=genPlan(ob.days,ob.place,ob.goal);db.plan.push(...ws);const ids=ws.map(w=>w.id);
+  db.home=clone(ids);if(Object.keys(db.weeks).length)db.weeks[wkKey(mondayOff(0))]=clone(ids)}
+ db.onboarded=true;save();ob=null;view.wk=0;
+ if(choice==='own'){go('plan');addW()}else go('home');
 }
 function vWelcome(){
  if(!ob)obInit();const s=ob.step;let h='';
  const opt=(k,v,title,desc)=>`<button class="ob-opt ${ob[k]===v?'on':''}" onclick="obPick('${k}',${typeof v==='string'?`'${v}'`:v})"><b>${title}</b>${desc?`<span>${desc}</span>`:''}</button>`;
  const inp=(k,label,mode,ph,extra='')=>`<label>${label}<input inputmode="${mode}" value="${esc(ob[k])}" placeholder="${ph}" oninput="ob.${k}=this.value;obErr=''" ${extra}></label>`;
- if(s>0)h+=`<div class="row" style="margin-top:4px"><button class="back" onclick="obGo(-1)">‹ Wstecz</button><span class="sp"></span><span class="mut">Krok ${s} z 5</span></div><div class="obdots">${[1,2,3,4,5].map(i=>`<i class="${i<=s?'on':''}"></i>`).join('')}</div>`;
+ if(s>0)h+=`<div class="row" style="margin-top:4px"><button class="back" onclick="obGo(-1)">‹ Wstecz</button><span class="sp"></span><span class="mut">Krok ${s} z 6</span></div><div class="obdots">${[1,2,3,4,5,6].map(i=>`<i class="${i<=s?'on':''}"></i>`).join('')}</div>`;
  if(s===0){
   h+=`<img src="icon-192.png" class="ob-ic" alt=""><h1 style="text-align:center">${db.profile?'Ustawmy cele od nowa':'Cześć!'}</h1>
   <p class="mut ob-lead">${db.profile?'Przejdź przez kilka kroków, a aplikacja przeliczy kalorie i makro.':'Zanim zaczniesz trenować, ustawmy Twoje cele. To zajmie około minuty.'}</p>
   <div class="card"><div class="ob-li"><b class="ob-n">1</b><div>Kilka danych o Tobie – płeć, wiek, wzrost i waga.</div></div>
   <div class="ob-li"><b class="ob-n">2</b><div>Twoja aktywność i cel: redukcja, utrzymanie albo masa.</div></div>
-  <div class="ob-li"><b class="ob-n">3</b><div>Aplikacja wyliczy kalorie i makroskładniki na każdy dzień.</div></div></div>
+  <div class="ob-li"><b class="ob-n">3</b><div>Aplikacja wyliczy kalorie i makroskładniki na każdy dzień.</div></div>
+  <div class="ob-li"><b class="ob-n">4</b><div>Ułożysz własny trening albo aplikacja wygeneruje plan za Ciebie.</div></div></div>
   <div class="mut ob-lead" style="font-size:13px">Dane zostają tylko na tym telefonie. Wszystko zmienisz później w zakładce Pomiary.</div>
   <button class="btn" style="margin-top:14px" onclick="obGo(1)">Zaczynamy</button>
   <button class="link ob-skip" onclick="obSkip()">${db.profile?'Anuluj':'Pomiń na razie'}</button>`;
@@ -588,27 +657,42 @@ function vWelcome(){
   if(ob.goal==='cut'||ob.goal==='bulk'){const ps=ob.goal==='cut'?[[0.25,'spokojnie'],[0.5,'zalecane'],[0.75,'szybciej'],[1,'bardzo szybko']]:[[0.25,'zalecane'],[0.5,'szybciej']];
    h+=`<div class="ob-q" style="margin-top:18px">Tempo – ${ob.goal==='cut'?'ile chcesz chudnąć':'ile chcesz przybierać'} na tydzień</div><div class="chips">${ps.map(([v,l])=>`<button class="chip ${ob.pace===v?'on':''}" onclick="obPick('pace',${v})">${fmt(v)} kg<small>${l}</small></button>`).join('')}</div>`}
   if(ob.goal)h+=`<div class="pgrid" style="grid-template-columns:1fr;margin-top:18px">${inp('steps','Cel kroków dziennie','numeric','np. 9000')}</div>`;
- }else{
+ }else if(s===5){
   const p=obProfile(),r=calc(p,num(ob.w),num(ob.bf));const n=v=>v.toLocaleString('pl-PL'),pct=g=>Math.round(g/r.kcal*100);
   h+=`<h1>Twój plan</h1><p class="mut">${GOALS[p.goal]}${p.goal!=='keep'?` · ${p.goal==='cut'?'−':'+'}${fmt(p.pace)} kg na tydzień`:''}</p>
   <div class="card"><div class="mut">Jedz dziennie około</div><div><span style="font-size:40px;font-weight:700">${n(r.kcal)}</span> <span class="mut">kcal</span></div>
   ${macroHtml(r,'ob')}
   <div class="goal"><div><b>${n(r.tdee)}</b>kcal na utrzymanie</div><div><b>${p.steps?n(p.steps):'–'}</b>kroków dziennie</div></div></div>
   ${r.low?`<div class="warn">Wyliczone kalorie są poniżej przemiany podstawowej. Wróć i wybierz wolniejsze tempo albo skonsultuj się z dietetykiem.</div>`:''}
-  <div class="mut" style="font-size:13px">To szacunki. Sprawdzaj wagę i talię co tydzień – jeśli przez 3–4 tygodnie nic się nie zmienia, aplikacja podpowie korektę. Dane i cele zmienisz w zakładce Pomiary.</div>
-  <button class="btn" style="margin-top:16px" onclick="obFinish()">Zapisz i przejdź do treningów</button>`;
+  <div class="mut" style="font-size:13px">To szacunki. Sprawdzaj wagę i talię co tydzień – jeśli przez 3–4 tygodnie nic się nie zmienia, aplikacja podpowie korektę. Dane i cele zmienisz w zakładce Pomiary.</div>`;
+ }else{
+  h+=`<h1>Twoje treningi</h1><p class="mut">Jak chcesz zacząć? Wszystko zmienisz później w zakładkach Trening i Plan.</p>
+  ${db.plan.length?opt('plan','keep','Zostaw obecne treningi',`Masz już ${db.plan.length} ${db.plan.length===1?'trening':db.plan.length<5?'treningi':'treningów'} w planie.`):''}
+  ${opt('plan','own','Utworzę trening sam','Ułożysz ćwiczenia w zakładce Plan: najpierw partia, potem ćwiczenie z listy.')}
+  ${opt('plan','gen','Wygeneruj plan automatycznie','Aplikacja dobierze ćwiczenia, serie i powtórzenia do Twojego celu.')}`;
+  if(ob.plan==='gen'){
+   const chip=(k,v,l,sub)=>`<button class="chip ${ob[k]===v?'on':''}" onclick="obPick('${k}',${typeof v==='string'?`'${v}'`:v})">${l}${sub?`<small>${sub}</small>`:''}</button>`;
+   const G=genPlan(ob.days,ob.place,ob.goal);
+   h+=`<div class="ob-q" style="margin-top:18px">Ile razy w tygodniu chcesz ćwiczyć?</div><div class="chips">${[2,3,4,5].map(d=>chip('days',d,d+'×',d<=3?'cały organizm':d===4?'góra / dół':'push / pull / nogi')).join('')}</div>
+   <div class="ob-q" style="margin-top:14px">Gdzie ćwiczysz?</div><div class="chips">${chip('place','gym','Siłownia','sztangi, maszyny')}${chip('place','home','W domu','bez sprzętu')}</div>
+   <div class="ob-q" style="margin-top:18px">Twój plan: ${esc(G.label)}</div>
+   ${G.ws.map(w=>`<div class="card gen-w"><div class="ex-h">${esc(w.name)}</div>${w.ex.map(e=>`<div class="gen-e"><span class="sp">${esc(e.name)}</span><span class="mut">${target(e)}</span></div>`).join('')}</div>`).join('')}
+   <div class="mut" style="font-size:13px">${ob.goal==='bulk'?'Na masę: mniej powtórzeń, większy ciężar.':'Na redukcję i utrzymanie: umiarkowane powtórzenia, żeby zachować siłę i mięśnie.'} Kończ serie z 1–2 powtórzeniami w zapasie.</div>`;
+  }
+  h+=`${obErr?`<div class="ob-err">${esc(obErr)}</div>`:''}<button class="btn" style="margin-top:16px" onclick="obFinish()">${ob.plan==='own'?'Zapisz i utwórz trening':ob.plan==='gen'?'Zapisz plan i zacznij':'Zapisz i przejdź do treningów'}</button>`;
  }
- if(s>=1&&s<=4)h+=`${obErr?`<div class="ob-err">${esc(obErr)}</div>`:''}<button class="btn" style="margin-top:18px" onclick="obGo(1)">Dalej</button>`;
+ if(s>=1&&s<=5)h+=`${obErr?`<div class="ob-err">${esc(obErr)}</div>`:''}<button class="btn" style="margin-top:18px" onclick="obGo(1)">Dalej</button>`;
  return h;
 }
 
 /* ---------- PLAN ---------- */
 function vPlan(){
- let h=`<h1>Plan</h1><div class="mut">Zmiany działają od następnego treningu. Historia zostaje. Nowy trening dodasz do tygodnia na stronie głównej przyciskiem „+ Dodaj trening”.</div>`;
+ let h=`<h1>Plan</h1><div class="mut">${db.plan.length?'Zmiany działają od następnego treningu. Historia zostaje. Trening zaplanujesz na dany tydzień na stronie głównej przyciskiem „+ Dodaj trening”.':'Tu układasz własne treningi. Utwórz trening, nadaj mu nazwę (np. „Góra”, „Nogi”, „FBW 1”) i dodaj ćwiczenia: najpierw partia, potem ćwiczenie z listy.'}</div>`;
  db.plan.forEach((w,wi)=>{
   h+=`<div style="margin-top:28px;padding-top:12px;border-top:2px solid var(--line)"><input class="title-in" value="${esc(w.name)}" onchange="db.plan[${wi}].name=this.value.trim()||db.plan[${wi}].name;save()">
-  <div class="row"><button class="link" onclick="mvW(${wi},-1)">↑ Wyżej</button><button class="link" onclick="mvW(${wi},1)">↓ Niżej</button><span class="sp"></span>${db.plan.length>1?`<button class="link" style="color:var(--bad)" onclick="delW(${wi})">Usuń trening</button>`:''}</div></div>`;
-  w.ex.forEach((e,ei)=>{h+=`<div class="card"><input value="${esc(e.name)}" style="font-weight:600" onchange="pe(${wi},${ei},'name',this.value)">
+  <div class="row"><button class="link" onclick="mvW(${wi},-1)">↑ Wyżej</button><button class="link" onclick="mvW(${wi},1)">↓ Niżej</button><span class="sp"></span><button class="link" style="color:var(--bad)" onclick="delW(${wi})">Usuń trening</button></div></div>`;
+  if(!w.ex.length)h+=`<div class="mut" style="margin:6px 2px">Ten trening nie ma jeszcze ćwiczeń.</div>`;
+  w.ex.forEach((e,ei)=>{h+=`<div class="card">${exPicker(wi,ei,e)}
   <div class="pgrid"><label>Serie<input inputmode="numeric" value="${e.sets}" onchange="pe(${wi},${ei},'sets',this.value)"></label>
   <label>${e.unit==='time'?'Min s':'Min powt.'}<input inputmode="numeric" value="${e.min}" onchange="pe(${wi},${ei},'min',this.value)"></label>
   <label>${e.unit==='time'?'Max s':'Max powt.'}<input inputmode="numeric" value="${e.max}" onchange="pe(${wi},${ei},'max',this.value)"></label>
@@ -617,22 +701,60 @@ function vPlan(){
   <div class="row"><button class="link" onclick="mv(${wi},${ei},-1)" aria-label="W górę">↑ W górę</button><button class="link" onclick="mv(${wi},${ei},1)" aria-label="W dół">↓ W dół</button><span class="sp"></span><button class="link" style="color:var(--bad)" onclick="delEx(${wi},${ei})">Usuń</button></div></div>`});
   h+=`<button class="btn sec" onclick="addEx(${wi})">+ Dodaj ćwiczenie do: ${esc(w.name)}</button>`;
  });
- h+=`<button class="btn" style="margin-top:28px" onclick="addW()">+ Dodaj nowy trening</button>`;
- h+=`<h2>Ustawienia</h2><div class="card"><label>Przerwa między seriami (sekundy)<input inputmode="numeric" value="${db.rest}" onchange="db.rest=Math.max(10,parseInt(this.value)||90);save();render()"></label></div>
- <h2>Kopia zapasowa</h2><div class="card"><div class="mut" style="margin-bottom:10px">Dane są tylko na tym telefonie. Co jakiś czas zrób kopię i zapisz ją w Plikach lub na iCloud Drive.</div>
- <button class="btn sec" onclick="exportD()">Zrób kopię zapasową</button>
- <label class="btn sec" style="margin-top:8px;text-align:center;color:var(--text);font-size:16px">Wczytaj kopię<input type="file" accept=".json,application/json" style="display:none" onchange="importD(this)"></label>
- <button class="btn bad" onclick="resetPlan()">Przywróć plan domyślny</button></div>
- <div class="mut" style="text-align:center;margin-top:12px">${db.sessions.length} treningów · ${db.measures.length} pomiarów</div>`;
+ h+=`<button class="btn" style="margin-top:28px" onclick="addW()">${db.plan.length?'+ Dodaj nowy trening':'+ Utwórz pierwszy trening'}</button>`;
  return h;
 }
+
+/* ---------- USTAWIENIA ---------- */
+function vSettings(){
+ const S=db.sessions.length,M=db.measures.length;
+ return`<h1>Ustawienia</h1>
+ <h2>Trening</h2><div class="card"><label>Przerwa między seriami (sekundy)<input inputmode="numeric" value="${db.rest}" onchange="db.rest=Math.max(10,parseInt(this.value)||90);save();render()"></label></div>
+ <h2>Dane i cele</h2><div class="card"><div class="mut" style="margin-bottom:10px">${db.profile?'Twoje dane, kalorie i makro zmienisz w zakładce Pomiary.':'Nie masz jeszcze ustawionych celów.'}</div>
+ <button class="btn sec" onclick="startOnboarding()">${db.profile?'Ustaw cele od nowa (przewodnik)':'Uzupełnij dane i cele'}</button></div>
+ <h2>Kopia zapasowa</h2><div class="card"><div class="mut" style="margin-bottom:10px">Dane są tylko na tym telefonie. Co jakiś czas zrób kopię i zapisz ją w Plikach lub na iCloud Drive. Z kopii odtworzysz wszystko, także na nowym telefonie.</div>
+ <button class="btn sec" onclick="exportD()">Zrób kopię zapasową</button>
+ <label class="btn sec" style="margin-top:8px;text-align:center;color:var(--text);font-size:16px">Wczytaj kopię<input type="file" accept=".json,application/json" style="display:none" onchange="importD(this)"></label></div>
+ <h2>O aplikacji</h2><div class="card"><div class="li"><span class="sp">Wersja</span><span class="mut">${APP_VERSION}</span></div>
+ <div class="li"><span class="sp">Zapisane dane</span><span class="mut">${S} treningów · ${M} pomiarów</span></div>
+ <button class="link" onclick="showUpdate(null,true)">Co nowego w tej wersji</button></div>
+ <h2 style="color:var(--bad)">Restart aplikacji</h2><div class="card danger"><div class="mut" style="margin-bottom:10px">Usuwa z tego telefonu wszystkie dane: treningi, historię, pomiary, plan, cele i ustawienia. Po ponownym uruchomieniu zobaczysz ekran startowy jak przy pierwszej instalacji.</div>
+ <button class="btn red" onclick="resetApp()">Zresetuj aplikację</button></div>`;
+}
+var wiped=false; /* var: dostępne w save() także przed tą linią */
+async function resetApp(){
+ const S=db.sessions.length,M=db.measures.length;
+ if(!await ask(`Restart usunie wszystkie dane z tego telefonu (${S} treningów, ${M} pomiarów, plan i cele). Tego nie da się cofnąć. Jeśli chcesz je zachować, najpierw zrób kopię zapasową.`,'Dalej',true,'Anuluj'))return;
+ if(!await ask('Na pewno? Wszystkie dane zostaną trwale usunięte.','Usuń wszystko',true,'Anuluj'))return;
+ wiped=true;stopTimer();
+ try{localStorage.removeItem(KEY);localStorage.removeItem(VER_KEY)}catch(e){}
+ $('#tabs').style.display='none';
+ $('#app').innerHTML=`<div style="text-align:center;padding-top:60px"><div class="upd-ic" style="background:var(--card2);color:var(--text)">↻</div>
+ <h1 style="margin-top:16px">Aplikacja zresetowana</h1><p class="mut ob-lead">Wszystkie dane zostały usunięte. Zamknij aplikację (przesuń palcem w górę od dołu ekranu) i otwórz ją ponownie – zobaczysz ekran startowy.</p>
+ <button class="btn" style="margin-top:20px" onclick="location.reload()">Uruchom ponownie teraz</button></div>`;
+ window.scrollTo(0,0);
+}
+/* dwa pola: partia → ćwiczenie z tej partii (lista zależy od partii) albo własna nazwa */
+function exPicker(wi,ei,e){
+ const P=partOf(e.part),list=P?P.ex.map(exName):[];const own=!!P&&(e.own||!list.includes(e.name));
+ const id=`${wi}_${ei}`;
+ return`<div class="expick"><label>Partia<select id="ep_${id}" onchange="setPart(${wi},${ei},this.value)">${P?'':'<option value="" selected disabled>Wybierz partię…</option>'}${PARTS.map(p=>`<option value="${p.k}" ${p.k===e.part?'selected':''}>${p.l}</option>`).join('')}</select></label>
+ <label>Ćwiczenie<select id="ee_${id}" ${P?'':'disabled'} onchange="setEx(${wi},${ei},this.value)">${P?list.map(n=>`<option ${!own&&n===e.name?'selected':''}>${esc(n)}</option>`).join('')+`<option value="__own" ${own?'selected':''}>✎ Własna nazwa…</option>`:'<option>Najpierw wybierz partię</option>'}</select></label></div>
+ ${own?`<input class="ex-own" id="en_${id}" value="${esc(e.name)}" placeholder="Wpisz nazwę ćwiczenia" onchange="pe(${wi},${ei},'name',this.value)">`:''}`;
+}
+function setPart(wi,ei,k){const e=db.plan[wi].ex[ei],P=partOf(k);e.part=k;
+ if(!P.ex.length){e.own=true}else if(!P.ex.map(exName).includes(e.name)){e.own=false;e.name=exName(P.ex[0]);e.unit=exUnit(P.ex[0])}
+ save();render();setTimeout(()=>{const el=$(`#${P.ex.length?'ee':'en'}_${wi}_${ei}`);if(el)el.focus()},30)}
+function setEx(wi,ei,v){const e=db.plan[wi].ex[ei];
+ if(v==='__own'){e.own=true;save();render();setTimeout(()=>{const el=$(`#en_${wi}_${ei}`);if(el){el.focus();el.select()}},30);return}
+ const raw=partOf(e.part).ex.find(x=>exName(x)===v);e.own=false;e.name=v;if(raw)e.unit=exUnit(raw);save();render()}
 function pe(wi,ei,k,v){const e=db.plan[wi].ex[ei];
  if(k==='sets'||k==='min'||k==='max'){const n=Math.max(1,parseInt(v)||1);e[k]=k==='sets'?Math.min(n,10):n;if(e.min>e.max){if(k==='min')e.max=e.min;else e.min=e.max}save();render();return}
  e[k]=k==='name'?(v.trim()||e.name):v;save();if(k==='unit')render()}
 function mv(wi,ei,d){const a=db.plan[wi].ex,j=ei+d;if(j<0||j>=a.length)return;[a[ei],a[j]]=[a[j],a[ei]];save();render()}
 async function delEx(wi,ei){if(await ask('Usunąć „'+db.plan[wi].ex[ei].name+'” z planu?','Usuń',true)){db.plan[wi].ex.splice(ei,1);save();render()}}
 function addW(){
- const used=new Set(db.plan.map(w=>w.name));let i=0,name;do{name='Trening '+(i<26?String.fromCharCode(65+i):i+1);i++}while(used.has(name));
+ const used=new Set(db.plan.map(w=>w.name));let i=1,name;do{name='Trening '+i;i++}while(used.has(name));
  const id='W'+Date.now();db.plan.push({id,name,ex:[]});save();render();
  setTimeout(()=>{const t=document.querySelectorAll('.title-in');const el=t[t.length-1];if(el){el.scrollIntoView({block:'center'});el.select()}},50);
 }
@@ -640,8 +762,8 @@ function mvW(wi,d){const a=db.plan,j=wi+d;if(j<0||j>=a.length)return;[a[wi],a[j]
 async function delW(wi){const w=db.plan[wi];
  if(db.active&&db.active.workout===w.id){note('Ten trening właśnie trwa. Najpierw go zakończ albo anuluj.');return}
  if(await ask(`Usunąć „${w.name}” z planu? Zrobione treningi zostaną w historii.`,'Usuń',true)){db.plan.splice(wi,1);cleanWeeks(db);save();render()}}
-function addEx(wi){db.plan[wi].ex.push({id:'x'+Date.now(),name:'Nowe ćwiczenie',sets:3,min:8,max:12,unit:'kg'});save();render()}
-async function resetPlan(){if(await ask('Przywrócić plan domyślny? Historia i pomiary zostaną.','Przywróć',true)){db.plan=clone(DEFAULT_PLAN);cleanWeeks(db);save();render()}}
+function addEx(wi){db.plan[wi].ex.push({id:'x'+Date.now(),name:'Nowe ćwiczenie',part:'',sets:3,min:8,max:12,unit:'kg'});save();render();
+ setTimeout(()=>{const el=$(`#ep_${wi}_${db.plan[wi].ex.length-1}`);if(el){el.scrollIntoView({block:'center'});el.focus()}},50)}
 async function exportD(){
  const name=`trening-kopia-${isoToday()}.json`;const file=new File([JSON.stringify(db)],name,{type:'application/json'});
  if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:name});return}catch(e){if(e.name==='AbortError')return}}
@@ -651,8 +773,43 @@ async function importD(inp){const f=inp.files[0];inp.value='';if(!f)return;let d
  try{d=JSON.parse(await f.text());if(!d.plan||!Array.isArray(d.sessions))throw 0}catch(e){note('To nie jest plik kopii z tej aplikacji.');return}
  if(await ask(`Wczytać kopię (${d.sessions.length} treningów)? Obecne dane zostaną zastąpione.`,'Wczytaj',true)){db=fix(d);save();go('home')}}
 
+/* ---------- WERSJA I OKIENKO PO AKTUALIZACJI ----------
+ Przy każdym wgraniu poprawek: podnieś APP_VERSION i dopisz zmiany na początku CHANGES. */
+const APP_VERSION='1.5';
+const CHANGES=[
+ {v:'1.5',d:'2026-12-15',items:['W Planie wybierasz partię mięśniową, a potem ćwiczenie z listy dla tej partii (albo wpisujesz własne).','Nowa zakładka Ustawienia: kopia zapasowa, wersja aplikacji i pełny restart.','Nowa instalacja startuje z pustym planem – układasz własne treningi albo generujesz plan w przewodniku (krok 6).','Po aktualizacji pokazuje się to okienko z listą zmian.']},
+ {v:'1.4',d:'2026-12-15',items:['Przewodnik przy pierwszym uruchomieniu: dane, aktywność i cel.','Własny podział makroskładników w % – gramy przeliczają się same.','10 parametrów w Pomiarach i wykres dla wybranego parametru.','Kalkulator kalorii i makro w sekcji Cele.']},
+ {v:'1.3',d:'2026-12-15',items:['Przy każdym ćwiczeniu wynik z ostatniego treningu.','Planowanie treningów na kolejne tygodnie.']}
+];
+const VER_KEY='trening-wersja';
+const vcmp=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d}return 0};
+function checkUpdate(){
+ let seen=null;try{seen=localStorage.getItem(VER_KEY)}catch(e){}
+ const hasData=db.sessions.length||db.measures.length||db.profile||db.onboarded;
+ if(seen===APP_VERSION)return;
+ if(!seen&&!hasData){markSeen();return}               /* pierwsza instalacja – zamiast tego przewodnik */
+ if(seen&&vcmp(seen,APP_VERSION)>0){markSeen();return} /* powrót do starszej wersji – bez okienka */
+ showUpdate(seen);
+}
+function markSeen(){try{localStorage.setItem(VER_KEY,APP_VERSION)}catch(e){}}
+function showUpdate(from,info){
+ const list=info?CHANGES.slice(0,1):CHANGES.filter(c=>from?vcmp(c.v,from)>0&&vcmp(c.v,APP_VERSION)<=0:c.v===APP_VERSION);
+ const n=(k,a,b,c)=>k===1?a:(k%10>=2&&k%10<=4&&(k%100<10||k%100>=20))?b:c;
+ const S=db.sessions.length,M=db.measures.length;
+ const el=document.createElement('div');el.id='upd';
+ el.innerHTML=`<div class="box" role="dialog" aria-modal="true" aria-labelledby="updT">
+ <div class="upd-ic">${info?'i':'✓'}</div>
+ <h2 id="updT">${info?'Co nowego':'Aplikacja zaktualizowana'}</h2>
+ <div class="mut" style="text-align:center">${info?'Wersja '+APP_VERSION:from?`Wersja ${esc(from)} → ${APP_VERSION}`:'Nowa wersja '+APP_VERSION}</div>
+ <div class="upd-list">${list.map(c=>`${list.length>1?`<div class="upd-v">Wersja ${c.v}</div>`:''}<ul>${c.items.map(i=>`<li>${esc(i)}</li>`).join('')}</ul>`).join('')}</div>
+ ${info?'':`<div class="upd-ok"><b>Twoje dane są bezpieczne</b>${S} ${n(S,'trening','treningi','treningów')}, ${M} ${n(M,'pomiar','pomiary','pomiarów')}, plan${db.profile?' i cele':''} zostały zachowane.</div>`}
+ <button class="btn" id="updBtn">${info?'Zamknij':'Super, dalej'}</button></div>`;
+ document.body.appendChild(el);
+ $('#updBtn').onclick=()=>{el.remove();if(!info)markSeen()};
+}
 if(!db.profile&&!db.onboarded)view.v='welcome';
 render();
+checkUpdate();
 if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js');
 </script>
 </body>
