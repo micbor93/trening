@@ -117,7 +117,7 @@ const DEFAULT_RULES=['Kończ serie z 1–2 powtórzeniami w zapasie.','Gdy zrobi
 const KEY='trening-fbw-v1';
 const clone=o=>JSON.parse(JSON.stringify(o));
 let db=load();
-function fix(d){d.sessions=d.sessions||[];d.measures=d.measures||[];d.rest=d.rest||90;if(!Array.isArray(d.rules))d.rules=clone(DEFAULT_RULES);return d}
+function fix(d){d.sessions=d.sessions||[];d.measures=d.measures||[];d.rest=d.rest||90;d.goal=d.goal||3;d.next=d.next||null;if(!Array.isArray(d.rules))d.rules=clone(DEFAULT_RULES);return d}
 function load(){try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&d.plan)return fix(d)}catch(e){}return fix({plan:clone(DEFAULT_PLAN),active:null})}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){note('Nie udało się zapisać danych.')}}
 
@@ -154,23 +154,27 @@ function render(){
 const views={home:vHome,workout:vWorkout,history:vHistory,session:vSession,measures:vMeasures,plan:vPlan};
 
 /* ---------- START ---------- */
-function nextW(){const l=db.sessions[db.sessions.length-1];if(!l)return db.plan[0].id;const i=db.plan.findIndex(w=>w.id===l.workout);return db.plan[(i+1)%db.plan.length].id}
+function nextW(){if(db.next&&planW(db.next))return db.next;const l=db.sessions[db.sessions.length-1];if(!l)return db.plan[0].id;const i=db.plan.findIndex(w=>w.id===l.workout);return db.plan[(i+1)%db.plan.length].id}
 function weekCount(){const d=new Date();const day=(d.getDay()+6)%7;d.setHours(0,0,0,0);d.setDate(d.getDate()-day);return db.sessions.filter(s=>s.date>=d.getTime()).length}
 function vHome(){
  const today=new Date().toLocaleDateString('pl-PL',{weekday:'long',day:'numeric',month:'long'});
  let h=`<div class="mut" style="margin-top:8px">${today}</div><h1>Trening</h1>`;
  if(db.active){const w=planW(db.active.workout);h+=`<div class="card" style="background:var(--acc);cursor:pointer" onclick="go('workout')"><div class="ex-h">Trwa: ${esc(w?w.name:db.active.workout)}</div><div>Dotknij, aby wrócić · <span class="elapsed"></span></div></div>`}
- const nx=nextW(),nw=planW(nx);
- h+=`<div class="card"><div class="row"><div class="sp"><div class="mut">Ten tydzień</div><div class="big">${weekCount()} / 3</div></div><div style="text-align:right"><div class="mut">Następny</div><div class="big">${esc(nw?nw.name:'')}</div></div></div></div>`;
+ const nx=nextW(),wk=weekCount(),pct=Math.min(100,Math.round(wk/db.goal*100));
+ h+=`<div class="card"><div class="row" style="align-items:flex-end"><div><div class="mut">Ten tydzień</div><div class="big">${wk} / ${db.goal}</div></div><div class="sp"></div>
+ <label style="text-align:right;max-width:55%">Następny trening<select onchange="setNext(this.value)" style="font-weight:600">${db.plan.map(w=>`<option value="${w.id}" ${w.id===nx?'selected':''}>${esc(w.name)}</option>`).join('')}</select></label></div>
+ <div style="height:6px;background:var(--card2);border-radius:3px;margin-top:12px;overflow:hidden"><div style="height:100%;width:${pct}%;background:${wk>=db.goal?'var(--ok)':'var(--acc)'}"></div></div>
+ ${wk>=db.goal?'<div class="mut" style="margin-top:6px;color:var(--ok)">Cel tygodnia zrobiony</div>':''}</div>`;
  db.plan.forEach(w=>{
   const ls=[...db.sessions].reverse().find(s=>s.workout===w.id);const isN=w.id===nx;
   h+=`<div class="card"><div class="row"><div class="sp ex-h">${esc(w.name)}</div>${isN?'<span class="badge acc">następny</span>':''}</div>
-  <div class="mut" style="margin-top:4px">${w.ex.map(e=>esc(e.name)).join(' · ')}</div>
+  <div class="mut" style="margin-top:4px">${w.ex.length?w.ex.map(e=>esc(e.name)).join(' · '):'Brak ćwiczeń – dodaj je w zakładce Plan.'}</div>
   <div class="mut" style="margin-top:6px">${ls?'Ostatnio: '+dfmt(ls.date):'Jeszcze nie zrobiony'}</div>
   <button class="btn ${isN?'':'sec'}" style="margin-top:12px" onclick="startW('${w.id}')">${db.active&&db.active.workout===w.id?'Kontynuuj':'Zacznij'}</button></div>`});
  h+=`<div class="card" id="rules">${rulesCard()}</div>`;
  return h;
 }
+function setNext(id){db.next=id;save();render()}
 let editRules=false;
 function rulesCard(){
  if(editRules)return`<div class="ex-h">Zasady</div><div class="mut" style="margin:4px 0 8px">Każda linia to osobny punkt.</div>
@@ -187,6 +191,7 @@ async function startW(id){
  if(db.active){if(db.active.workout===id){go('workout');return}
   if(!await ask('Trwa inny trening. Porzucić go i zacząć nowy?','Porzuć',true))return}
  const w=planW(id);
+ if(!w.ex.length){note(`${w.name} nie ma jeszcze ćwiczeń. Dodaj je w zakładce Plan.`);return}
  db.active={workout:id,start:Date.now(),ex:w.ex.map(e=>{const last=lastFor(e.id);
   return{id:e.id,name:e.name,unit:e.unit,sets:Array.from({length:e.sets},(_,i)=>{const ls=last?(last.sets[i]||last.sets[last.sets.length-1]):null;
    return{w:ls&&ls.w!=null?fmt(ls.w):'',r:'',pw:ls?ls.w:null,pr:ls?ls.r:null,done:false}})}})};
@@ -237,7 +242,7 @@ async function finishW(){
  if(!ex.length){if(await ask('Nie wpisałeś żadnej serii. Usunąć ten trening?','Usuń',true)){db.active=null;save();stopTimer();go('home')}return}
  if(!await ask('Zakończyć i zapisać trening?','Zapisz'))return;
  const w=planW(a.workout);const s={id:Date.now(),workout:a.workout,name:w?w.name:a.workout,date:a.start,dur:Date.now()-a.start,ex};
- db.sessions.push(s);db.active=null;save();stopTimer();go('session',s.id);
+ db.sessions.push(s);db.active=null;db.next=null;save();stopTimer();go('session',s.id);
 }
 async function cancelW(){if(await ask('Anulować trening? Wpisane serie nie zostaną zapisane.','Anuluj trening',true)){db.active=null;save();stopTimer();go('home')}}
 
@@ -329,9 +334,10 @@ async function delM(id){if(await ask('Usunąć ten pomiar?','Usuń',true)){db.me
 
 /* ---------- PLAN ---------- */
 function vPlan(){
- let h=`<h1>Plan</h1><div class="mut">Zmiany działają od następnego treningu. Historia zostaje.</div>`;
+ let h=`<h1>Plan</h1><div class="mut">Zmiany działają od następnego treningu. Historia zostaje. Kolejność treningów tutaj to kolejność, w jakiej aplikacja je proponuje.</div>`;
  db.plan.forEach((w,wi)=>{
-  h+=`<h2><input class="title-in" value="${esc(w.name)}" onchange="db.plan[${wi}].name=this.value;save()"></h2>`;
+  h+=`<div style="margin-top:28px;padding-top:12px;border-top:2px solid var(--line)"><input class="title-in" value="${esc(w.name)}" onchange="db.plan[${wi}].name=this.value.trim()||db.plan[${wi}].name;save()">
+  <div class="row"><button class="link" onclick="mvW(${wi},-1)">↑ Wyżej</button><button class="link" onclick="mvW(${wi},1)">↓ Niżej</button><span class="sp"></span>${db.plan.length>1?`<button class="link" style="color:var(--bad)" onclick="delW(${wi})">Usuń trening</button>`:''}</div></div>`;
   w.ex.forEach((e,ei)=>{h+=`<div class="card"><input value="${esc(e.name)}" style="font-weight:600" onchange="pe(${wi},${ei},'name',this.value)">
   <div class="pgrid"><label>Serie<input inputmode="numeric" value="${e.sets}" onchange="pe(${wi},${ei},'sets',this.value)"></label>
   <label>${e.unit==='time'?'Min s':'Min powt.'}<input inputmode="numeric" value="${e.min}" onchange="pe(${wi},${ei},'min',this.value)"></label>
@@ -339,9 +345,11 @@ function vPlan(){
   <label class="w">Rodzaj<select onchange="pe(${wi},${ei},'unit',this.value)"><option value="kg" ${e.unit==='kg'?'selected':''}>Ciężar + powtórzenia</option><option value="reps" ${e.unit==='reps'?'selected':''}>Tylko powtórzenia</option><option value="time" ${e.unit==='time'?'selected':''}>Czas (sekundy)</option></select></label>
   <label class="w">Notatka<input value="${esc(e.note||'')}" placeholder="Opcjonalnie" onchange="pe(${wi},${ei},'note',this.value)"></label></div>
   <div class="row"><button class="link" onclick="mv(${wi},${ei},-1)" aria-label="W górę">↑ W górę</button><button class="link" onclick="mv(${wi},${ei},1)" aria-label="W dół">↓ W dół</button><span class="sp"></span><button class="link" style="color:var(--bad)" onclick="delEx(${wi},${ei})">Usuń</button></div></div>`});
-  h+=`<button class="btn sec" onclick="addEx(${wi})">+ Dodaj ćwiczenie</button>`;
+  h+=`<button class="btn sec" onclick="addEx(${wi})">+ Dodaj ćwiczenie do: ${esc(w.name)}</button>`;
  });
- h+=`<h2>Ustawienia</h2><div class="card"><label>Przerwa między seriami (sekundy)<input inputmode="numeric" value="${db.rest}" onchange="db.rest=Math.max(10,parseInt(this.value)||90);save();render()"></label></div>
+ h+=`<button class="btn" style="margin-top:28px" onclick="addW()">+ Dodaj nowy trening</button>`;
+ h+=`<h2>Ustawienia</h2><div class="card"><label>Cel: treningi w tygodniu<input inputmode="numeric" value="${db.goal}" onchange="db.goal=Math.min(14,Math.max(1,parseInt(this.value)||3));save();render()"></label>
+ <label style="margin-top:10px">Przerwa między seriami (sekundy)<input inputmode="numeric" value="${db.rest}" onchange="db.rest=Math.max(10,parseInt(this.value)||90);save();render()"></label></div>
  <h2>Kopia zapasowa</h2><div class="card"><div class="mut" style="margin-bottom:10px">Dane są tylko na tym telefonie. Co jakiś czas zrób kopię i zapisz ją w Plikach lub na iCloud Drive.</div>
  <button class="btn sec" onclick="exportD()">Zrób kopię zapasową</button>
  <label class="btn sec" style="margin-top:8px;text-align:center;color:var(--text);font-size:16px">Wczytaj kopię<input type="file" accept=".json,application/json" style="display:none" onchange="importD(this)"></label>
@@ -354,6 +362,15 @@ function pe(wi,ei,k,v){const e=db.plan[wi].ex[ei];
  e[k]=k==='name'?(v.trim()||e.name):v;save();if(k==='unit')render()}
 function mv(wi,ei,d){const a=db.plan[wi].ex,j=ei+d;if(j<0||j>=a.length)return;[a[ei],a[j]]=[a[j],a[ei]];save();render()}
 async function delEx(wi,ei){if(await ask('Usunąć „'+db.plan[wi].ex[ei].name+'” z planu?','Usuń',true)){db.plan[wi].ex.splice(ei,1);save();render()}}
+function addW(){
+ const used=new Set(db.plan.map(w=>w.name));let i=0,name;do{name='Trening '+(i<26?String.fromCharCode(65+i):i+1);i++}while(used.has(name));
+ db.plan.push({id:'W'+Date.now(),name,ex:[]});save();render();
+ setTimeout(()=>{const t=document.querySelectorAll('.title-in');const el=t[t.length-1];if(el){el.scrollIntoView({block:'center'});el.select()}},50);
+}
+function mvW(wi,d){const a=db.plan,j=wi+d;if(j<0||j>=a.length)return;[a[wi],a[j]]=[a[j],a[wi]];save();render()}
+async function delW(wi){const w=db.plan[wi];
+ if(db.active&&db.active.workout===w.id){note('Ten trening właśnie trwa. Najpierw go zakończ albo anuluj.');return}
+ if(await ask(`Usunąć „${w.name}” z planu? Zrobione treningi zostaną w historii.`,'Usuń',true)){db.plan.splice(wi,1);if(db.next===w.id)db.next=null;save();render()}}
 function addEx(wi){db.plan[wi].ex.push({id:'x'+Date.now(),name:'Nowe ćwiczenie',sets:3,min:8,max:12,unit:'kg'});save();render()}
 async function resetPlan(){if(await ask('Przywrócić plan domyślny? Historia i pomiary zostaną.','Przywróć',true)){db.plan=clone(DEFAULT_PLAN);save();render()}}
 async function exportD(){
