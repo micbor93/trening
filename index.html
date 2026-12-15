@@ -37,6 +37,11 @@ label{display:block;font-size:13px;color:var(--mut)}
 label input,label select{margin-top:4px}
 .sets{display:grid;grid-template-columns:28px 1fr 1fr 52px;gap:8px;align-items:center;margin-top:10px}
 .sets.one{grid-template-columns:28px 1fr 52px}
+.sets.wp{grid-template-columns:22px 66px 1fr 1fr 48px;gap:6px}
+.sets.one.wp{grid-template-columns:22px 66px 1fr 48px}
+.sets .pv{font-size:14px;color:var(--mut);text-align:center;font-variant-numeric:tabular-nums;white-space:nowrap}
+.prev{display:flex;flex-direction:column;gap:2px;margin-top:10px;background:var(--card2);border-radius:10px;padding:8px 10px;font-size:13px;color:var(--mut)}
+.prev b{color:var(--text);font-size:15px;font-weight:600}
 .sets .h{font-size:12px;color:var(--mut);text-align:center}
 .sets input{text-align:center;font-weight:600}
 .sets input.d{color:var(--ok)}
@@ -60,6 +65,8 @@ ul.rules{margin:6px 0 0;padding-left:18px;color:var(--mut);font-size:14px}
 ul.rules li{margin:4px 0}
 svg.chart{width:100%;height:auto;display:block;margin-top:8px}
 .slot-sel{flex:1;font-size:19px;font-weight:700;background:var(--card2);padding:8px 34px 8px 10px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%238e8e93' stroke-width='2.5'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center}
+.wkbtn{width:44px;height:44px;border-radius:50%;border:0;background:var(--card2);color:var(--text);font-size:26px;line-height:1;cursor:pointer;flex:none}
+.slot-sel:disabled{opacity:1;color:var(--text)}
 .title-in{font-size:20px;font-weight:700;background:none;padding:6px 0;border-radius:0;border-bottom:1px solid var(--line)}
 nav#tabs{position:fixed;bottom:0;left:0;right:0;display:flex;background:rgba(22,22,22,.94);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:5}
 nav#tabs button{flex:1;background:none;border:0;color:var(--mut);font:inherit;font-size:11px;padding:8px 0 6px;cursor:pointer}
@@ -118,7 +125,8 @@ const DEFAULT_RULES=['Kończ serie z 1–2 powtórzeniami w zapasie.','Gdy zrobi
 const KEY='trening-fbw-v1';
 const clone=o=>JSON.parse(JSON.stringify(o));
 let db=load();
-function fix(d){d.sessions=d.sessions||[];d.measures=d.measures||[];d.rest=d.rest||90;d.goal=d.goal||3;delete d.next;if(!Array.isArray(d.home))d.home=d.plan.map(w=>w.id);if(!Array.isArray(d.rules))d.rules=clone(DEFAULT_RULES);return d}
+function fix(d){d.sessions=d.sessions||[];d.measures=d.measures||[];d.rest=d.rest||90;d.goal=d.goal||3;delete d.next;if(!Array.isArray(d.home))d.home=d.plan.map(w=>w.id);d.weeks=d.weeks||{};cleanWeeks(d);if(!Array.isArray(d.rules))d.rules=clone(DEFAULT_RULES);return d}
+function cleanWeeks(d){const ok=new Set(d.plan.map(w=>w.id));d.home=d.home.filter(id=>ok.has(id));if(!d.home.length)d.home=d.plan.map(w=>w.id);for(const k in d.weeks)d.weeks[k]=d.weeks[k].filter(id=>ok.has(id))}
 function load(){try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&d.plan)return fix(d)}catch(e){}return fix({plan:clone(DEFAULT_PLAN),active:null})}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){note('Nie udało się zapisać danych.')}}
 
@@ -140,7 +148,10 @@ const target=e=>e.unit==='time'?`${e.sets} × ${e.min===e.max?e.max:e.min+'–'+
 const planW=id=>db.plan.find(w=>w.id===id);
 const findEx=id=>{for(const w of db.plan)for(const e of w.ex)if(e.id===id)return e;return null};
 
-function lastFor(id){for(let i=db.sessions.length-1;i>=0;i--){const x=db.sessions[i].ex.find(e=>e.id===id);if(x&&x.sets.length)return x}return null}
+/* ostatni zapisany trening z tym ćwiczeniem – zawsze najnowszy po dacie */
+function lastSess(id){let best=null,bx=null;for(const s of db.sessions){const x=s.ex.find(e=>e.id===id);if(x&&x.sets.length&&(!best||s.date>best.date)){best=s;bx=x}}return best?{s:best,x:bx}:null}
+function lastFor(id){const l=lastSess(id);return l?l.x:null}
+function setTxt(q,unit){if(!q)return'–';if(unit==='time')return(q.r??'–')+' s';if(unit==='reps')return String(q.r??'–');return`${fmt(q.w)||0} × ${q.r??'–'}`}
 function lastTxt(x,unit){const s=x.sets;if(unit==='time')return s.map(q=>(q.r??'–')+' s').join(', ');if(unit==='reps')return s.map(q=>q.r??'–').join(', ');
  const ws=[...new Set(s.map(q=>q.w))];if(ws.length===1)return `${fmt(ws[0])||0} kg × ${s.map(q=>q.r??'–').join(', ')}`;return s.map(q=>`${fmt(q.w)||0}×${q.r??'–'}`).join(', ')}
 function canIncrease(pe,last){if(!last||pe.unit!=='kg')return false;const s=last.sets.filter(q=>q.r!=null);return s.length>=pe.sets&&s.every(q=>q.r>=pe.max)}
@@ -155,33 +166,61 @@ function render(){
 const views={home:vHome,workout:vWorkout,history:vHistory,session:vSession,measures:vMeasures,plan:vPlan};
 
 /* ---------- START ---------- */
-/* strona główna = lista sekcji (slotów); każda wskazuje trening z Planu, można powtarzać */
-function cleanHome(){const n=db.home.length;db.home=db.home.filter(id=>planW(id));if(!db.home.length)db.home=db.plan.map(w=>w.id);if(db.home.length!==n)save()}
-function nextSlot(){const n=db.home.length;if(!n)return -1;const l=db.sessions[db.sessions.length-1];if(!l)return 0;
- const i=(typeof l.slot==='number'&&db.home[l.slot]===l.workout)?l.slot:db.home.indexOf(l.workout);return(i+1)%n}
-function setSlot(si,id){db.home[si]=id;save();render()}
-function addSlot(){const id=(db.plan.find(w=>!db.home.includes(w.id))||db.plan[0]).id;db.home.push(id);save();render()}
-function delSlot(si){db.home.splice(si,1);save();render()}
-function mvSlot(si,d){const a=db.home,j=si+d;if(j<0||j>=a.length)return;[a[si],a[j]]=[a[j],a[si]];save();render()}
-function weekCount(){const d=new Date();const day=(d.getDay()+6)%7;d.setHours(0,0,0,0);d.setDate(d.getDate()-day);return db.sessions.filter(s=>s.date>=d.getTime()).length}
+/* ---------- TYGODNIE ----------
+ Każdy tydzień (klucz np. 2026-W51) ma własną listę treningów z Planu (mogą się powtarzać).
+ Tydzień bez własnej listy dziedziczy ją z najbliższego wcześniejszego zaplanowanego tygodnia. */
+const DAY=864e5;
+function mondayOf(t){const d=new Date(t);d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));return d}
+function mondayOff(off){const d=mondayOf(Date.now());d.setDate(d.getDate()+7*off);return d}
+function isoWeek(d){const t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));const day=t.getUTCDay()||7;t.setUTCDate(t.getUTCDate()+4-day);const y=t.getUTCFullYear();return{y,w:Math.ceil(((t-Date.UTC(y,0,1))/DAY+1)/7)}}
+function wkKey(mon){const{y,w}=isoWeek(mon);return y+'-W'+String(w).padStart(2,'0')}
+function getWeek(key){if(db.weeks[key])return db.weeks[key];const prev=Object.keys(db.weeks).filter(k=>k<key).sort().pop();return clone(prev?db.weeks[prev]:db.home)}
+function ensureWeek(key){if(!db.weeks[key])db.weeks[key]=getWeek(key);return db.weeks[key]}
+function curKey(){return wkKey(mondayOff(view.wk||0))}
+function weekSessions(mon){const a=mon.getTime(),b=a+7*DAY;return db.sessions.filter(s=>s.date>=a&&s.date<b)}
+function matchDone(list,ss,key){const m=list.map(()=>null);const rest=[];
+ ss.forEach(s=>{if(s.week===key&&typeof s.slot==='number'&&list[s.slot]===s.workout&&!m[s.slot])m[s.slot]=s;else rest.push(s)});
+ let extra=0;rest.forEach(s=>{const i=list.findIndex((id,j)=>id===s.workout&&!m[j]);if(i>=0)m[i]=s;else extra++});return{m,extra}}
+function shiftW(d){view.wk=d===0?0:(view.wk||0)+d;render()}
+function setSlot(si,id){ensureWeek(curKey())[si]=id;save();render()}
+function addSlot(){const l=ensureWeek(curKey());const id=(db.plan.find(w=>!l.includes(w.id))||db.plan[0]).id;l.push(id);save();render()}
+function delSlot(si){ensureWeek(curKey()).splice(si,1);save();render()}
+function mvSlot(si,d){const a=ensureWeek(curKey()),j=si+d;if(j<0||j>=a.length)return;[a[si],a[j]]=[a[j],a[si]];save();render()}
+function copyPrevWeek(){const key=curKey();const pk=wkKey(mondayOff((view.wk||0)-1));db.weeks[key]=clone(getWeek(pk));save();render()}
 function vHome(){
  const today=new Date().toLocaleDateString('pl-PL',{weekday:'long',day:'numeric',month:'long'});
  let h=`<div class="mut" style="margin-top:8px">${today}</div><h1>Trening</h1>`;
  if(db.active){const w=planW(db.active.workout);h+=`<div class="card" style="background:var(--acc);cursor:pointer" onclick="go('workout')"><div class="ex-h">Trwa: ${esc(w?w.name:db.active.workout)}</div><div>Dotknij, aby wrócić · <span class="elapsed"></span></div></div>`}
- cleanHome();
- const ns=nextSlot(),nw=ns>=0?planW(db.home[ns]):null,wk=weekCount(),pct=Math.min(100,Math.round(wk/db.goal*100));
- h+=`<div class="card"><div class="row"><div class="sp"><div class="mut">Ten tydzień</div><div class="big">${wk} / ${db.goal}</div></div><div style="text-align:right;min-width:0"><div class="mut">Następny</div><div class="big">${esc(nw?nw.name:'–')}</div></div></div>
- <div style="height:6px;background:var(--card2);border-radius:3px;margin-top:12px;overflow:hidden"><div style="height:100%;width:${pct}%;background:${wk>=db.goal?'var(--ok)':'var(--acc)'}"></div></div>
- ${wk>=db.goal?'<div class="mut" style="margin-top:6px;color:var(--ok)">Cel tygodnia zrobiony</div>':''}</div>`;
+ const off=view.wk||0,mon=mondayOff(off),key=wkKey(mon),sun=new Date(mon.getTime()+6*DAY);
+ cleanWeeks(db);
+ const list=getWeek(key),own=!!db.weeks[key];
+ const {m,extra}=matchDone(list,weekSessions(mon),key);
+ const done=m.filter(Boolean).length,ns=off===0?m.findIndex(x=>!x):-1;
+ const pct=list.length?Math.min(100,Math.round(done/list.length*100)):0,all=list.length&&done>=list.length;
+ const rng=mon.getMonth()===sun.getMonth()?`${mon.getDate()}–${sun.toLocaleDateString('pl-PL',{day:'numeric',month:'short'})}`:`${mon.toLocaleDateString('pl-PL',{day:'numeric',month:'short'})} – ${sun.toLocaleDateString('pl-PL',{day:'numeric',month:'short'})}`;
+ const lbl=off===0?'ten tydzień':off===1?'przyszły tydzień':off===-1?'poprzedni tydzień':off>0?`za ${off} tyg.`:`${-off} tyg. temu`;
+ h+=`<div class="card"><div class="row"><button class="wkbtn" onclick="shiftW(-1)" aria-label="Poprzedni tydzień">‹</button>
+ <div class="sp" style="text-align:center"><div class="big">Tydzień ${isoWeek(mon).w}</div><div class="mut">${rng} · ${lbl}</div></div>
+ <button class="wkbtn" onclick="shiftW(1)" aria-label="Następny tydzień">›</button></div>
+ <div class="row" style="margin-top:12px"><div class="sp mut">Zrobione <b style="color:var(--text)">${done} / ${list.length}</b>${extra?` · +${extra} poza planem`:''}</div>${off!==0?'<button class="link" style="padding:0" onclick="shiftW(0)">Wróć do bieżącego</button>':''}</div>
+ <div style="height:6px;background:var(--card2);border-radius:3px;margin-top:8px;overflow:hidden"><div style="height:100%;width:${pct}%;background:${all?'var(--ok)':'var(--acc)'}"></div></div>
+ ${all?'<div class="mut" style="margin-top:6px;color:var(--ok)">Plan tygodnia zrobiony</div>':''}</div>`;
+ if(!own&&off>0)h+=`<div class="mut" style="margin:4px 2px 0">Ten tydzień nie ma jeszcze własnego planu – pokazuję plan z poprzedniego. Zmień coś poniżej, a zapisze się tylko dla tygodnia ${isoWeek(mon).w}.</div>`;
  const opts=sel=>db.plan.map(w=>`<option value="${w.id}" ${w.id===sel?'selected':''}>${esc(w.name)}</option>`).join('');
- db.home.forEach((id,si)=>{
-  const w=planW(id);const ls=[...db.sessions].reverse().find(s=>s.workout===w.id);const isN=si===ns;const run=db.active&&db.active.workout===w.id;
-  h+=`<div class="card"><div class="row"><select class="slot-sel" aria-label="Wybierz trening" onchange="setSlot(${si},this.value)">${opts(id)}</select>${isN?'<span class="badge acc">następny</span>':''}</div>
-  <div class="mut" style="margin-top:8px">${w.ex.length?w.ex.map(e=>esc(e.name)).join(' · '):'Brak ćwiczeń – dodaj je w zakładce Plan.'}</div>
-  <div class="mut" style="margin-top:6px">${ls?'Ostatnio: '+dfmt(ls.date):'Jeszcze nie zrobiony'}</div>
-  <button class="btn ${isN||run?'':'sec'}" style="margin-top:12px" onclick="startW('${w.id}',${si})">${run?'Kontynuuj':'Zacznij'}</button>
-  <div class="row" style="margin-top:2px"><button class="link" onclick="mvSlot(${si},-1)" aria-label="Przesuń wyżej">↑ Wyżej</button><button class="link" onclick="mvSlot(${si},1)" aria-label="Przesuń niżej">↓ Niżej</button><span class="sp"></span>${db.home.length>1?`<button class="link" style="color:var(--mut)" onclick="delSlot(${si})">Usuń z listy</button>`:''}</div></div>`});
- h+=`<button class="btn sec" onclick="addSlot()">+ Dodaj trening</button>`;
+ if(!list.length)h+=`<div class="card mut" style="text-align:center">Brak zaplanowanych treningów w tym tygodniu.</div>`;
+ list.forEach((id,si)=>{
+  const w=planW(id),ds=m[si],isN=si===ns,run=off===0&&db.active&&db.active.workout===w.id&&!ds;
+  const ls=[...db.sessions].reverse().find(s=>s.workout===w.id);
+  h+=`<div class="card" ${ds?'style="opacity:.75"':''}><div class="row"><select class="slot-sel" aria-label="Wybierz trening" ${ds?'disabled':''} onchange="setSlot(${si},this.value)">${opts(id)}</select>${ds?'<span class="badge">✓ zrobiony</span>':isN?'<span class="badge acc">następny</span>':''}</div>
+  <div class="mut" style="margin-top:8px">${w.ex.length?w.ex.map(e=>esc(e.name)).join(' · '):'Brak ćwiczeń – dodaj je w zakładce Plan.'}</div>`;
+  if(ds)h+=`<button class="link" style="padding:8px 0 0" onclick="go('session',${ds.id})">Zrobiony ${dfmt(ds.date)} – zobacz ›</button></div>`;
+  else{
+   h+=`<div class="mut" style="margin-top:6px">${off<0?'Nie zrobiony':ls?'Ostatnio: '+dfmt(ls.date):'Jeszcze nie zrobiony'}</div>`;
+   if(off===0)h+=`<button class="btn ${isN||run?'':'sec'}" style="margin-top:12px" onclick="startW('${w.id}',${si})">${run?'Kontynuuj':'Zacznij'}</button>`;
+   h+=`<div class="row" style="margin-top:2px"><button class="link" onclick="mvSlot(${si},-1)" aria-label="Przesuń wyżej">↑ Wyżej</button><button class="link" onclick="mvSlot(${si},1)" aria-label="Przesuń niżej">↓ Niżej</button><span class="sp"></span><button class="link" style="color:var(--mut)" onclick="delSlot(${si})">Usuń z tygodnia</button></div></div>`;
+  }
+ });
+ h+=`<div class="row" style="gap:8px"><button class="btn sec" onclick="addSlot()">+ Dodaj trening</button><button class="btn sec" onclick="copyPrevWeek()">Jak poprzedni</button></div>`;
  h+=`<div class="card" id="rules" style="margin-top:20px">${rulesCard()}</div>`;
  return h;
 }
@@ -202,7 +241,8 @@ async function startW(id,slot){
   if(!await ask('Trwa inny trening. Porzucić go i zacząć nowy?','Porzuć',true))return}
  const w=planW(id);
  if(!w.ex.length){note(`${w.name} nie ma jeszcze ćwiczeń. Dodaj je w zakładce Plan.`);return}
- db.active={workout:id,slot:typeof slot==='number'?slot:null,start:Date.now(),ex:w.ex.map(e=>{const last=lastFor(e.id);
+ const wk=wkKey(mondayOf(Date.now()));if(typeof slot==='number')ensureWeek(wk);
+ db.active={workout:id,slot:typeof slot==='number'?slot:null,week:wk,start:Date.now(),ex:w.ex.map(e=>{const last=lastFor(e.id);
   return{id:e.id,name:e.name,unit:e.unit,sets:Array.from({length:e.sets},(_,i)=>{const ls=last?(last.sets[i]||last.sets[last.sets.length-1]):null;
    return{w:ls&&ls.w!=null?fmt(ls.w):'',r:'',pw:ls?ls.w:null,pr:ls?ls.r:null,done:false}})}})};
  save();go('workout');
@@ -218,14 +258,16 @@ function vWorkout(){
  return h;
 }
 function exCard(x,i){
- const pe=findEx(x.id)||{...x,sets:x.sets.length,min:0,max:0};const last=lastFor(x.id);
+ const pe=findEx(x.id)||{...x,sets:x.sets.length,min:0,max:0};const ls=lastSess(x.id),last=ls?ls.x:null;
  const kg=x.unit==='kg';const done=x.sets.length&&x.sets.every(s=>s.done);
- let h=`<div class="card" id="ex${i}"><div class="row"><div class="sp"><div class="ex-h">${esc(x.name)}</div><div class="mut">${target(pe)}${last?' · ost.: '+esc(lastTxt(last,x.unit)):''}</div></div>${done?'<span class="badge">✓ zrobione</span>':''}</div>`;
+ let h=`<div class="card" id="ex${i}"><div class="row"><div class="sp"><div class="ex-h">${esc(x.name)}</div><div class="mut">Cel: ${target(pe)}</div></div>${done?'<span class="badge">✓ zrobione</span>':''}</div>`;
+ h+=last?`<div class="prev"><span>Ostatni trening · ${dfmt(ls.s.date)}</span><b>${esc(lastTxt(last,x.unit))}</b></div>`:`<div class="prev"><span>Pierwszy raz – brak poprzedniego wyniku</span></div>`;
  if(canIncrease(pe,last))h+=`<div class="up">↑ Ostatnio górny zakres we wszystkich seriach – dołóż ciężar</div>`;
  if(pe.note)h+=`<div class="mut" style="margin-top:4px">${esc(pe.note)}</div>`;
- h+=`<div class="sets ${kg?'':'one'}"><div class="h">#</div>${kg?'<div class="h">kg</div>':''}<div class="h">${x.unit==='time'?'sekundy':'powtórzenia'}</div><div></div>`;
+ h+=`<div class="sets ${kg?'':'one'} ${last?'wp':''}"><div class="h">#</div>${last?'<div class="h">ostatnio</div>':''}${kg?'<div class="h">kg</div>':''}<div class="h">${x.unit==='time'?'sekundy':'powtórzenia'}</div><div></div>`;
  x.sets.forEach((s,j)=>{
   h+=`<div class="h">${j+1}</div>`;
+  if(last)h+=`<div class="pv">${esc(setTxt(last.sets[j],x.unit))}</div>`;
   if(kg)h+=`<input inputmode="decimal" value="${esc(s.w)}" placeholder="${fmt(s.pw)||'kg'}" class="${s.done?'d':''}" oninput="setV(${i},${j},'w',this.value)">`;
   h+=`<input inputmode="numeric" value="${esc(s.r)}" placeholder="${s.pr??(x.unit==='time'?pe.max||'':'')}" class="${s.done?'d':''}" oninput="setV(${i},${j},'r',this.value)">`;
   h+=`<button class="chk ${s.done?'on':''}" onclick="tog(${i},${j})" aria-label="Seria ${j+1} zrobiona">✓</button>`;
@@ -252,7 +294,7 @@ async function finishW(){
  if(!ex.length){if(await ask('Nie wpisałeś żadnej serii. Usunąć ten trening?','Usuń',true)){db.active=null;save();stopTimer();go('home')}return}
  if(!await ask('Zakończyć i zapisać trening?','Zapisz'))return;
  const w=planW(a.workout);const s={id:Date.now(),workout:a.workout,name:w?w.name:a.workout,date:a.start,dur:Date.now()-a.start,ex};
- if(typeof a.slot==='number')s.slot=a.slot;
+ if(typeof a.slot==='number'){s.slot=a.slot;s.week=a.week}
  db.sessions.push(s);db.active=null;save();stopTimer();go('session',s.id);
 }
 async function cancelW(){if(await ask('Anulować trening? Wpisane serie nie zostaną zapisane.','Anuluj trening',true)){db.active=null;save();stopTimer();go('home')}}
@@ -345,7 +387,7 @@ async function delM(id){if(await ask('Usunąć ten pomiar?','Usuń',true)){db.me
 
 /* ---------- PLAN ---------- */
 function vPlan(){
- let h=`<h1>Plan</h1><div class="mut">Zmiany działają od następnego treningu. Historia zostaje. Nowy trening pojawi się też na stronie głównej.</div>`;
+ let h=`<h1>Plan</h1><div class="mut">Zmiany działają od następnego treningu. Historia zostaje. Nowy trening dodasz do tygodnia na stronie głównej przyciskiem „+ Dodaj trening”.</div>`;
  db.plan.forEach((w,wi)=>{
   h+=`<div style="margin-top:28px;padding-top:12px;border-top:2px solid var(--line)"><input class="title-in" value="${esc(w.name)}" onchange="db.plan[${wi}].name=this.value.trim()||db.plan[${wi}].name;save()">
   <div class="row"><button class="link" onclick="mvW(${wi},-1)">↑ Wyżej</button><button class="link" onclick="mvW(${wi},1)">↓ Niżej</button><span class="sp"></span>${db.plan.length>1?`<button class="link" style="color:var(--bad)" onclick="delW(${wi})">Usuń trening</button>`:''}</div></div>`;
@@ -359,8 +401,7 @@ function vPlan(){
   h+=`<button class="btn sec" onclick="addEx(${wi})">+ Dodaj ćwiczenie do: ${esc(w.name)}</button>`;
  });
  h+=`<button class="btn" style="margin-top:28px" onclick="addW()">+ Dodaj nowy trening</button>`;
- h+=`<h2>Ustawienia</h2><div class="card"><label>Cel: treningi w tygodniu<input inputmode="numeric" value="${db.goal}" onchange="db.goal=Math.min(14,Math.max(1,parseInt(this.value)||3));save();render()"></label>
- <label style="margin-top:10px">Przerwa między seriami (sekundy)<input inputmode="numeric" value="${db.rest}" onchange="db.rest=Math.max(10,parseInt(this.value)||90);save();render()"></label></div>
+ h+=`<h2>Ustawienia</h2><div class="card"><label>Przerwa między seriami (sekundy)<input inputmode="numeric" value="${db.rest}" onchange="db.rest=Math.max(10,parseInt(this.value)||90);save();render()"></label></div>
  <h2>Kopia zapasowa</h2><div class="card"><div class="mut" style="margin-bottom:10px">Dane są tylko na tym telefonie. Co jakiś czas zrób kopię i zapisz ją w Plikach lub na iCloud Drive.</div>
  <button class="btn sec" onclick="exportD()">Zrób kopię zapasową</button>
  <label class="btn sec" style="margin-top:8px;text-align:center;color:var(--text);font-size:16px">Wczytaj kopię<input type="file" accept=".json,application/json" style="display:none" onchange="importD(this)"></label>
@@ -375,15 +416,15 @@ function mv(wi,ei,d){const a=db.plan[wi].ex,j=ei+d;if(j<0||j>=a.length)return;[a
 async function delEx(wi,ei){if(await ask('Usunąć „'+db.plan[wi].ex[ei].name+'” z planu?','Usuń',true)){db.plan[wi].ex.splice(ei,1);save();render()}}
 function addW(){
  const used=new Set(db.plan.map(w=>w.name));let i=0,name;do{name='Trening '+(i<26?String.fromCharCode(65+i):i+1);i++}while(used.has(name));
- const id='W'+Date.now();db.plan.push({id,name,ex:[]});db.home.push(id);save();render();
+ const id='W'+Date.now();db.plan.push({id,name,ex:[]});save();render();
  setTimeout(()=>{const t=document.querySelectorAll('.title-in');const el=t[t.length-1];if(el){el.scrollIntoView({block:'center'});el.select()}},50);
 }
 function mvW(wi,d){const a=db.plan,j=wi+d;if(j<0||j>=a.length)return;[a[wi],a[j]]=[a[j],a[wi]];save();render()}
 async function delW(wi){const w=db.plan[wi];
  if(db.active&&db.active.workout===w.id){note('Ten trening właśnie trwa. Najpierw go zakończ albo anuluj.');return}
- if(await ask(`Usunąć „${w.name}” z planu? Zrobione treningi zostaną w historii.`,'Usuń',true)){db.plan.splice(wi,1);cleanHome();save();render()}}
+ if(await ask(`Usunąć „${w.name}” z planu? Zrobione treningi zostaną w historii.`,'Usuń',true)){db.plan.splice(wi,1);cleanWeeks(db);save();render()}}
 function addEx(wi){db.plan[wi].ex.push({id:'x'+Date.now(),name:'Nowe ćwiczenie',sets:3,min:8,max:12,unit:'kg'});save();render()}
-async function resetPlan(){if(await ask('Przywrócić plan domyślny? Historia i pomiary zostaną.','Przywróć',true)){db.plan=clone(DEFAULT_PLAN);save();render()}}
+async function resetPlan(){if(await ask('Przywrócić plan domyślny? Historia i pomiary zostaną.','Przywróć',true)){db.plan=clone(DEFAULT_PLAN);cleanWeeks(db);save();render()}}
 async function exportD(){
  const name=`trening-kopia-${isoToday()}.json`;const file=new File([JSON.stringify(db)],name,{type:'application/json'});
  if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:name});return}catch(e){if(e.name==='AbortError')return}}
