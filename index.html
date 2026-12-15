@@ -68,11 +68,20 @@ nav#tabs svg{width:26px;height:26px;display:block;margin:0 auto 2px;fill:none;st
 #timer[hidden]{display:none}
 #timer.end{background:var(--ok);color:#000}
 #timer button{background:rgba(255,255,255,.22);border:0;color:inherit;border-radius:8px;padding:8px 10px;font:inherit;cursor:pointer}
+#dlg{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:24px;z-index:20}
+#dlg[hidden]{display:none}
+#dlg .box{background:var(--card);border-radius:16px;padding:20px;width:100%;max-width:340px}
+#dlg .msg{font-size:17px;margin-bottom:16px;line-height:1.35}
+#dlg .row .btn{flex:1}
+.btn.red{background:var(--bad)}
+textarea{font:inherit;font-size:16px;color:var(--text);background:var(--card2);border:1px solid transparent;border-radius:10px;padding:10px;width:100%;min-height:240px;resize:vertical}
+textarea:focus{outline:none;border-color:var(--acc)}
 </style>
 </head>
 <body>
 <main id="app"></main>
 <div id="timer" hidden><span id="tLabel">Przerwa</span><span class="big" id="tTime">0:00</span><span class="sp"></span><button onclick="addT(-15)">−15</button><button onclick="addT(15)">+15</button><button onclick="stopTimer()" aria-label="Zamknij">✕</button></div>
+<div id="dlg" hidden><div class="box"><div class="msg" id="dlgMsg"></div><div class="row"><button class="btn sec" id="dlgNo">Wróć</button><button class="btn" id="dlgYes">OK</button></div></div></div>
 <nav id="tabs">
 <button data-t="home" onclick="go('home')"><svg viewBox="0 0 24 24"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg>Trening</button>
 <button data-t="history" onclick="go('history')"><svg viewBox="0 0 24 24"><path d="M4 19V5M4 19h16M8 15l4-4 3 3 5-6"/></svg>Postępy</button>
@@ -104,11 +113,20 @@ const DEFAULT_PLAN=[
   {id:'c6',name:'Biceps',sets:3,min:12,max:12,unit:'kg',note:'Superseria z tricepsem.'},
   {id:'c7',name:'Triceps',sets:3,min:12,max:12,unit:'kg',note:'Superseria z bicepsem.'}]}
 ];
+const DEFAULT_RULES=['Kończ serie z 1–2 powtórzeniami w zapasie.','Gdy zrobisz górny zakres powtórzeń we wszystkich seriach, dołóż ciężar. Aplikacja podpowie to na pomarańczowo.','Jeśli ćwiczenie na nogi boli w kolanie, pomiń je i skonsultuj się z fizjoterapeutą.'];
 const KEY='trening-fbw-v1';
 const clone=o=>JSON.parse(JSON.stringify(o));
 let db=load();
-function load(){try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&d.plan){d.sessions=d.sessions||[];d.measures=d.measures||[];d.rest=d.rest||90;return d}}catch(e){}return{plan:clone(DEFAULT_PLAN),sessions:[],measures:[],active:null,rest:90}}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){alert('Nie udało się zapisać danych.')}}
+function fix(d){d.sessions=d.sessions||[];d.measures=d.measures||[];d.rest=d.rest||90;if(!Array.isArray(d.rules))d.rules=clone(DEFAULT_RULES);return d}
+function load(){try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&d.plan)return fix(d)}catch(e){}return fix({plan:clone(DEFAULT_PLAN),active:null})}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){note('Nie udało się zapisać danych.')}}
+
+/* własne okienka – systemowe confirm()/alert() bywają blokowane */
+function ask(msg,yes='OK',danger=false,no='Wróć'){return new Promise(res=>{
+ const d=$('#dlg'),y=$('#dlgYes'),n=$('#dlgNo');$('#dlgMsg').textContent=msg;
+ y.textContent=yes;y.className='btn'+(danger?' red':'');n.textContent=no||'';n.style.display=no===null?'none':'';
+ d.hidden=false;const done=v=>{d.hidden=true;y.onclick=n.onclick=null;res(v)};y.onclick=()=>done(true);n.onclick=()=>done(false)})}
+const note=msg=>ask(msg,'OK',false,null);
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
 
 const $=s=>document.querySelector(s);
@@ -127,7 +145,7 @@ function lastTxt(x,unit){const s=x.sets;if(unit==='time')return s.map(q=>(q.r??'
 function canIncrease(pe,last){if(!last||pe.unit!=='kg')return false;const s=last.sets.filter(q=>q.r!=null);return s.length>=pe.sets&&s.every(q=>q.r>=pe.max)}
 
 let view={v:'home',p:null,ex:null};
-function go(v,p){view.v=v;view.p=p??null;render();window.scrollTo(0,0)}
+function go(v,p){editRules=false;view.v=v;view.p=p??null;render();window.scrollTo(0,0)}
 function render(){
  const v=views[view.v]||views.home;$('#app').innerHTML=v();
  const tab={workout:'home',session:'history'}[view.v]||view.v;
@@ -150,15 +168,24 @@ function vHome(){
   <div class="mut" style="margin-top:4px">${w.ex.map(e=>esc(e.name)).join(' · ')}</div>
   <div class="mut" style="margin-top:6px">${ls?'Ostatnio: '+dfmt(ls.date):'Jeszcze nie zrobiony'}</div>
   <button class="btn ${isN?'':'sec'}" style="margin-top:12px" onclick="startW('${w.id}')">${db.active&&db.active.workout===w.id?'Kontynuuj':'Zacznij'}</button></div>`});
- h+=`<div class="card"><div class="ex-h">Zasady</div><ul class="rules">
- <li>Kończ serie z 1–2 powtórzeniami w zapasie.</li>
- <li>Gdy zrobisz górny zakres powtórzeń we wszystkich seriach, dołóż ciężar. Aplikacja podpowie to na pomarańczowo.</li>
- <li>Jeśli ćwiczenie na nogi boli w kolanie, pomiń je i skonsultuj się z fizjoterapeutą.</li></ul></div>`;
+ h+=`<div class="card" id="rules">${rulesCard()}</div>`;
  return h;
 }
-function startW(id){
+let editRules=false;
+function rulesCard(){
+ if(editRules)return`<div class="ex-h">Zasady</div><div class="mut" style="margin:4px 0 8px">Każda linia to osobny punkt.</div>
+ <textarea id="rulesTa">${esc(db.rules.join('\n'))}</textarea>
+ <div class="row" style="margin-top:10px"><button class="btn sec" onclick="rulesEdit(false)">Anuluj</button><button class="btn" onclick="saveRules()">Zapisz</button></div>
+ <button class="link" style="color:var(--mut);font-size:14px" onclick="resetRules()">Przywróć domyślne zasady</button>`;
+ return`<div class="row"><div class="sp ex-h">Zasady</div><button class="link" onclick="rulesEdit(true)">Edytuj</button></div>`+
+ (db.rules.length?`<ul class="rules">${db.rules.map(r=>`<li>${esc(r)}</li>`).join('')}</ul>`:`<div class="mut" style="margin-top:4px">Brak zasad. Stuknij „Edytuj”, aby dodać.</div>`);
+}
+function rulesEdit(on){editRules=on;$('#rules').innerHTML=rulesCard();if(on)$('#rulesTa').focus()}
+function saveRules(){db.rules=$('#rulesTa').value.split('\n').map(s=>s.trim()).filter(Boolean);save();rulesEdit(false)}
+async function resetRules(){if(await ask('Przywrócić domyślne zasady? Twoje zmiany zostaną usunięte.','Przywróć',true)){db.rules=clone(DEFAULT_RULES);save();rulesEdit(false)}}
+async function startW(id){
  if(db.active){if(db.active.workout===id){go('workout');return}
-  if(!confirm('Trwa inny trening. Porzucić go i zacząć nowy?'))return}
+  if(!await ask('Trwa inny trening. Porzucić go i zacząć nowy?','Porzuć',true))return}
  const w=planW(id);
  db.active={workout:id,start:Date.now(),ex:w.ex.map(e=>{const last=lastFor(e.id);
   return{id:e.id,name:e.name,unit:e.unit,sets:Array.from({length:e.sets},(_,i)=>{const ls=last?(last.sets[i]||last.sets[last.sets.length-1]):null;
@@ -204,15 +231,15 @@ function tog(i,j){
 }
 function addSet(i){const x=db.active.ex[i],l=x.sets[x.sets.length-1]||{w:'',pw:null,pr:null};x.sets.push({w:l.w,r:'',pw:l.pw,pr:l.pr,done:false});save();reCard(i)}
 function delSet(i){db.active.ex[i].sets.pop();save();reCard(i)}
-function finishW(){
- const a=db.active;
+async function finishW(){
+ const a=db.active;if(!a)return;
  const ex=a.ex.map(x=>({id:x.id,name:x.name,unit:x.unit,sets:x.sets.filter(s=>s.done||s.r!=='').map(s=>({w:x.unit==='kg'?(num(s.w)??0):null,r:num(s.r)}))})).filter(x=>x.sets.length);
- if(!ex.length){if(confirm('Nie wpisałeś żadnej serii. Usunąć ten trening?')){db.active=null;save();stopTimer();go('home')}return}
- if(!confirm('Zakończyć i zapisać trening?'))return;
+ if(!ex.length){if(await ask('Nie wpisałeś żadnej serii. Usunąć ten trening?','Usuń',true)){db.active=null;save();stopTimer();go('home')}return}
+ if(!await ask('Zakończyć i zapisać trening?','Zapisz'))return;
  const w=planW(a.workout);const s={id:Date.now(),workout:a.workout,name:w?w.name:a.workout,date:a.start,dur:Date.now()-a.start,ex};
  db.sessions.push(s);db.active=null;save();stopTimer();go('session',s.id);
 }
-function cancelW(){if(confirm('Anulować trening? Wpisane serie nie zostaną zapisane.')){db.active=null;save();stopTimer();go('home')}}
+async function cancelW(){if(await ask('Anulować trening? Wpisane serie nie zostaną zapisane.','Anuluj trening',true)){db.active=null;save();stopTimer();go('home')}}
 
 /* ---------- PRZERWA ---------- */
 let tEnd=0,actx=null,beeped=false;
@@ -265,7 +292,7 @@ function vSession(){
  s.ex.forEach(x=>{h+=`<div class="card"><div class="ex-h">${esc(x.name)}</div>`;x.sets.forEach((q,i)=>{h+=`<div class="li"><span class="mut" style="width:22px">${i+1}</span><span class="sp">${x.unit==='kg'?`<b>${fmt(q.w)||0} kg</b> × ${q.r??'–'}`:x.unit==='time'?`${q.r??'–'} s`:`${q.r??'–'} powt.`}</span></div>`});h+=`</div>`});
  h+=`<button class="btn bad" onclick="delSession(${s.id})">Usuń ten trening</button>`;return h;
 }
-function delSession(id){if(confirm('Usunąć ten trening z historii?')){db.sessions=db.sessions.filter(s=>s.id!==id);save();go('history')}}
+async function delSession(id){if(await ask('Usunąć ten trening z historii?','Usuń',true)){db.sessions=db.sessions.filter(s=>s.id!==id);save();go('history')}}
 
 /* ---------- POMIARY ---------- */
 function vMeasures(){
@@ -296,9 +323,9 @@ function stalled(m){
  const wOk=L.w!=null&&old.w!=null?L.w-old.w>-0.3:null;const tOk=L.t!=null&&old.t!=null?L.t-old.t>-0.5:null;
  if(wOk===null&&tOk===null)return false;return(wOk!==false)&&(tOk!==false);
 }
-function addM(){const d=$('#mD').value||isoToday(),w=num($('#mW').value),t=num($('#mT').value);if(w==null&&t==null){alert('Wpisz wagę albo obwód talii.');return}
+function addM(){const d=$('#mD').value||isoToday(),w=num($('#mW').value),t=num($('#mT').value);if(w==null&&t==null){note('Wpisz wagę albo obwód talii.');return}
  const ex=db.measures.find(x=>x.d===d);if(ex){if(w!=null)ex.w=w;if(t!=null)ex.t=t}else db.measures.push({id:String(Date.now()),d,w,t});save();render()}
-function delM(id){if(confirm('Usunąć ten pomiar?')){db.measures=db.measures.filter(x=>x.id!==id);save();render()}}
+async function delM(id){if(await ask('Usunąć ten pomiar?','Usuń',true)){db.measures=db.measures.filter(x=>x.id!==id);save();render()}}
 
 /* ---------- PLAN ---------- */
 function vPlan(){
@@ -326,16 +353,17 @@ function pe(wi,ei,k,v){const e=db.plan[wi].ex[ei];
  if(k==='sets'||k==='min'||k==='max'){const n=Math.max(1,parseInt(v)||1);e[k]=k==='sets'?Math.min(n,10):n;if(e.min>e.max){if(k==='min')e.max=e.min;else e.min=e.max}save();render();return}
  e[k]=k==='name'?(v.trim()||e.name):v;save();if(k==='unit')render()}
 function mv(wi,ei,d){const a=db.plan[wi].ex,j=ei+d;if(j<0||j>=a.length)return;[a[ei],a[j]]=[a[j],a[ei]];save();render()}
-function delEx(wi,ei){if(confirm('Usunąć „'+db.plan[wi].ex[ei].name+'” z planu?')){db.plan[wi].ex.splice(ei,1);save();render()}}
+async function delEx(wi,ei){if(await ask('Usunąć „'+db.plan[wi].ex[ei].name+'” z planu?','Usuń',true)){db.plan[wi].ex.splice(ei,1);save();render()}}
 function addEx(wi){db.plan[wi].ex.push({id:'x'+Date.now(),name:'Nowe ćwiczenie',sets:3,min:8,max:12,unit:'kg'});save();render()}
-function resetPlan(){if(confirm('Przywrócić plan domyślny? Historia i pomiary zostaną.')){db.plan=clone(DEFAULT_PLAN);save();render()}}
+async function resetPlan(){if(await ask('Przywrócić plan domyślny? Historia i pomiary zostaną.','Przywróć',true)){db.plan=clone(DEFAULT_PLAN);save();render()}}
 async function exportD(){
  const name=`trening-kopia-${isoToday()}.json`;const file=new File([JSON.stringify(db)],name,{type:'application/json'});
  if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:name});return}catch(e){if(e.name==='AbortError')return}}
  const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;document.body.appendChild(a);a.click();a.remove();
 }
-function importD(inp){const f=inp.files[0];if(!f)return;f.text().then(t=>{const d=JSON.parse(t);if(!d.plan||!Array.isArray(d.sessions))throw 0;
- if(confirm(`Wczytać kopię (${d.sessions.length} treningów)? Obecne dane zostaną zastąpione.`)){d.measures=d.measures||[];d.rest=d.rest||90;db=d;save();go('home')}}).catch(()=>alert('To nie jest plik kopii z tej aplikacji.'))}
+async function importD(inp){const f=inp.files[0];inp.value='';if(!f)return;let d;
+ try{d=JSON.parse(await f.text());if(!d.plan||!Array.isArray(d.sessions))throw 0}catch(e){note('To nie jest plik kopii z tej aplikacji.');return}
+ if(await ask(`Wczytać kopię (${d.sessions.length} treningów)? Obecne dane zostaną zastąpione.`,'Wczytaj',true)){db=fix(d);save();go('home')}}
 
 render();
 if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js');
