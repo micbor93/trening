@@ -668,11 +668,13 @@ let tEnd=0,actx=null,beeped=false,beepedAt=0,wl=null;
  transient = na czas sygnału muzyka jest ściszana, a potem wraca */
 function aSess(t){try{if(navigator.audioSession&&navigator.audioSession.type!==t)navigator.audioSession.type=t}catch(e){}}
 function unlockAudio(){aSess('ambient');try{actx=actx||new(window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume()}catch(e){}}
-function beep(){if(!actx)return;try{[0,.3,.6].forEach(t=>{const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=880;o.connect(g);g.connect(actx.destination);const st=actx.currentTime+t;g.gain.setValueAtTime(.35,st);g.gain.exponentialRampToValueAtTime(.001,st+.22);o.start(st);o.stop(st+.22)})}catch(e){}}
+function beep(d){if(!actx)return;try{[0,.3,.6].forEach(t=>{const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=880;o.connect(g);g.connect(actx.destination);const st=actx.currentTime+(d||0)+t;g.gain.setValueAtTime(.35,st);g.gain.exponentialRampToValueAtTime(.001,st+.22);o.start(st);o.stop(st+.22)})}catch(e){}}
 let alarmT=0;
 /* muzyka cichnie tylko na czas sygnału (ok. 1 s) i wraca do normalnej głośności */
-function restAlarm(){aSess('transient');try{if(actx&&actx.state!=='running')actx.resume()}catch(e){}beep();
- clearTimeout(alarmT);alarmT=setTimeout(()=>aSess('ambient'),1300)}
+/* zmiana trybu dźwięku na chwilę wstrzymuje dźwięk aplikacji na iPhonie – sygnał gra dopiero, gdy dźwięk znów działa */
+function restAlarm(){clearTimeout(alarmT);aSess('transient');
+ let done=0;const go=()=>{if(done)return;done=1;beep(.05);alarmT=setTimeout(()=>aSess('ambient'),1500)};
+ setTimeout(()=>{try{if(actx&&actx.state!=='running')actx.resume().then(go,go);else go()}catch(e){go()}setTimeout(go,600)},150)}
 function setRest(t){tEnd=t;if(db.active){if(t)db.active.restEnd=t;else delete db.active.restEnd;save()}}
 function startTimer(){unlockAudio();setRest(Date.now()+db.rest*1000);beeped=false;tick()}
 function addT(s){if(tEnd){setRest(tEnd+s*1000);if(tEnd>Date.now())beeped=false;tick()}}
@@ -1604,8 +1606,9 @@ async function importD(inp){const f=inp.files[0];inp.value='';if(!f)return;let d
 
 /* ---------- WERSJA I OKIENKO PO AKTUALIZACJI ----------
  Przy każdym wgraniu poprawek: podnieś APP_VERSION i dopisz zmiany na początku CHANGES. */
-const APP_VERSION='1.16';
+const APP_VERSION='1.17';
 const CHANGES=[
+ {v:'1.17',d:'2026-12-16',items:['Poprawka: sygnał na koniec przerwy znów jest słychać (gra chwilę później, gdy iPhone przełączy dźwięk).']},
  {v:'1.16',d:'2026-12-16',items:['Nowe wersje docierają od razu: po powrocie do aplikacji pojawia się pasek „Nowa wersja – dotknij, aby odświeżyć”.']},
  {v:'1.15',d:'2026-12-16',items:['Koniec przerwy: bez komunikatu głosowego – tylko krótki sygnał. Muzyka (np. Spotify) cichnie na czas sygnału i wraca do normalnej głośności.','Pasek „Ćwiczenie · seria” u góry treningu jest niżej – iPhone już go nie rozmywa.']},
  {v:'1.14',d:'2026-12-16',items:['Przerwa nie zatrzymuje już muzyki (np. Spotify). Na koniec przerwy muzyka na chwilę cichnie na sygnał i komunikat, a potem gra dalej (iPhone z iOS 16.4 lub nowszym).','W trakcie treningu możesz zamienić ćwiczenie na inne albo je usunąć (przycisk ⋯ przy nazwie). Zmiana dotyczy tylko dzisiejszego treningu.','Przyciski −2,5 / +2,5 liczą od ciężaru ostatniej zrobionej serii.','Po skończonym ćwiczeniu ekran przewija się do nazwy następnego.','Treść nie prześwituje już pod paskiem statusu u góry ekranu.','Import z Excela: jeśli w pliku jest link do filmu (kolumna „Link”, „Film” lub hiperłącze), trafia do ćwiczenia w aplikacji.']},
