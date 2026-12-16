@@ -17,6 +17,9 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--text);font:16px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif}
 body{padding:env(safe-area-inset-top) 0 calc(150px + env(safe-area-inset-bottom))}
+/* iOS (aplikacja z ekranu głównego, przezroczysty pasek statusu): gdy strona jest krótsza niż ekran, elementy przypięte do dołu
+ lądują wyżej o wysokość paska statusu (czarny pas pod zakładkami). Strona zawsze o pasek statusu wyższa niż ekran usuwa ten błąd. */
+html{min-height:calc(100% + env(safe-area-inset-top))}
 main{padding:12px 16px 24px;max-width:640px;margin:0 auto}
 h1{font-size:32px;margin:6px 0 2px;font-weight:700;letter-spacing:-.5px}
 h2{font-size:20px;margin:24px 0 6px}
@@ -144,7 +147,7 @@ nav#tabs svg{width:26px;height:26px;display:block;margin:0 auto 2px;fill:none;st
 #timer[hidden]{display:none}
 #timer.end{background:var(--ok);color:#000}
 #timer button{background:rgba(255,255,255,.22);border:0;color:inherit;border-radius:8px;padding:8px 10px;font:inherit;cursor:pointer}
-#dlg{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:24px;z-index:20}
+#dlg{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:calc(24px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom));z-index:20}
 #dlg[hidden]{display:none}
 #dlg .box{background:var(--card);border-radius:16px;padding:20px;width:100%;max-width:340px}
 #dlg .msg{font-size:17px;margin-bottom:16px;line-height:1.35}
@@ -190,8 +193,8 @@ input.sw:checked::after{left:22px}
 .xform{border:1px solid rgba(10,132,255,.5)}
 .card.danger{border:1px solid rgba(255,69,58,.45)}
 nav#tabs button{min-width:0;font-size:10.5px}
-#upd{position:fixed;inset:0;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;padding:20px;z-index:30;animation:updIn .25s ease-out}
-#upd .box{background:var(--card);border-radius:20px;padding:22px 20px 18px;width:100%;max-width:360px;max-height:calc(100vh - 40px);overflow:auto}
+#upd{position:fixed;inset:0;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;padding:calc(16px + env(safe-area-inset-top)) 20px calc(16px + env(safe-area-inset-bottom));z-index:30;animation:updIn .25s ease-out}
+#upd .box{background:var(--card);border-radius:20px;padding:22px 20px 18px;width:100%;max-width:360px;max-height:calc(100vh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom));max-height:calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow:auto}
 #upd h2{text-align:center;margin:10px 0 2px}
 .upd-ic{width:60px;height:60px;border-radius:50%;background:var(--ok);color:#000;font-size:32px;font-weight:700;display:flex;align-items:center;justify-content:center;margin:0 auto}
 .upd-list{margin:14px 0 4px;font-size:15px}
@@ -1415,8 +1418,9 @@ async function importD(inp){const f=inp.files[0];inp.value='';if(!f)return;let d
 
 /* ---------- WERSJA I OKIENKO PO AKTUALIZACJI ----------
  Przy każdym wgraniu poprawek: podnieś APP_VERSION i dopisz zmiany na początku CHANGES. */
-const APP_VERSION='1.10';
+const APP_VERSION='1.11';
 const CHANGES=[
+ {v:'1.11',d:'2026-12-16',items:['Poprawka wyglądu na iPhonie: pasek zakładek zawsze przylega do dołu ekranu, a okienka (np. „Co nowego”) nie wchodzą pod pasek statusu.']},
  {v:'1.10',d:'2026-12-16',items:['Edycja treningu w Planie wygląda jak tworzenie nowego: kafelki partii z liczbą ćwiczeń i listy ćwiczeń do zaznaczenia.','Przy tworzeniu własnego i generowaniu treningu każde ćwiczenie rozwiniesz i zmienisz serie, powtórzenia, rodzaj, notatkę i link do filmu – jak w edycji treningu.','Pomiary w zwijanych sekcjach: Nowy pomiar, Wykres zmian, Cele i Wpisy. W nagłówku każdej widać najważniejsze liczby, a szczegóły rozwijasz dotknięciem – mniej przewijania na telefonie.','Obwody ciała (talia, brzuch, biodra, klatka, szyja, ramię, udo, łydka) mają osobną zwijaną część w nowym pomiarze.','W przewodniku startowym krok „Pomiary” ma wszystkie obwody ciała, a plan wygenerowany automatycznie za każdym razem dobiera inne ćwiczenia – przycisk ↻ Inne ćwiczenia losuje nowy zestaw.']},
  {v:'1.9',d:'2026-12-16',items:['„Utwórz własny” trening: wybierasz partie mięśni w kafelkach i zaznaczasz ćwiczenia z listy. Aplikacja podpowiada serie i powtórzenia, a kolejność zmienisz strzałkami. Brakujące ćwiczenie dopiszesz od razu na liście.']},
  {v:'1.8',d:'2026-12-15',items:['Import treningów z Excela (.xlsx), CSV albo wklejonego tekstu – np. ze zdjęcia notatek (Tekst na żywo w iPhonie). Aplikacja rozpoznaje układ pliku i nazwy ćwiczeń, pokazuje podgląd, a potem buduje historię (wykresy postępów) i plan treningów.','Import znajdziesz w Ustawieniach i w kroku „Twoje treningi” przy pierwszym uruchomieniu. Ostatni import można cofnąć.']},
