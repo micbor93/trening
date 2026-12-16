@@ -668,12 +668,19 @@ let tEnd=0,actx=null,beeped=false,beepedAt=0,wl=null;
  transient = na czas sygnału muzyka jest ściszana, a potem wraca */
 function aSess(t){try{if(navigator.audioSession&&navigator.audioSession.type!==t)navigator.audioSession.type=t}catch(e){}}
 function unlockAudio(){aSess('ambient');try{actx=actx||new(window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume()}catch(e){}}
-function beep(d){if(!actx)return;try{[0,.3,.6].forEach(t=>{const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=880;o.connect(g);g.connect(actx.destination);const st=actx.currentTime+(d||0)+t;g.gain.setValueAtTime(.35,st);g.gain.exponentialRampToValueAtTime(.001,st+.22);o.start(st);o.stop(st+.22)})}catch(e){}}
+/* sygnał: czysty ton 1000 Hz + cicha wyższa nuta (lepiej przebija się przez muzykę), przez kompresor, żeby był głośny bez trzasków */
+function beep(d){if(!actx)return;try{const c=actx.createDynamicsCompressor();c.threshold.value=-12;c.ratio.value=4;c.connect(actx.destination);
+ [0,.32,.64].forEach(t=>{const st=actx.currentTime+(d||0)+t,g=actx.createGain();g.connect(c);
+  g.gain.setValueAtTime(.0001,st);g.gain.exponentialRampToValueAtTime(1,st+.01);g.gain.setValueAtTime(1,st+.18);g.gain.exponentialRampToValueAtTime(.001,st+.26);
+  [[1000,'sine',.85],[2000,'square',.12]].forEach(([f,w,v])=>{const o=actx.createOscillator(),og=actx.createGain();o.type=w;o.frequency.value=f;og.gain.value=v;o.connect(og);og.connect(g);o.start(st);o.stop(st+.27)})})}catch(e){}}
 let alarmT=0;
 /* muzyka cichnie tylko na czas sygnału (ok. 1 s) i wraca do normalnej głośności */
+/* ściszenie muzyki: iPhone ścisza inne aplikacje na czas mowy – niema wypowiedź (głośność 0) trwa ok. 1,5 s i nic nie słychać */
+function duck(){try{if(!window.speechSynthesis)return;if(speechSynthesis.speaking||speechSynthesis.pending)speechSynthesis.cancel();
+ const u=new SpeechSynthesisUtterance('mmm');u.lang='pl-PL';u.volume=0;u.rate=.3;speechSynthesis.speak(u)}catch(e){}}
 /* zmiana trybu dźwięku na chwilę wstrzymuje dźwięk aplikacji na iPhonie – sygnał gra dopiero, gdy dźwięk znów działa */
 function restAlarm(){clearTimeout(alarmT);aSess('transient');
- let done=0;const go=()=>{if(done)return;done=1;beep(.05);alarmT=setTimeout(()=>aSess('ambient'),1500)};
+ let done=0;const go=()=>{if(done)return;done=1;duck();beep(.05);alarmT=setTimeout(()=>aSess('ambient'),1500)};
  setTimeout(()=>{try{if(actx&&actx.state!=='running')actx.resume().then(go,go);else go()}catch(e){go()}setTimeout(go,600)},150)}
 function setRest(t){tEnd=t;if(db.active){if(t)db.active.restEnd=t;else delete db.active.restEnd;save()}}
 function startTimer(){unlockAudio();setRest(Date.now()+db.rest*1000);beeped=false;tick()}
@@ -1606,8 +1613,9 @@ async function importD(inp){const f=inp.files[0];inp.value='';if(!f)return;let d
 
 /* ---------- WERSJA I OKIENKO PO AKTUALIZACJI ----------
  Przy każdym wgraniu poprawek: podnieś APP_VERSION i dopisz zmiany na początku CHANGES. */
-const APP_VERSION='1.17';
+const APP_VERSION='1.18';
 const CHANGES=[
+ {v:'1.18',d:'2026-12-16',items:['Głośniejszy, wyraźniejszy sygnał na koniec przerwy.','Muzyka powinna teraz wyraźniej cichnąć na czas sygnału.']},
  {v:'1.17',d:'2026-12-16',items:['Poprawka: sygnał na koniec przerwy znów jest słychać (gra chwilę później, gdy iPhone przełączy dźwięk).']},
  {v:'1.16',d:'2026-12-16',items:['Nowe wersje docierają od razu: po powrocie do aplikacji pojawia się pasek „Nowa wersja – dotknij, aby odświeżyć”.']},
  {v:'1.15',d:'2026-12-16',items:['Koniec przerwy: bez komunikatu głosowego – tylko krótki sygnał. Muzyka (np. Spotify) cichnie na czas sygnału i wraca do normalnej głośności.','Pasek „Ćwiczenie · seria” u góry treningu jest niżej – iPhone już go nie rozmywa.']},
