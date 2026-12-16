@@ -237,7 +237,9 @@ textarea:focus{outline:none;border-color:var(--acc)}
 .sets .h.d{color:var(--ok);font-weight:700}
 .sets .pv.d{color:var(--ok)}
 .sets input.d{background:rgba(48,209,88,.16);color:var(--ok)}
-.wbar{position:sticky;top:env(safe-area-inset-top);z-index:4;margin:6px -16px 0;padding:8px 16px 10px;background:var(--bg);box-shadow:0 calc(-1*env(safe-area-inset-top)) 0 var(--bg);cursor:pointer}
+/* iPhone rozmywa treść tuż pod paskiem statusu – przyklejony pasek trzymamy 24 px niżej, a pas nad nim zakrywamy tłem */
+.wbar{position:sticky;top:calc(env(safe-area-inset-top) + 24px);z-index:4;margin:6px -16px 0;padding:8px 16px 10px;background:var(--bg);cursor:pointer}
+.wbar::before{content:'';position:absolute;left:0;right:0;bottom:100%;height:calc(env(safe-area-inset-top) + 24px);background:var(--bg)}
 .wbar .row{font-size:15px;font-weight:600}
 .link.exm{font-size:22px;line-height:1;padding:4px 4px 12px 14px;color:var(--mut);align-self:flex-start}
 .wbar .bar{height:5px;background:var(--card2);border-radius:3px;margin-top:6px;overflow:hidden}
@@ -564,7 +566,7 @@ function wbarUp(){const b=$('#wbar');if(b)b.outerHTML=wbarHtml()}
 function wbarGo(){const{cur}=wProg();underBar(cur<0?$('#wfin'):$('#ex'+cur))}
 /* przewija tak, żeby górna krawędź elementu była tuż pod paskiem postępu */
 function underBar(el,instant){if(!el)return;const b=$('#wbar');
- const top=el.getBoundingClientRect().top+scrollY-(b?b.offsetHeight:0)-(parseFloat(getComputedStyle(document.body).paddingTop)||0)-8;scrollTo({top:Math.max(0,top),behavior:instant?'auto':'smooth'})}
+ const top=el.getBoundingClientRect().top+scrollY-(b?b.offsetHeight:0)-(parseFloat(getComputedStyle(document.body).paddingTop)||0)-24-8;scrollTo({top:Math.max(0,top),behavior:instant?'auto':'smooth'})}
 function xOpen(i,o){view.xo=view.xo||{};if(o)view.xo[i]=1;else delete view.xo[i];reCard(i)}
 /* szybka zmiana ciężaru wszystkich niezrobionych serii ćwiczenia */
 /* pierwsze dotknięcie po zrobionej serii liczy od jej ciężaru; kolejne – od aktualnej wartości */
@@ -1604,7 +1606,7 @@ async function importD(inp){const f=inp.files[0];inp.value='';if(!f)return;let d
  Przy każdym wgraniu poprawek: podnieś APP_VERSION i dopisz zmiany na początku CHANGES. */
 const APP_VERSION='1.15';
 const CHANGES=[
- {v:'1.15',d:'2026-12-16',items:['Koniec przerwy: bez komunikatu głosowego – tylko krótki sygnał. Muzyka (np. Spotify) cichnie na czas sygnału i wraca do normalnej głośności.']},
+ {v:'1.15',d:'2026-12-16',items:['Koniec przerwy: bez komunikatu głosowego – tylko krótki sygnał. Muzyka (np. Spotify) cichnie na czas sygnału i wraca do normalnej głośności.','Pasek „Ćwiczenie · seria” u góry treningu jest niżej – iPhone już go nie rozmywa.']},
  {v:'1.14',d:'2026-12-16',items:['Przerwa nie zatrzymuje już muzyki (np. Spotify). Na koniec przerwy muzyka na chwilę cichnie na sygnał i komunikat, a potem gra dalej (iPhone z iOS 16.4 lub nowszym).','W trakcie treningu możesz zamienić ćwiczenie na inne albo je usunąć (przycisk ⋯ przy nazwie). Zmiana dotyczy tylko dzisiejszego treningu.','Przyciski −2,5 / +2,5 liczą od ciężaru ostatniej zrobionej serii.','Po skończonym ćwiczeniu ekran przewija się do nazwy następnego.','Treść nie prześwituje już pod paskiem statusu u góry ekranu.','Import z Excela: jeśli w pliku jest link do filmu (kolumna „Link”, „Film” lub hiperłącze), trafia do ćwiczenia w aplikacji.']},
  {v:'1.13',d:'2026-12-16',items:['Szybkie stukanie (np. kilka razy +2,5) nie przybliża już ekranu.','Pasek sprawdzania linków do filmów nie prześwituje u góry i nie zasłania paska postępu treningu.','Przyciski okresu na wykresach widać już od pierwszego treningu lub pomiaru.','Długa nazwa ćwiczenia w Postępach kończy się wielokropkiem i strzałką listy.','Jasny motyw: pasek pod godziną i baterią jest niebieski jak przyciski.','Usunięta opcja wibracji – iPhone nie pozwala na nią w aplikacjach webowych.']},
  {v:'1.12',d:'2026-12-16',items:['Trening: pasek u góry pokazuje, które ćwiczenie i seria teraz; zrobione serie są zielone, a zrobione ćwiczenie zwija się do jednego wiersza.','Przyciski −2,5 / +2,5 zmieniają ciężar niezrobionych serii bez klawiatury. Większe przyciski w całej aplikacji.','Ekran główny: następny trening jest wyróżniony, zrobione zajmują jeden wiersz, a przesuwanie i usuwanie jest pod przyciskiem ⋯.','Wykresy: dotknij punktu, żeby zobaczyć wartość i datę; wybór okresu (1 mies., 3 mies., rok, wszystko). W historii podpis „objętość”.','Pomiary: kafelki zamiast list rozwijanych, a zmiany wagi i obwodów mają kolor zgodny z Twoim celem.','Plan: na kafelku treningu widać wszystkie partie.','Ustawienia: jasny motyw (albo jak w systemie) i lekka wibracja. Opisy są lepiej czytelne.']},
