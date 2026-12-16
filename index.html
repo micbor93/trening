@@ -397,7 +397,7 @@ const DEFAULT_RULES=['Kończ serie z 1–2 powtórzeniami w zapasie.','Gdy zrobi
 const KEY='trening-fbw-v1';
 const clone=o=>JSON.parse(JSON.stringify(o));
 let db=load();
-function fix(d){delete d.hap;d.sessions=d.sessions||[];d.measures=d.measures||[];d.rest=d.rest||90;d.goal=d.goal||3;delete d.next;if(!Array.isArray(d.home))d.home=d.plan.map(w=>w.id);d.weeks=d.weeks||{};cleanWeeks(d);if(!Array.isArray(d.rules))d.rules=clone(DEFAULT_RULES);
+function fix(d){delete d.hap;delete d.voice;d.sessions=d.sessions||[];d.measures=d.measures||[];d.rest=d.rest||90;d.goal=d.goal||3;delete d.next;if(!Array.isArray(d.home))d.home=d.plan.map(w=>w.id);d.weeks=d.weeks||{};cleanWeeks(d);if(!Array.isArray(d.rules))d.rules=clone(DEFAULT_RULES);
  /* Zasady (wspólne) → Notatki (w każdym treningu): własne zasady użytkownika kopiujemy raz do istniejących treningów; domyślnych nie */
  if(!d.notesMig){const own=d.rules.length&&JSON.stringify(d.rules)!==JSON.stringify(DEFAULT_RULES);(d.plan||[]).forEach(w=>{if(w.notes===undefined)w.notes=own?d.rules.join('\n'):''});d.notesMig=1}
  d.plan.forEach(w=>w.ex.forEach(e=>{if(e.part===undefined)e.part=guessPart(e);autoVid(e)}));
@@ -659,23 +659,18 @@ async function finishW(){
 async function cancelW(){if(await ask('Anulować trening? Wpisane serie nie zostaną zapisane.','Anuluj trening',true)){db.active=null;save();stopTimer();go('home')}}
 
 /* ---------- PRZERWA ---------- */
-/* Koniec przerwy: dźwięk + głos (gdy aplikacja jest na ekranie). iOS wstrzymuje aplikacje webowe w tle,
+/* Koniec przerwy: sam sygnał dźwiękowy (gdy aplikacja jest na ekranie). iOS wstrzymuje aplikacje webowe w tle,
  więc: (1) ekran nie wygasa podczas treningu, (2) koniec przerwy liczony jest z godziny, a sygnał odzywa się zaraz po powrocie. */
 let tEnd=0,actx=null,beeped=false,beepedAt=0,wl=null;
 /* iOS 16.4+: audioSession. ambient = dźwięki aplikacji mieszają się z muzyką (Spotify gra dalej);
  transient = na czas sygnału muzyka jest ściszana, a potem wraca */
 function aSess(t){try{if(navigator.audioSession&&navigator.audioSession.type!==t)navigator.audioSession.type=t}catch(e){}}
-function unlockAudio(){aSess('ambient');try{actx=actx||new(window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume()}catch(e){}
- try{if(db.voice!==false&&window.speechSynthesis&&!unlockAudio.sp){const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u);unlockAudio.sp=1}}catch(e){}}
+function unlockAudio(){aSess('ambient');try{actx=actx||new(window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume()}catch(e){}}
 function beep(){if(!actx)return;try{[0,.3,.6].forEach(t=>{const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=880;o.connect(g);g.connect(actx.destination);const st=actx.currentTime+t;g.gain.setValueAtTime(.35,st);g.gain.exponentialRampToValueAtTime(.001,st+.22);o.start(st);o.stop(st+.22)})}catch(e){}}
-function say(t,onEnd){try{if(db.voice===false||!window.speechSynthesis)return false;
- if(speechSynthesis.speaking||speechSynthesis.pending)speechSynthesis.cancel();
- const u=new SpeechSynthesisUtterance(t);u.lang='pl-PL';u.rate=1;const v=speechSynthesis.getVoices().find(x=>/^pl/i.test(x.lang));if(v)u.voice=v;
- if(onEnd){u.onend=onEnd;u.onerror=onEnd}speechSynthesis.speak(u);return true}catch(e){return false}}
 let alarmT=0;
+/* muzyka cichnie tylko na czas sygnału (ok. 1 s) i wraca do normalnej głośności */
 function restAlarm(){aSess('transient');try{if(actx&&actx.state!=='running')actx.resume()}catch(e){}beep();
- clearTimeout(alarmT);alarmT=setTimeout(()=>aSess('ambient'),7000);
- setTimeout(()=>{const done=()=>{clearTimeout(alarmT);alarmT=setTimeout(()=>aSess('ambient'),400)};if(!say('Koniec przerwy. Czas na kolejną serię.',done))done()},900)}
+ clearTimeout(alarmT);alarmT=setTimeout(()=>aSess('ambient'),1300)}
 function setRest(t){tEnd=t;if(db.active){if(t)db.active.restEnd=t;else delete db.active.restEnd;save()}}
 function startTimer(){unlockAudio();setRest(Date.now()+db.rest*1000);beeped=false;tick()}
 function addT(s){if(tEnd){setRest(tEnd+s*1000);if(tEnd>Date.now())beeped=false;tick()}}
@@ -1515,7 +1510,6 @@ function vSettings(){
  const S=db.sessions.length,M=db.measures.length;
  return`<h1>Ustawienia</h1>
  <h2>Trening</h2><div class="card"><label>Przerwa między seriami (sekundy)<input inputmode="numeric" value="${db.rest}" onchange="db.rest=Math.max(10,parseInt(this.value)||90);save();render()"></label>
- <div class="li" style="margin-top:6px"><span class="sp">Głos na koniec przerwy<small class="mut" style="display:block;font-size:13px">„Koniec przerwy. Czas na kolejną serię.”</small></span><input type="checkbox" class="sw" ${db.voice!==false?'checked':''} onchange="db.voice=this.checked;save();if(this.checked)say('Koniec przerwy. Czas na kolejną serię.')"></div>
  <div class="li"><span class="sp">Nie wygaszaj ekranu podczas treningu<small class="mut" style="display:block;font-size:13px">Dzięki temu sygnał przerwy zawsze zadziała.</small></span><input type="checkbox" class="sw" ${db.awake!==false?'checked':''} onchange="db.awake=this.checked;save();keepAwake(!!db.active)"></div>
 </div></div>
  <h2>Wygląd</h2><div class="card"><span class="lb">Motyw</span><div class="pick c3">${[['dark','Ciemny'],['light','Jasny'],['auto','Jak w systemie']].map(([v,l])=>`<button type="button" class="${(db.theme||'dark')===v?'on':''}" onclick="setTheme('${v}')">${l}</button>`).join('')}</div>
@@ -1608,8 +1602,9 @@ async function importD(inp){const f=inp.files[0];inp.value='';if(!f)return;let d
 
 /* ---------- WERSJA I OKIENKO PO AKTUALIZACJI ----------
  Przy każdym wgraniu poprawek: podnieś APP_VERSION i dopisz zmiany na początku CHANGES. */
-const APP_VERSION='1.14';
+const APP_VERSION='1.15';
 const CHANGES=[
+ {v:'1.15',d:'2026-12-16',items:['Koniec przerwy: bez komunikatu głosowego – tylko krótki sygnał. Muzyka (np. Spotify) cichnie na czas sygnału i wraca do normalnej głośności.']},
  {v:'1.14',d:'2026-12-16',items:['Przerwa nie zatrzymuje już muzyki (np. Spotify). Na koniec przerwy muzyka na chwilę cichnie na sygnał i komunikat, a potem gra dalej (iPhone z iOS 16.4 lub nowszym).','W trakcie treningu możesz zamienić ćwiczenie na inne albo je usunąć (przycisk ⋯ przy nazwie). Zmiana dotyczy tylko dzisiejszego treningu.','Przyciski −2,5 / +2,5 liczą od ciężaru ostatniej zrobionej serii.','Po skończonym ćwiczeniu ekran przewija się do nazwy następnego.','Treść nie prześwituje już pod paskiem statusu u góry ekranu.','Import z Excela: jeśli w pliku jest link do filmu (kolumna „Link”, „Film” lub hiperłącze), trafia do ćwiczenia w aplikacji.']},
  {v:'1.13',d:'2026-12-16',items:['Szybkie stukanie (np. kilka razy +2,5) nie przybliża już ekranu.','Pasek sprawdzania linków do filmów nie prześwituje u góry i nie zasłania paska postępu treningu.','Przyciski okresu na wykresach widać już od pierwszego treningu lub pomiaru.','Długa nazwa ćwiczenia w Postępach kończy się wielokropkiem i strzałką listy.','Jasny motyw: pasek pod godziną i baterią jest niebieski jak przyciski.','Usunięta opcja wibracji – iPhone nie pozwala na nią w aplikacjach webowych.']},
  {v:'1.12',d:'2026-12-16',items:['Trening: pasek u góry pokazuje, które ćwiczenie i seria teraz; zrobione serie są zielone, a zrobione ćwiczenie zwija się do jednego wiersza.','Przyciski −2,5 / +2,5 zmieniają ciężar niezrobionych serii bez klawiatury. Większe przyciski w całej aplikacji.','Ekran główny: następny trening jest wyróżniony, zrobione zajmują jeden wiersz, a przesuwanie i usuwanie jest pod przyciskiem ⋯.','Wykresy: dotknij punktu, żeby zobaczyć wartość i datę; wybór okresu (1 mies., 3 mies., rok, wszystko). W historii podpis „objętość”.','Pomiary: kafelki zamiast list rozwijanych, a zmiany wagi i obwodów mają kolor zgodny z Twoim celem.','Plan: na kafelku treningu widać wszystkie partie.','Ustawienia: jasny motyw (albo jak w systemie) i lekka wibracja. Opisy są lepiej czytelne.']},
