@@ -239,6 +239,7 @@ textarea:focus{outline:none;border-color:var(--acc)}
 .sets input.d{background:rgba(48,209,88,.16);color:var(--ok)}
 .wbar{position:sticky;top:env(safe-area-inset-top);z-index:4;margin:6px -16px 0;padding:8px 16px 10px;background:var(--bg);box-shadow:0 calc(-1*env(safe-area-inset-top)) 0 var(--bg);cursor:pointer}
 .wbar .row{font-size:15px;font-weight:600}
+.link.exm{font-size:22px;line-height:1;padding:4px 4px 12px 14px;color:var(--mut);align-self:flex-start}
 .wbar .bar{height:5px;background:var(--card2);border-radius:3px;margin-top:6px;overflow:hidden}
 .wbar .bar i{display:block;height:100%;background:var(--acc);transition:width .3s}
 .wbar.all .row{color:var(--ok)}
@@ -296,7 +297,7 @@ svg.chart{touch-action:pan-y;-webkit-user-select:none;user-select:none}
 .tparts{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
 .tparts i{font-style:normal;font-size:11px;font-weight:600;padding:2px 7px;border-radius:10px;background:rgba(10,132,255,.16);color:var(--acc)}
 /* jasny motyw: iOS zostawia biały tekst godziny i baterii, więc pod nimi jest pasek w kolorze przycisków */
-#sbar{display:none;position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top);background:#000;z-index:70}
+#sbar{display:block;position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top);background:var(--bg);z-index:70}
 :root[data-light] #sbar{display:block;background:var(--acc)}
 :root[data-light] .play{color:var(--bad)}
 :root[data-light] .vdead,:root[data-light] #vbar.warn{color:var(--warn)}
@@ -550,7 +551,7 @@ function vWorkout(){
  let h=`<div class="row"><button class="back" onclick="go('home')">‹ Start</button><span class="sp"></span><span class="mut">Start ${hm(a.start)} · <span class="elapsed"></span></span></div><h1>${esc(w?w.name:'Trening')}</h1>`;
  h+=wbarHtml();
  h+=notesCard(w);
- a.ex.forEach((x,i)=>h+=exCard(x,i));
+ a.ex.forEach((x,i)=>h+=xf&&xf.swap===i?xForm():exCard(x,i));
  h+=extraForm();
  h+=`<button class="btn" id="wfin" style="margin-top:18px" onclick="finishW()">Zakończ i zapisz</button><button class="btn bad" onclick="cancelW()">Anuluj trening</button>`;
  return h;
@@ -560,22 +561,30 @@ function wProg(){const a=db.active;let tot=0,dn=0,cur=-1;a.ex.forEach((x,i)=>{co
 function wbarHtml(){const a=db.active;if(!a||!a.ex.length)return'';const{tot,dn,cur}=wProg(),all=cur<0,x=all?null:a.ex[cur],sd=x?x.sets.filter(s=>s.done).length:0;
  return`<div class="wbar ${all?'all':''}" id="wbar" onclick="wbarGo()"><div class="row"><span class="sp">${all?'✓ Wszystko zrobione – zakończ i zapisz':`Ćwiczenie ${cur+1}/${a.ex.length} · seria ${Math.min(sd+1,x.sets.length)}/${x.sets.length}`}</span><span class="mut" style="font-weight:600;font-size:14px">${dn}/${tot} ${plf(tot,'seria','serie','serii')}</span></div><div class="bar"><i style="width:${tot?Math.round(dn/tot*100):0}%"></i></div></div>`}
 function wbarUp(){const b=$('#wbar');if(b)b.outerHTML=wbarHtml()}
-function wbarGo(){const{cur}=wProg(),el=cur<0?$('#wfin'):$('#ex'+cur),b=$('#wbar');if(!el)return;
- const top=el.getBoundingClientRect().top+scrollY-(b?b.offsetHeight:0)-(parseFloat(getComputedStyle(document.body).paddingTop)||0)-8;scrollTo({top,behavior:'smooth'})}
+function wbarGo(){const{cur}=wProg();underBar(cur<0?$('#wfin'):$('#ex'+cur))}
+/* przewija tak, żeby górna krawędź elementu była tuż pod paskiem postępu */
+function underBar(el,instant){if(!el)return;const b=$('#wbar');
+ const top=el.getBoundingClientRect().top+scrollY-(b?b.offsetHeight:0)-(parseFloat(getComputedStyle(document.body).paddingTop)||0)-8;scrollTo({top:Math.max(0,top),behavior:instant?'auto':'smooth'})}
 function xOpen(i,o){view.xo=view.xo||{};if(o)view.xo[i]=1;else delete view.xo[i];reCard(i)}
 /* szybka zmiana ciężaru wszystkich niezrobionych serii ćwiczenia */
-function stepW(i,d){const x=db.active.ex[i];x.sets.forEach(s=>{if(s.done)return;const c=num(s.w)??s.pw??0;s.w=fmt(Math.max(0,c+d))});save();reCard(i)}
+/* pierwsze dotknięcie po zrobionej serii liczy od jej ciężaru; kolejne – od aktualnej wartości */
+function stepW(i,d){const x=db.active.ex[i],dn=x.sets.filter(s=>s.done),und=x.sets.filter(s=>!s.done);if(!und.length)return;
+ const lw=dn.length?num(dn[dn.length-1].w):null,f=und[0];
+ const base=(x.stepN!==dn.length&&lw!=null)?lw:(num(f.w)??f.pw??lw??0);
+ und.forEach(s=>s.w=fmt(Math.max(0,base+d)));x.stepN=dn.length;save();reCard(i)}
 /* dodatkowe ćwiczenie tylko na dzisiejszy trening (nie trafia do planu) */
 let xf=null;
 function extraForm(){
- if(!xf)return`<button class="btn sec" style="margin-top:14px" onclick="xf={part:'',name:'',own:false,sets:3};render();setTimeout(()=>{const e=$('#xfP');if(e){e.scrollIntoView({block:'center'});e.focus()}},30)">+ Dodaj ćwiczenie (tylko na dziś)</button>`;
- const L=exList(xf.part).map(exName),P=partOf(xf.part);
- return`<div class="card xform" id="xform"><div class="ex-h">Dodatkowe ćwiczenie</div><div class="mut" style="font-size:13px">Zapisze się tylko w dzisiejszym treningu – plan zostaje bez zmian.</div>
+ if(!xf||xf.swap!=null)return`<button class="btn sec" style="margin-top:14px" onclick="xf={part:'',name:'',own:false,sets:3};render();setTimeout(()=>{const e=$('#xfP');if(e){e.scrollIntoView({block:'center'});e.focus()}},30)">+ Dodaj ćwiczenie (tylko na dziś)</button>`;
+ return xForm()}
+function xForm(){
+ const L=exList(xf.part).map(exName),P=partOf(xf.part),sw=xf.swap!=null?db.active.ex[xf.swap]:null;
+ return`<div class="card xform" id="xform"><div class="ex-h">${sw?'Zamień: '+esc(sw.name):'Dodatkowe ćwiczenie'}</div><div class="mut" style="font-size:13px">${sw?'Zamiana tylko w dzisiejszym treningu – plan zostaje bez zmian.':'Zapisze się tylko w dzisiejszym treningu – plan zostaje bez zmian.'}</div>
  <div class="expick" style="margin-top:8px"><label>Partia<select id="xfP" onchange="xf.part=this.value;const L=exList(this.value);xf.own=!L.length;xf.name=L.length?exName(L[0]):'';render()">${P?'':'<option value="" selected disabled>Wybierz partię…</option>'}${PARTS.map(p=>`<option value="${p.k}" ${p.k===xf.part?'selected':''}>${p.l}</option>`).join('')}</select></label>
  <label>Ćwiczenie<select id="xfE" ${P?'':'disabled'} onchange="if(this.value==='__own'){xf.own=true;xf.name=''}else{xf.own=false;xf.name=this.value}render()">${P?L.map(n=>`<option value="${esc(n)}" ${!xf.own&&n===xf.name?'selected':''}>${esc(n)}</option>`).join('')+`<option value="__own" ${xf.own?'selected':''}>✎ Wpisz własne…</option>`:'<option>Najpierw wybierz partię</option>'}</select></label></div>
  ${xf.own?`<input class="ex-own" id="xfN" value="${esc(xf.name)}" placeholder="Nazwa ćwiczenia" oninput="xf.name=this.value">`:''}
  <div class="pgrid" style="grid-template-columns:1fr 2fr"><label>Serie<input id="xfS" inputmode="numeric" value="${xf.sets}" oninput="xf.sets=this.value"></label></div>
- <div class="row" style="margin-top:12px"><button class="btn sec" onclick="xf=null;render()">Anuluj</button><button class="btn" onclick="addExtra()">Dodaj</button></div></div>`;
+ <div class="row" style="margin-top:12px"><button class="btn sec" onclick="xf=null;render()">Anuluj</button><button class="btn" onclick="addExtra()">${sw?'Zamień':'Dodaj'}</button></div></div>`;
 }
 function addExtra(){
  const a=db.active,n=(xf.name||'').trim(),sets=Math.min(10,Math.max(1,parseInt(xf.sets)||3));
@@ -584,20 +593,29 @@ function addExtra(){
  if(xf.own)addCustom(xf.part,n,unit);
  /* stały identyfikator z nazwy – następnym razem pokaże się wynik z ostatniego razu */
  const id='extra:'+xf.part+':'+n.toLowerCase();
- if(a.ex.some(x=>x.id===id)){note('To ćwiczenie jest już w dzisiejszym treningu.');return}
+ const si=xf.swap!=null?xf.swap:-1;
+ if(a.ex.some((x,k)=>x.id===id&&k!==si)){note('To ćwiczenie jest już w dzisiejszym treningu.');return}
  const last=lastFor(id),rng=unit==='time'?[30,45]:unit==='reps'?[10,15]:[8,12];
- a.ex.push({id,name:n,unit,part:xf.part,extra:true,min:rng[0],max:rng[1],sets:Array.from({length:sets},(_,i)=>{const ls=last?(last.sets[i]||last.sets[last.sets.length-1]):null;
-  return{w:ls&&ls.w!=null?fmt(ls.w):'',r:'',pw:ls?ls.w:null,pr:ls?ls.r:null,done:false}})});
- xf=null;save();render();setTimeout(()=>{const el=$('#ex'+(a.ex.length-1));if(el)el.scrollIntoView({block:'start'})},30);
+ const nx={id,name:n,unit,part:xf.part,extra:true,min:rng[0],max:rng[1],sets:Array.from({length:sets},(_,i)=>{const ls=last?(last.sets[i]||last.sets[last.sets.length-1]):null;
+  return{w:ls&&ls.w!=null?fmt(ls.w):'',r:'',pw:ls?ls.w:null,pr:ls?ls.r:null,done:false}})};
+ if(si>=0){const o=a.ex[si];nx.was=o.was||o.name;a.ex[si]=nx;if(view.xo)delete view.xo[si]}else a.ex.push(nx);
+ const at=si>=0?si:a.ex.length-1;xf=null;save();render();setTimeout(()=>underBar($('#ex'+at),true),30);
 }
-async function delExtra(i){const x=db.active.ex[i];if(await ask(`Usunąć „${x.name}” z dzisiejszego treningu?`,'Usuń',true)){db.active.ex.splice(i,1);view.xo={};save();render()}}
+async function exMenu(i){const x=db.active.ex[i];
+ const k=await sheet(x.name,[{l:'Zamień na inne ćwiczenie (tylko dziś)'},{l:'Usuń z dzisiejszego treningu',bad:true}]);
+ if(k===0){const pe=!x.extra&&findEx(x.id),part=x.part||(pe&&pe.part)||'',L=exList(part);
+  xf={part,name:L.length?exName(L[0]):'',own:part?!L.length:false,sets:x.sets.length,swap:i};render();
+  setTimeout(()=>underBar($('#xform'),true),30)}
+ else if(k===1)delWEx(i)}
+async function delWEx(i){const x=db.active.ex[i],d=x.sets.filter(s=>s.done).length;
+ if(await ask(`Usunąć „${x.name}” z dzisiejszego treningu?${d?` Zrobione serie (${d}) też nie zostaną zapisane.`:''} Plan zostaje bez zmian.`,'Usuń',true)){db.active.ex.splice(i,1);view.xo={};xf=null;save();render()}}
 function exCard(x,i){
  const pe=(!x.extra&&findEx(x.id))||{...x,sets:x.sets.length,min:x.min||0,max:x.max||0};const ls=lastSess(x.id),last=ls?ls.x:null;
  const kg=x.unit==='kg';const done=x.sets.length&&x.sets.every(s=>s.done);
  /* zrobione ćwiczenie zwija się do jednego wiersza; dotknięcie rozwija */
  if(done&&!(view.xo||{})[i]){const sm=lastTxt({sets:x.sets.map(s=>({w:num(s.w),r:num(s.r)}))},x.unit);
   return`<button class="card exdone ${x.extra?'extra':''}" id="ex${i}" onclick="xOpen(${i},1)" aria-label="${esc(x.name)} – zrobione, rozwiń"><span class="ck">✓</span><span class="sp"><b>${esc(x.name)}</b><small>${esc(sm)}${x.unit==='time'?'':x.unit==='reps'?' powt.':''}</small></span><span class="chev">▾</span></button>`}
- let h=`<div class="card ${x.extra?'extra':''}" id="ex${i}"><div class="row"><div class="sp"><div class="ex-h">${esc(x.name)}</div><div class="mut">${x.extra?'Dodatkowe – tylko dziś':'Cel: '+target(pe)}</div></div>${done?`<button class="link" onclick="xOpen(${i},0)">Zwiń ▴</button>`:x.extra?`<button class="link" style="color:var(--mut)" onclick="delExtra(${i})">Usuń</button>`:''}</div>`;
+ let h=`<div class="card ${x.extra?'extra':''}" id="ex${i}"><div class="row"><div class="sp"><div class="ex-h">${esc(x.name)}</div><div class="mut">${x.was?'Zamiast: '+esc(x.was)+' – tylko dziś':x.extra?'Dodatkowe – tylko dziś':'Cel: '+target(pe)}</div></div>${done?`<button class="link" onclick="xOpen(${i},0)">Zwiń ▴</button>`:''}<button class="link exm" onclick="exMenu(${i})" aria-label="Zamień lub usuń ćwiczenie">⋯</button></div>`;
  h+=last?`<div class="prev"><span>Ostatni trening · ${dfmt(ls.s.date)}</span><b>${esc(lastTxt(last,x.unit))}</b></div>`:`<div class="prev"><span>Pierwszy raz – brak poprzedniego wyniku</span></div>`;
  if(canIncrease(pe,last))h+=`<div class="up">↑ Ostatnio górny zakres we wszystkich seriach – dołóż ciężar</div>`;
  if(pe.note)h+=`<div class="mut" style="margin-top:4px">${esc(pe.note)}</div>`;
@@ -623,7 +641,7 @@ function tog(i,j){
   if(s.r===''){if(s.pr!=null)s.r=String(s.pr);else if(x.unit==='time'){const pe=findEx(x.id);if(pe)s.r=String(pe.max)}}
   if(x.unit==='kg'&&s.w===''&&s.pw!=null)s.w=fmt(s.pw);
   startTimer();
-  if(x.sets.every(q=>q.done)&&view.xo)delete view.xo[i];
+  if(x.sets.every(q=>q.done)){if(view.xo)delete view.xo[i];setTimeout(wbarGo,80)}
  }
  save();reCard(i);
 }
@@ -644,11 +662,20 @@ async function cancelW(){if(await ask('Anulować trening? Wpisane serie nie zost
 /* Koniec przerwy: dźwięk + głos (gdy aplikacja jest na ekranie). iOS wstrzymuje aplikacje webowe w tle,
  więc: (1) ekran nie wygasa podczas treningu, (2) koniec przerwy liczony jest z godziny, a sygnał odzywa się zaraz po powrocie. */
 let tEnd=0,actx=null,beeped=false,beepedAt=0,wl=null;
-function unlockAudio(){try{actx=actx||new(window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume()}catch(e){}
+/* iOS 16.4+: audioSession. ambient = dźwięki aplikacji mieszają się z muzyką (Spotify gra dalej);
+ transient = na czas sygnału muzyka jest ściszana, a potem wraca */
+function aSess(t){try{if(navigator.audioSession&&navigator.audioSession.type!==t)navigator.audioSession.type=t}catch(e){}}
+function unlockAudio(){aSess('ambient');try{actx=actx||new(window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume()}catch(e){}
  try{if(db.voice!==false&&window.speechSynthesis&&!unlockAudio.sp){const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u);unlockAudio.sp=1}}catch(e){}}
 function beep(){if(!actx)return;try{[0,.3,.6].forEach(t=>{const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=880;o.connect(g);g.connect(actx.destination);const st=actx.currentTime+t;g.gain.setValueAtTime(.35,st);g.gain.exponentialRampToValueAtTime(.001,st+.22);o.start(st);o.stop(st+.22)})}catch(e){}}
-function say(t){try{if(db.voice===false||!window.speechSynthesis)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='pl-PL';u.rate=1;speechSynthesis.speak(u)}catch(e){}}
-function restAlarm(){beep();setTimeout(()=>say('Koniec przerwy. Czas na kolejną serię.'),900)}
+function say(t,onEnd){try{if(db.voice===false||!window.speechSynthesis)return false;
+ if(speechSynthesis.speaking||speechSynthesis.pending)speechSynthesis.cancel();
+ const u=new SpeechSynthesisUtterance(t);u.lang='pl-PL';u.rate=1;const v=speechSynthesis.getVoices().find(x=>/^pl/i.test(x.lang));if(v)u.voice=v;
+ if(onEnd){u.onend=onEnd;u.onerror=onEnd}speechSynthesis.speak(u);return true}catch(e){return false}}
+let alarmT=0;
+function restAlarm(){aSess('transient');try{if(actx&&actx.state!=='running')actx.resume()}catch(e){}beep();
+ clearTimeout(alarmT);alarmT=setTimeout(()=>aSess('ambient'),7000);
+ setTimeout(()=>{const done=()=>{clearTimeout(alarmT);alarmT=setTimeout(()=>aSess('ambient'),400)};if(!say('Koniec przerwy. Czas na kolejną serię.',done))done()},900)}
 function setRest(t){tEnd=t;if(db.active){if(t)db.active.restEnd=t;else delete db.active.restEnd;save()}}
 function startTimer(){unlockAudio();setRest(Date.now()+db.rest*1000);beeped=false;tick()}
 function addT(s){if(tEnd){setRest(tEnd+s*1000);if(tEnd>Date.now())beeped=false;tick()}}
@@ -1232,13 +1259,18 @@ async function readXlsx(buf){
  const out=[];
  for(const s of tags(X(wbt),'sheet')){
   const rid=s.getAttribute('r:id')||s.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships','id');
-  const tg=(rel[rid]||'').replace(/^\//,'');const xml=await get(tg.startsWith('xl/')?tg:'xl/'+tg);if(!xml)continue;const rows=[];
-  for(const r of tags(X(xml),'row')){const row=rows[+r.getAttribute('r')-1]=[];
+  const tg=(rel[rid]||'').replace(/^\//,''),path=tg.startsWith('xl/')?tg:'xl/'+tg;const xml=await get(path);if(!xml)continue;const rows=[],links={},SX=X(xml);
+  for(const r of tags(SX,'row')){const row=rows[+r.getAttribute('r')-1]=[];
    for(const c of tags(r,'c')){const t=c.getAttribute('t'),v=c.getElementsByTagName('v')[0];let val=null;
+    const f=c.getElementsByTagName('f')[0],hm=f&&f.textContent.match(/HYPERLINK\(\s*"([^"]+)"/i);if(hm)(links[+r.getAttribute('r')-1]=links[+r.getAttribute('r')-1]||{})[colIdx(c.getAttribute('r'))]=hm[1];
     if(t==='s')val=v?ss[+v.textContent]:'';else if(t==='inlineStr')val=tags(c,'t').map(x=>x.textContent).join('');
     else if(t==='str'||t==='e')val=v?v.textContent:'';else if(v){const n=+v.textContent;val=ds.has(+c.getAttribute('s')||0)&&n>20000&&n<80000?excelDate(n):n}
     row[colIdx(c.getAttribute('r'))]=val}}
-  out.push({name:s.getAttribute('name'),rows:Array.from(rows,r=>r?Array.from(r,c=>c??null):[])})}
+  const hl=tags(SX,'hyperlink');if(hl.length){const rp=path.replace(/([^/]+)$/,'_rels/$1.rels'),rx=await get(rp),sr={};
+   if(rx)tags(X(rx),'Relationship').forEach(r=>sr[r.getAttribute('Id')]=r.getAttribute('Target'));
+   hl.forEach(h=>{const id=h.getAttribute('r:id')||h.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships','id'),u=sr[id];if(!u)return;
+    const ref=(h.getAttribute('ref')||'').split(':')[0],m=ref.match(/(\d+)$/);if(!m)return;const ri=+m[1]-1;(links[ri]=links[ri]||{})[colIdx(ref)]=u})}
+  out.push({name:s.getAttribute('name'),rows:Array.from(rows,r=>r?Array.from(r,c=>c??null):[]),links})}
  return out}
 function readCsv(text){
  text=text.replace(/^﻿/,'');const f=text.split(/\r?\n/)[0]||'';const sep=[';','\t',','].map(s=>[s,f.split(s).length]).sort((a,b)=>b[1]-a[1])[0][0];
@@ -1270,7 +1302,7 @@ function parseScheme(v){const m=String(v??'').toLowerCase().replace(',','.').mat
 const HDR=[['scheme',/^(serie ?x ?powt|serie i powt|schemat|s ?x ?p|sets ?x ?reps)/],['setcol',/^(seria|set|s)\s*\d+$|^\d$/],['date',/^(data|dzien|date|kiedy)$|^data /],
  ['workout',/^(trening|workout|plan|sesja|typ treningu|rodzaj treningu)$/],['ex',/^(cwiczenie|cwiczenia|exercise|nazwa|nazwa cwiczenia)$/],['set',/^(seria|set|nr serii|nr)$/],
  ['sets',/^(serie|ilosc serii|liczba serii|sets)$/],['w',/^(ciezar|obciazenie|kg|waga|weight|ciezar kg|obciazenie kg)/],['r',/^(powtorzenia|powt|reps|ilosc powt|liczba powt|powtorzen)/],
- ['time',/^(czas|sekundy|sek|time|czas s)$/],['note',/^(uwagi|notatki|notatka|komentarz|notes)$/]];
+ ['time',/^(czas|sekundy|sek|time|czas s)$/],['link',/^(link|linki|film|filmik|wideo|video|url|youtube|instrukcja|link do (filmu|cwiczenia|wideo|video))$/],['note',/^(uwagi|notatki|notatka|komentarz|notes)$/]];
 function headerOf(cells){const H={setcols:[]};let n=0;
  cells.forEach((c,j)=>{if(c==null||isDate(c)||typeof c==='number'&&!(c>=1&&c<=9))return;const s=nrm(c);if(!s)return;
   for(const[k,re]of HDR)if(re.test(s)){if(k==='setcol')H.setcols.push(j);else if(H[k]==null)H[k]=j;n++;break}});
@@ -1283,8 +1315,14 @@ function workoutFromText(t){const s=String(t).replace(/\d{1,4}[.\/-]\d{1,2}[.\/-
  return w||null}
 const dKey=d=>d?isoOf(d.getTime()):'';
 /* arkusz → rekordy {date, workout, ex, sets:[{w,r,t}]} */
+/* link do filmu: tylko coś, co naprawdę wygląda na adres */
+const urlLike=v=>{v=String(v??'').trim();return/^(https?:\/\/|www\.)\S+$/i.test(v)||/^(youtu\.be|(m\.)?youtube\.com)\/\S+$/i.test(v)?normUrl(v):''};
+function rowLink(sh,H,row,i){const L=(sh.links||{})[i]||{};let u='';
+ if(H.link!=null)u=urlLike(L[H.link])||urlLike(row[H.link]);
+ if(!u)u=urlLike(L[H.ex]);if(!u)for(const k in L){u=urlLike(L[k]);if(u)break}
+ if(!u)for(const c of row){u=urlLike(c);if(u)break}return u}
 function parseSheet(sh){
- const recs=[],skip=[];let H=null,ctxD=null,ctxW=null,lastD=null,lastW=null,fmtName='';
+ const recs=[],skip=[],vlinks=[];let H=null,ctxD=null,ctxW=null,lastD=null,lastW=null,fmtName='';
  const shW=GENERIC_SHEET.test(sh.name.trim())||/\d{4}/.test(sh.name)?null:sh.name.trim();
  sh.rows.forEach((row,i)=>{
   const filled=row.map((c,j)=>[c,j]).filter(([c])=>c!=null&&(isDate(c)||String(c).trim()!==''));if(!filled.length)return;
@@ -1302,12 +1340,13 @@ function parseSheet(sh){
   else if(H.sets!=null&&H.r!=null){const n=numv(row[H.sets])||1,r=numv(row[H.r]);if(r!=null)sets=Array.from({length:Math.min(n,10)},()=>({w,r}))}
   else{const r=H.r!=null?parseSet(row[H.r]):null,t=H.time!=null?parseSet(row[H.time]):null;
    if(r||t)sets=[{w,r:r&&r.r!=null?r.r:null,t:t?(t.t??t.r):r&&r.t!=null?r.t:null}]}
-  sets=sets.filter(s=>s.r!=null||s.t!=null);if(!sets.length){skip.push({i,why:'brak serii / powtórzeń'});return}
+  const link=rowLink(sh,H,row,i);
+  sets=sets.filter(s=>s.r!=null||s.t!=null);if(!sets.length){if(link)vlinks.push({ex,link});else skip.push({i,why:'brak serii / powtórzeń'});return}
   /* kolejne wiersze tego samego ćwiczenia w tym samym dniu = kolejne serie */
   const one=H.setcols.length===0&&H.scheme==null&&H.sets==null,L=one&&date?recs.find(r=>r.ex===ex&&r.date&&dKey(r.date)===dKey(date)&&r.workout===(wk||null)):one?recs[recs.length-1]:null;
-  if(L&&L.ex===ex&&dKey(L.date)===dKey(date)&&L.workout===(wk||null))L.sets.push(...sets);
-  else recs.push({date,workout:wk||null,ex,sets})});
- return{name:sh.name,fmt:fmtName,recs,skip}}
+  if(L&&L.ex===ex&&dKey(L.date)===dKey(date)&&L.workout===(wk||null)){L.sets.push(...sets);if(link)L.link=link}
+  else recs.push({date,workout:wk||null,ex,sets,link})});
+ return{name:sh.name,fmt:fmtName,recs,skip,vlinks}}
 /* wklejony tekst, np. z Tekstu na żywo w Zdjęciach: „Przysiad 4x8 100kg”, „Wyciskanie 80x8, 80x8, 85x6” */
 function parseText(text){const recs=[],skip=[];let d=null,wk=null;
  text.split(/\r?\n/).forEach((ln,i)=>{const s=ln.trim();if(!s)return;const dd=toDate(s);
@@ -1355,14 +1394,15 @@ function matchEx(raw){const n=nrm(raw),A=allEx();
 /* --- budowanie historii i planu --- */
 const median=a=>{const s=[...a].sort((x,y)=>x-y);return s.length?s[Math.floor(s.length/2)]:null};
 function impAnalyze(res){
- const recs=res.flatMap(r=>r.recs),M={};
- [...new Set(recs.map(r=>r.ex))].forEach(raw=>{M[raw]=matchEx(raw)});
- return{res,recs,M}}
+ const recs=res.flatMap(r=>r.recs),M={},L={};
+ [...recs,...res.flatMap(r=>r.vlinks||[])].forEach(r=>{if(r.link)L[r.ex]=r.link});
+ [...new Set([...recs.map(r=>r.ex),...Object.keys(L)])].forEach(raw=>{M[raw]=matchEx(raw)});
+ return{res,recs,M,L}}
 function impBuild(I){
  const fin=raw=>{const m=I.M[raw];return m};
  /* jednostka ćwiczenia: z katalogu, albo z danych (ciężar → kg, sekundy → czas) */
  const unitOf=raw=>{const m=fin(raw),ss=I.recs.filter(r=>r.ex===raw).flatMap(r=>r.sets);
-  if(m.unit&&m.how!=='new')return m.unit;if(ss.some(s=>s.t!=null&&s.r==null))return'time';return ss.some(s=>s.w)?'kg':'reps'};
+  if(m.unit&&m.how!=='new')return m.unit;if(!ss.length)return'kg';if(ss.some(s=>s.t!=null&&s.r==null))return'time';return ss.some(s=>s.w)?'kg':'reps'};
  const U={};Object.keys(I.M).forEach(raw=>U[raw]=unitOf(raw));
  const exId=name=>{for(const w of db.plan)for(const e of w.ex)if(e.name===name)return e.id;return'imp_'+nrm(name).replace(/ /g,'_')};
  const toSet=(s,u)=>u==='time'?{w:null,r:s.t??s.r}:u==='reps'?{w:null,r:s.r??s.t}:{w:s.w??0,r:s.r??s.t};
@@ -1383,7 +1423,8 @@ function impBuild(I){
    const its=recent.flatMap(l=>l.items.filter(r=>raws.includes(r.ex)));const rs=its.flatMap(r=>r.sets.map(s=>u==='time'?(s.t??s.r):s.r)).filter(x=>x!=null),rm=its.flatMap(r=>r.sets.map(s=>s.rmax)).filter(x=>x!=null);
    let mn=rs.length?Math.min(...rs):(u==='time'?30:8),mx=Math.max(rm.length?Math.max(...rm):0,rs.length?Math.max(...rs):(u==='time'?45:12));
    if(u!=='time'&&mx-mn>6)mn=mx-4;
-   const e={id:exId(n),name:n,part:m.part,unit:u,sets:Math.min(10,Math.max(1,median(its.map(r=>r.sets.length))||3)),min:Math.max(1,Math.round(mn)),max:Math.max(1,Math.round(mx))};autoVid(e);return e});
+   const e={id:exId(n),name:n,part:m.part,unit:u,sets:Math.min(10,Math.max(1,median(its.map(r=>r.sets.length))||3)),min:Math.max(1,Math.round(mn)),max:Math.max(1,Math.round(mx))};autoVid(e);
+   const lk=raws.map(r=>(I.L||{})[r]).filter(Boolean).pop();if(lk)e.video=lk;return e});
   return{name,ex,n:list.filter(l=>l.date).length}}).filter(w=>w.ex.length);
  return{sess,plan,U,exId,toSet}}
 function impApply(I,opt){
@@ -1399,8 +1440,12 @@ function impApply(I,opt){
    const ex=[];s.items.forEach(r=>{const m=fin(r.ex),u=B.U[r.ex],id=B.exId(m.name);let x=ex.find(e=>e.id===id);if(!x){x={id,name:m.name,unit:u,sets:[]};ex.push(x)}x.sets.push(...r.sets.map(q=>B.toSet(q,u)))});
    db.sessions.push({id:Date.now()+i+1,workout:wid[s.workout]||('imp:'+name),name,date:s.date.getTime(),imp:1,ex});nSess++});
   db.sessions.sort((a,b)=>a.date-b.date)}
+ let nVid=0;if(opt.vid!==false){const V={};Object.entries(I.L||{}).forEach(([raw,u])=>{V[fin(raw).name]=u});const upd=new Set();
+  db.plan.forEach(w=>w.ex.forEach(e=>{const u=V[e.name];if(u&&e.video!==u){e.video=u;upd.add(e.name)}}));nVid=upd.size;
+  Object.keys(V).forEach(n=>{if(!db.plan.some(w=>w.ex.some(e=>e.name===n)))upd.add(n)});
+  if(nVid&&typeof checkVids==='function')try{checkVids(false)}catch(e){}}
  if(nPlan){cleanWeeks(db);db.home=db.plan.map(w=>w.id)}
- save();return{nPlan,nSess,nDup}}
+ save();return{nPlan,nSess,nDup,nVid}}
 
 /* --- ekran importu --- */
 let imp=null;
@@ -1410,11 +1455,11 @@ async function impFile(inp){const f=inp.files&&inp.files[0];if(!f)return;imp.ste
   if(/\.csv$|\.txt$/i.test(f.name))sheets=readCsv(new TextDecoder().decode(buf));else sheets=await readXlsx(buf);
   impDone(sheets.map(parseSheet),f.name)}catch(e){imp.step='pick';imp.err=e.message||'Nie udało się odczytać pliku.';render()}}
 function impText(){const t=($('#impTa')||{}).value||'';if(!t.trim()){note('Wklej najpierw tekst z treningami.');return}impDone([parseText(t)],'Wklejony tekst')}
-function impDone(res,file){const I=impAnalyze(res);imp={...imp,step:I.recs.length?'review':'pick',file,I,opt:{hist:true,plan:true},err:I.recs.length?'':'Nie znalazłem w pliku ćwiczeń z seriami. Sprawdź, czy kolumny mają nagłówki, np. Data, Ćwiczenie, Ciężar, Powtórzenia.'};render();window.scrollTo(0,0)}
+function impDone(res,file){const I=impAnalyze(res),ok=I.recs.length||Object.keys(I.L).length;imp={...imp,step:ok?'review':'pick',file,I,opt:{hist:true,plan:true,vid:true},err:ok?'':'Nie znalazłem w pliku ćwiczeń z seriami. Sprawdź, czy kolumny mają nagłówki, np. Data, Ćwiczenie, Ciężar, Powtórzenia.'};render();window.scrollTo(0,0)}
 function impMatch(raw,v){const m=imp.I.M[raw];if(v==='__new')imp.I.M[raw]={name:raw.trim(),part:m.part&&m.how==='new'?m.part:guessPart({name:raw}),unit:null,how:'new'};
  else{const e=allEx().find(x=>x.name===v);if(e)imp.I.M[raw]={...e,how:'user'}}render()}
 function impPart(raw,k){imp.I.M[raw].part=k;render()}
-async function impGo(){const o=imp.opt;if(!o.hist&&!o.plan){note('Zaznacz, co chcesz zaimportować.');return}
+async function impGo(){const o=imp.opt,nL=Object.keys(imp.I.L||{}).length;if(!o.hist&&!o.plan&&!(o.vid&&nL)){note('Zaznacz, co chcesz zaimportować.');return}
  const r=impApply(imp.I,o);imp={step:'done',r,file:imp.file};render();window.scrollTo(0,0)}
 async function impUndo(){let b;try{b=JSON.parse(localStorage.getItem('trening-przed-importem'))}catch(e){}if(!b)return;
  if(!await ask(`Cofnąć ostatni import z ${new Date(b.at).toLocaleString('pl-PL',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})}? Wrócą dane sprzed importu – zmiany zrobione od tamtej pory też zostaną cofnięte.`,'Cofnij import',true))return;
@@ -1437,7 +1482,7 @@ function vImport(){
   <li>Każdy arkusz może być innym treningiem (nazwa arkusza = nazwa treningu). Nagłówki po polsku lub angielsku.</li></ul></details>`}
  if(imp.step==='done'){const r=imp.r;return`<h1>Gotowe!</h1><div class="card" style="text-align:center;padding:24px"><div style="font-size:44px">✅</div>
   <div class="ex-h" style="margin-top:8px">Zaimportowano z: ${esc(imp.file)}</div>
-  <div class="mut" style="margin-top:6px">${r.nSess?`${r.nSess} ${plf(r.nSess,'trening','treningi','treningów')} w historii`:''}${r.nSess&&r.nPlan?' · ':''}${r.nPlan?`${r.nPlan} ${plf(r.nPlan,'trening','treningi','treningów')} w planie`:''}${r.nDup?`<br>Pominięto ${r.nDup} – były już w historii.`:''}</div></div>
+  <div class="mut" style="margin-top:6px">${r.nSess?`${r.nSess} ${plf(r.nSess,'trening','treningi','treningów')} w historii`:''}${r.nSess&&r.nPlan?' · ':''}${r.nPlan?`${r.nPlan} ${plf(r.nPlan,'trening','treningi','treningów')} w planie`:''}${r.nVid?`<br>Zaktualizowano linki do filmów: ${r.nVid} ${plf(r.nVid,'ćwiczenie','ćwiczenia','ćwiczeń')}.`:''}${r.nDup?`<br>Pominięto ${r.nDup} – były już w historii.`:''}</div></div>
   ${r.nPlan?`<button class="btn" onclick="imp=null;go('plan')">Zobacz plan</button>`:''}${r.nSess?`<button class="btn ${r.nPlan?'sec':''}" onclick="imp=null;go('history')">Zobacz postępy</button>`:''}
   <div class="mut" style="font-size:13px;margin-top:12px;text-align:center">Coś nie tak? Import cofniesz w Ustawieniach → „Cofnij ostatni import”.</div>`}
  /* podgląd */
@@ -1453,10 +1498,11 @@ function vImport(){
  ${dr?`<div class="mut" style="font-size:13px;margin-top:6px;text-align:center">${dr}</div>`:''}
  ${skips.length?`<details style="margin-top:8px"><summary class="mut" style="font-size:13px">Pominięto ${skips.length} ${plf(skips.length,'wiersz','wiersze','wierszy')} – pokaż</summary><div class="mut" style="font-size:12px">${skips.slice(0,30).map(s=>`${esc(s.sh)}, wiersz ${s.i+1}: ${s.why}`).join('<br>')}</div></details>`:''}</div>
  <h2>Ćwiczenia</h2><div class="mut" style="font-size:13px;margin:-4px 2px 6px">✓ rozpoznane · ? sprawdź dopasowanie · ★ nowe (dodane jako własne). Dotknij listy, żeby zmienić.</div>
- <div class="card" style="padding:4px 14px">${raws.map(raw=>{const m=I.M[raw],[ic,c]=how[m.how];return`<div class="imp-ex"><div class="row"><span class="imp-b ${c}">${ic}</span><span class="sp"><b>${esc(raw)}</b><small class="mut"> · ${cnt(raw)}×</small></span></div>
+ <div class="card" style="padding:4px 14px">${raws.map(raw=>{const m=I.M[raw],[ic,c]=how[m.how];return`<div class="imp-ex"><div class="row"><span class="imp-b ${c}">${ic}</span><span class="sp"><b>${esc(raw)}</b><small class="mut"> · ${cnt(raw)?cnt(raw)+'×':'tylko link'}</small>${(I.L||{})[raw]?'<small style="color:var(--acc);display:block">🔗 link do filmu</small>':''}</span></div>
   <select onchange="impMatch(${esc(JSON.stringify(raw))},this.value)"><option value="__new" ${m.how==='new'?'selected':''}>★ Zostaw jako własne: ${esc(raw)}</option>${opts(m.how==='new'?'':m.name)}</select>
   ${m.how==='new'?`<div class="row imp-part"><span class="mut">Partia:</span><select class="sp" onchange="impPart(${esc(JSON.stringify(raw))},this.value)">${PARTS.filter(p=>p.k!=='dom').map(p=>`<option value="${p.k}" ${p.k===m.part?'selected':''}>${esc(p.l)}</option>`).join('')}</select></div>${m.part==='inne'?`<div class="mut imp-hint">Nie rozpoznałem partii – wybierz ją, żeby ćwiczenie było na właściwej liście.</div>`:''}`:''}</div>`}).join('')}</div>
  <h2>Co zaimportować</h2><div class="card">
+ ${Object.keys(I.L||{}).length?`<label class="imp-chk"><input type="checkbox" ${imp.opt.vid?'checked':''} onchange="imp.opt.vid=this.checked"><span><b>Linki do filmów – ${Object.keys(I.L).length}</b><small class="mut">Ćwiczenia z linkiem w pliku dostaną ten film w Twoim planie (obecny link zostanie zastąpiony).</small></span></label>`:''}
  <label class="imp-chk"><input type="checkbox" ${imp.opt.hist&&B.sess.length?'checked':''} ${B.sess.length?'':'disabled'} onchange="imp.opt.hist=this.checked"><span><b>Historia – ${B.sess.length} ${plf(B.sess.length,'trening','treningi','treningów')}</b><small class="mut">${B.sess.length?'Wykresy postępów i „Ostatni trening” przy ćwiczeniach.':'W pliku nie ma dat – można zbudować tylko plan.'}</small></span></label>
  <label class="imp-chk"><input type="checkbox" ${imp.opt.plan?'checked':''} onchange="imp.opt.plan=this.checked"><span><b>Plan – ${B.plan.length} ${plf(B.plan.length,'trening','treningi','treningów')}</b><small class="mut">Nowe kafelki w Planie z ćwiczeniami, seriami i zakresami powtórzeń.</small></span></label>
  ${B.plan.map(w=>`<div class="gen-w" style="background:var(--card2);border-radius:12px;margin-top:8px"><div class="ex-h" style="font-size:16px">${esc(w.name)}${w.n?` <small class="mut" style="font-weight:400">· ${w.n}× w historii</small>`:''}</div>${w.ex.map(e=>`<div class="gen-e"><span class="sp">${esc(e.name)}</span><span class="mut">${e.unit==='kg'?'':e.unit==='time'?'czas · ':'powt. · '}${target(e)}</span></div>`).join('')}</div>`).join('')}</div>
@@ -1562,8 +1608,9 @@ async function importD(inp){const f=inp.files[0];inp.value='';if(!f)return;let d
 
 /* ---------- WERSJA I OKIENKO PO AKTUALIZACJI ----------
  Przy każdym wgraniu poprawek: podnieś APP_VERSION i dopisz zmiany na początku CHANGES. */
-const APP_VERSION='1.13';
+const APP_VERSION='1.14';
 const CHANGES=[
+ {v:'1.14',d:'2026-12-16',items:['Przerwa nie zatrzymuje już muzyki (np. Spotify). Na koniec przerwy muzyka na chwilę cichnie na sygnał i komunikat, a potem gra dalej (iPhone z iOS 16.4 lub nowszym).','W trakcie treningu możesz zamienić ćwiczenie na inne albo je usunąć (przycisk ⋯ przy nazwie). Zmiana dotyczy tylko dzisiejszego treningu.','Przyciski −2,5 / +2,5 liczą od ciężaru ostatniej zrobionej serii.','Po skończonym ćwiczeniu ekran przewija się do nazwy następnego.','Treść nie prześwituje już pod paskiem statusu u góry ekranu.','Import z Excela: jeśli w pliku jest link do filmu (kolumna „Link”, „Film” lub hiperłącze), trafia do ćwiczenia w aplikacji.']},
  {v:'1.13',d:'2026-12-16',items:['Szybkie stukanie (np. kilka razy +2,5) nie przybliża już ekranu.','Pasek sprawdzania linków do filmów nie prześwituje u góry i nie zasłania paska postępu treningu.','Przyciski okresu na wykresach widać już od pierwszego treningu lub pomiaru.','Długa nazwa ćwiczenia w Postępach kończy się wielokropkiem i strzałką listy.','Jasny motyw: pasek pod godziną i baterią jest niebieski jak przyciski.','Usunięta opcja wibracji – iPhone nie pozwala na nią w aplikacjach webowych.']},
  {v:'1.12',d:'2026-12-16',items:['Trening: pasek u góry pokazuje, które ćwiczenie i seria teraz; zrobione serie są zielone, a zrobione ćwiczenie zwija się do jednego wiersza.','Przyciski −2,5 / +2,5 zmieniają ciężar niezrobionych serii bez klawiatury. Większe przyciski w całej aplikacji.','Ekran główny: następny trening jest wyróżniony, zrobione zajmują jeden wiersz, a przesuwanie i usuwanie jest pod przyciskiem ⋯.','Wykresy: dotknij punktu, żeby zobaczyć wartość i datę; wybór okresu (1 mies., 3 mies., rok, wszystko). W historii podpis „objętość”.','Pomiary: kafelki zamiast list rozwijanych, a zmiany wagi i obwodów mają kolor zgodny z Twoim celem.','Plan: na kafelku treningu widać wszystkie partie.','Ustawienia: jasny motyw (albo jak w systemie) i lekka wibracja. Opisy są lepiej czytelne.']},
  {v:'1.11',d:'2026-12-16',items:['Poprawka wyglądu na iPhonie: pasek zakładek zawsze przylega do dołu ekranu, a okienka (np. „Co nowego”) nie wchodzą pod pasek statusu.']},
