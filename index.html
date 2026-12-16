@@ -99,6 +99,17 @@ input:disabled{color:var(--mut)}
 .pchips .chip{font-size:14px;padding:10px 6px;text-align:left}
 .gen-e{display:flex;gap:10px;align-items:baseline;padding:5px 0;border-bottom:1px solid var(--line);font-size:15px}
 .gen-e:last-child{border-bottom:0}
+.fold{padding:0}
+.fold-h{display:flex;gap:10px;align-items:center;width:100%;background:none;border:0;color:var(--text);font:inherit;font-size:17px;padding:14px;cursor:pointer;text-align:left}
+.fold-h small{display:block;font-size:13px;font-weight:400;margin-top:2px}
+.fold-i{flex:none;color:var(--mut);transition:transform .2s}
+.fold.open>.fold-h .fold-i{transform:rotate(180deg)}
+.fold-b{display:none;padding:0 14px 14px}
+.fold.open>.fold-b{display:block}
+.fold.sub{background:var(--card2);border-radius:12px;margin-top:10px}
+.fold.sub .fold-h{font-size:16px;padding:12px}
+.fold.sub .fold-b{padding:0 12px 12px}
+.fold.saved{box-shadow:0 0 0 2px var(--ok)}
 .nw-cnt{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 6px;margin-left:4px;border-radius:10px;background:var(--acc);color:#fff;font-size:12px;font-weight:700;vertical-align:1px}
 .nw-part{background:var(--card2);border-radius:12px;margin-top:8px;overflow:hidden}
 .nw-ph{display:flex;gap:10px;align-items:center;width:100%;background:none;border:0;color:var(--text);font:inherit;font-size:16px;font-weight:600;padding:12px 14px;cursor:pointer;text-align:left}
@@ -588,12 +599,18 @@ async function delSession(id){if(await ask('Usunąć ten trening z historii?','U
 /* ---------- POMIARY ---------- */
 const MP=[{k:'w',l:'Waga',u:'kg'},{k:'bf',l:'Tkanka tłuszczowa',u:'%'},{k:'t',l:'Talia',u:'cm'},{k:'ab',l:'Brzuch (pępek)',u:'cm'},{k:'hp',l:'Biodra',u:'cm'},{k:'ch',l:'Klatka piersiowa',u:'cm'},{k:'nk',l:'Szyja',u:'cm'},{k:'arm',l:'Ramię (biceps)',u:'cm'},{k:'th',l:'Udo',u:'cm'},{k:'cf',l:'Łydka',u:'cm'}];
 const lastOf=(m,k)=>{for(let i=m.length-1;i>=0;i--)if(m[i][k]!=null)return m[i][k];return null};
+/* sekcje zwijane: przełączane bez ponownego rysowania, żeby nie zgubić wpisanych liczb; stan pamiętany do zamknięcia aplikacji */
+const mOpen=k=>!!(view.mf||{})[k];
+function mFold(k){view.mf=view.mf||{};view.mf[k]=!view.mf[k];const c=$('#mf_'+k);if(!c)return;c.classList.toggle('open',view.mf[k]);
+ if(view.mf[k])setTimeout(()=>{const r=c.getBoundingClientRect();if(r.bottom>innerHeight-70)c.scrollIntoView({block:'start',behavior:'smooth'})},20)}
+function fold(k,title,sub,body,force){const o=force||mOpen(k);return`<div class="card fold ${o?'open':''}" id="mf_${k}"><button class="fold-h" onclick="mFold('${k}')"><span class="sp"><b>${title}</b>${sub?`<small class="mut">${sub}</small>`:''}</span><span class="fold-i">▾</span></button><div class="fold-b">${body}</div></div>`}
+const MP_MAIN=['w','bf'];
+const dLong=d=>new Date(d).toLocaleDateString('pl-PL',{day:'numeric',month:'long'});
 function vMeasures(){
- const m=[...db.measures].sort((a,b)=>a.d.localeCompare(b.d));
- let h=`<h1>Pomiary</h1><div class="card"><div class="ex-h">Nowy pomiar</div><label style="margin-top:8px">Data<input type="date" id="mD" value="${isoToday()}"></label>
- <div class="pgrid" style="grid-template-columns:1fr 1fr">${MP.map(p=>{const lv=lastOf(m,p.k);return`<label>${p.l} (${p.u})<input id="m_${p.k}" inputmode="decimal" placeholder="${lv!=null?fmt(lv):p.u}"></label>`}).join('')}</div>
- <div class="mut" style="margin-top:8px;font-size:13px">Wpisz tylko to, co mierzysz. Szare liczby to ostatnie wartości.</div>
- <button class="btn" style="margin-top:12px" onclick="addM()">Zapisz pomiar</button></div>`;
+ const m=[...db.measures].sort((a,b)=>a.d.localeCompare(b.d)),L=m[m.length-1];
+ const inp=p=>{const lv=lastOf(m,p.k);return`<label>${p.l} (${p.u})<input id="m_${p.k}" inputmode="decimal" placeholder="${lv!=null?fmt(lv):p.u}"></label>`};
+ const circ=MP.filter(p=>!MP_MAIN.includes(p.k));
+ let h=`<h1>Pomiary</h1>`;
  const ws=m.filter(x=>x.w!=null),ts=m.filter(x=>x.t!=null);
  if(ws.length||ts.length){
   const fw=ws[0],lw2=ws[ws.length-1];const days=ws.length?(new Date(lw2.d)-new Date(fw.d))/864e5:0;const rate=days>=7?(lw2.w-fw.w)/(days/7):null;
@@ -603,15 +620,25 @@ function vMeasures(){
   <div><span class="mut">Tempo</span><b>${rate!=null?(rate>0?'+':'')+fmt(Math.round(rate*10)/10):'–'}</b><span class="mut">kg / tydz.</span></div></div>`;
  }
  if(stalled(m))h+=`<div class="warn">Waga i talia stoją w miejscu od ok. 3 tygodni. Odejmij 150–200 kcal dziennie i porównaj zdjęcia w tych samych pozach i świetle.</div>`;
+ /* nowy pomiar: podstawowe od razu, obwody w osobnej zwijanej części */
+ const nCirc=L?circ.filter(p=>L[p.k]!=null).length:0;
+ h+=fold('new','＋ Nowy pomiar',L?`Ostatni: ${L.d===isoToday()?'dziś':dLong(L.d)}`:'Waga, tłuszcz, talia i inne obwody',
+  `<label style="margin-top:4px">Data<input type="date" id="mD" value="${isoToday()}"></label>
+  <div class="pgrid" style="grid-template-columns:1fr 1fr">${MP.filter(p=>MP_MAIN.includes(p.k)).map(inp).join('')}</div>
+  <div class="fold sub ${mOpen('circ')?'open':''}" id="mf_circ"><button class="fold-h" onclick="mFold('circ')"><span class="sp"><b>Obwody ciała</b><small class="mut">${circ.map(p=>p.l.split(' (')[0]).join(', ')}</small></span><span class="fold-i">▾</span></button>
+  <div class="fold-b"><div class="pgrid" style="grid-template-columns:1fr 1fr;margin-top:0">${circ.map(inp).join('')}</div></div></div>
+  <div class="mut" style="margin-top:8px;font-size:13px">Wpisz tylko to, co mierzysz. Szare liczby to ostatnie wartości.</div>
+  <button class="btn" style="margin-top:12px" onclick="addM()">Zapisz pomiar</button>`);
  const avail=MP.filter(p=>m.some(x=>x[p.k]!=null));
  if(avail.length){const sel=avail.find(p=>p.k===view.mp)||avail[0];const pts=m.filter(x=>x[sel.k]!=null).map(x=>({t:x.d,v:x[sel.k]}));
   const ch=pts.length>1?pts[pts.length-1].v-pts[0].v:null;
-  h+=`<div class="card"><select onchange="view.mp=this.value;render()">${avail.map(p=>`<option value="${p.k}" ${p.k===sel.k?'selected':''}>${p.l}</option>`).join('')}</select>
-  ${ch!=null?`<div class="row" style="margin-top:10px"><div class="sp mut">Zmiana od pierwszego pomiaru</div><span class="badge">${ch>0?'+':''}${fmt(Math.round(ch*10)/10)} ${sel.u}</span></div>`:''}${lineChart(pts,sel.u)}</div>`}
+  h+=fold('chart','Wykres zmian',`${sel.l}: ${fmt(pts[pts.length-1].v)} ${sel.u}${ch!=null?` (${ch>0?'+':''}${fmt(Math.round(ch*10)/10)} ${sel.u})`:''}`,
+   `<select onchange="view.mp=this.value;view.mf=view.mf||{};view.mf.chart=true;render()">${avail.map(p=>`<option value="${p.k}" ${p.k===sel.k?'selected':''}>${p.l}</option>`).join('')}</select>
+  ${ch!=null?`<div class="row" style="margin-top:10px"><div class="sp mut">Zmiana od pierwszego pomiaru</div><span class="badge">${ch>0?'+':''}${fmt(Math.round(ch*10)/10)} ${sel.u}</span></div>`:''}${lineChart(pts,sel.u)}`)}
  h+=goalsCard(m);
- if(m.length){h+=`<h2>Wpisy</h2><div class="card" style="padding:4px 14px">`;[...m].reverse().forEach(x=>{
+ if(m.length){h+=fold('list','Wpisy',`${m.length} ${plf(m.length,'pomiar','pomiary','pomiarów')}`,`<div style="margin:0 -2px">${[...m].reverse().map(x=>{
   const vals=MP.filter(p=>x[p.k]!=null).map(p=>`${p.l.split(' (')[0]} ${fmt(x[p.k])} ${p.u}`).join(' · ');
-  h+=`<div class="li"><div class="sp"><div>${new Date(x.d).toLocaleDateString('pl-PL',{day:'numeric',month:'long',year:'numeric'})}</div><div class="mut" style="font-size:13px">${esc(vals)}</div></div><button class="link" style="color:var(--mut);padding:4px 8px" onclick="delM('${x.id}')" aria-label="Usuń">✕</button></div>`});h+=`</div>`}
+  return`<div class="li"><div class="sp"><div>${new Date(x.d).toLocaleDateString('pl-PL',{day:'numeric',month:'long',year:'numeric'})}</div><div class="mut" style="font-size:13px">${esc(vals)}</div></div><button class="link" style="color:var(--mut);padding:4px 8px" onclick="delM('${x.id}')" aria-label="Usuń">✕</button></div>`}).join('')}</div>`)}
  return h;
 }
 
@@ -653,7 +680,8 @@ function goalsCard(m){
  if(editProfile||!p)return profileForm(p,E);
  const r=calc(p,w,lastBf);if(!r)return profileForm(p,E);
  const pct=g=>Math.round(g/r.kcal*100);const n=v=>v.toLocaleString('pl-PL');
- return`<div class="card" id="goals"><div class="row"><div class="sp ex-h">Cele: ${GOALS[p.goal]}</div><button class="link" onclick="profEdit(true)">Zmień dane</button></div>
+ return`<div class="card fold ${mOpen('goals')?'open':''}" id="mf_goals"><span id="goals"></span><button class="fold-h" onclick="mFold('goals')"><span class="sp"><b>Cele: ${GOALS[p.goal]}</b><small class="mut">${n(r.kcal)} kcal · B ${r.protein} g · T ${r.fat} g · W ${r.carbs} g</small></span><span class="fold-i">▾</span></button><div class="fold-b">
+ <div class="row" style="justify-content:flex-end;margin-top:-4px"><button class="link" onclick="profEdit(true)">Zmień dane</button></div>
  <div class="mut">${p.sex==='k'?'Kobieta':'Mężczyzna'} · ${p.age} lat · ${p.h} cm · ${fmt(w)} kg (${E.src==='meas'?'z pomiarów':'wpisana ręcznie'})${r.useBf?' · '+fmt(lastBf)+'% tłuszczu':''}${hasPace(p.goal)?` · ${p.goal==='cut'?'−':'+'}${fmt(p.goal==='bulk'?Math.min(p.pace,0.5):p.pace)} kg/tydz.`:p.goal==='recomp'?' · waga mniej więcej stała':''}</div>
  <div style="margin:14px 0 4px"><span style="font-size:34px;font-weight:700">${n(r.kcal)}</span> <span class="mut">kcal dziennie</span></div>
  ${macroHtml(r,'pr')}
@@ -663,12 +691,12 @@ function goalsCard(m){
  <ul class="rules"><li>Co 3–4 tygodnie porównaj zdjęcia w tych samych pozach i świetle.</li>
  ${p.goal==='cut'?`<li>Gdy waga i talia stoją w miejscu, zejdź do ok. ${n(r.kcal-180)} kcal (−150–200).</li>`:p.goal==='recomp'?`<li>Przy rekompozycji waga może stać w miejscu – patrz na talię, zdjęcia i rosnące ciężary. Jeśli talia przez 4 tygodnie się nie zmniejsza, zejdź do ok. ${n(r.kcal-150)} kcal.</li>`:''}
  <li>${E.src==='meas'?`Kalorie liczą się same z ostatniej wagi${r.useBf?' i % tłuszczu':''} w pomiarach.`:'Używana jest waga wpisana ręcznie – nowy pomiar wagi ją zastąpi.'} ${r.custom?`Makro według Twojego podziału: ${r.pct.p}% / ${r.pct.f}% / ${r.pct.c}%.`:`Zalecane makro: białko ${fmt(protF(p.goal))} g na kg${r.refW!==Math.round(w)?` wagi docelowej (${r.refW} kg)`:' masy ciała'}, tłuszcze 25% kalorii, reszta to węglowodany.`}</li>
- <li>To szacunki (wzór ${r.useBf?'Katcha-McArdle’a':'Mifflina-St Jeora'}). Przy chorobach lub ciąży ustal dietę z lekarzem lub dietetykiem.</li></ul></div>`;
+ <li>To szacunki (wzór ${r.useBf?'Katcha-McArdle’a':'Mifflina-St Jeora'}). Przy chorobach lub ciąży ustal dietę z lekarzem lub dietetykiem.</li></ul></div></div>`;
 }
 function profileForm(p,E){
  p=p||{sex:'m',age:'',h:'',w:'',act:1.55,goal:'cut',pace:0.5,steps:9000};
  const o=(arr,cur)=>arr.map(([v,l])=>`<option value="${v}" ${String(v)===String(cur)?'selected':''}>${l}</option>`).join('');
- return`<div class="card" id="goals"><div class="ex-h">Cele – Twoje dane</div><div class="mut">Na tej podstawie aplikacja wyliczy kalorie i makroskładniki.</div>
+ return fold('goalsf','Cele – Twoje dane',db.profile?'Zmień dane i przelicz kalorie':'Uzupełnij, a aplikacja wyliczy kalorie i makro',`<span id="goals"></span><div class="mut">Na tej podstawie aplikacja wyliczy kalorie i makroskładniki.</div>
  <div class="pgrid" style="grid-template-columns:1fr 1fr">
  <label>Płeć<select id="pS">${o([['m','Mężczyzna'],['k','Kobieta']],p.sex)}</select></label>
  <label>Wiek (lata)<input id="pA" inputmode="numeric" value="${p.age}"></label>
@@ -680,9 +708,9 @@ function profileForm(p,E){
  <label>Tempo (kg/tydz.)<select id="pP" ${hasPace(p.goal)?'':'disabled'}>${o([[0.25,'0,25'],[0.5,'0,5'],[0.75,'0,75'],[1,'1,0']],p.pace)}</select></label>
  <label style="grid-column:span 2">Cel kroków dziennie<input id="pSt" inputmode="numeric" value="${p.steps||''}"></label></div>
  <div class="row" style="margin-top:12px">${db.profile?'<button class="btn sec" onclick="profEdit(false)">Anuluj</button>':''}<button class="btn" onclick="saveProfile()">Wylicz</button></div>
- <button class="link" style="display:block;margin:6px auto 0" onclick="startOnboarding()">Wolisz krok po kroku? Uruchom przewodnik</button></div>`;
+ <button class="link" style="display:block;margin:6px auto 0" onclick="startOnboarding()">Wolisz krok po kroku? Uruchom przewodnik</button>`,editProfile);
 }
-function profEdit(on){editProfile=on;render();if(on)setTimeout(()=>{const g=$('#goals');if(g)g.scrollIntoView({block:'start'})},30)}
+function profEdit(on){editProfile=on;if(!on){view.mf=view.mf||{};view.mf.goals=true}render();if(on)setTimeout(()=>{const g=$('#goals');if(g)g.scrollIntoView({block:'start'})},30)}
 function saveProfile(){
  const age=parseInt($('#pA').value),h=num($('#pH').value),wi=$('#pW'),w=num(wi.value),meas=num(wi.dataset.meas);
  if(!(age>=14&&age<=100)){note('Wpisz wiek od 14 do 100 lat.');return}
@@ -690,7 +718,7 @@ function saveProfile(){
  if(!(w>=30&&w<=300)){note('Wpisz wagę w kilogramach (30–300).');return}
  const manual=meas==null||Math.abs(w-meas)>0.001;
  db.profile={sex:$('#pS').value,age,h,w:manual?w:null,wAt:manual?Date.now():null,act:parseFloat($('#pAct').value),goal:$('#pG').value,pace:parseFloat($('#pP').value),steps:parseInt($('#pSt').value)||null,macro:db.profile?db.profile.macro||null:null};
- save();editProfile=false;render();
+ save();editProfile=false;view.mf=view.mf||{};view.mf.goals=true;view.mf.goalsf=false;render();
 }
 function stalled(m){
  const L=m[m.length-1];if(!L)return false;const lim=new Date(L.d)-21*864e5;const old=[...m].reverse().find(x=>new Date(x.d)<=lim);if(!old)return false;
@@ -703,15 +731,20 @@ function addM(){
   if(v<=0||(p.k==='bf'&&v>70)||(p.k==='w'&&v>400)||(p.u==='cm'&&v>300)){note(`Sprawdź wartość: ${p.l}.`);return}vals[p.k]=v}
  if(!Object.keys(vals).length){note('Wpisz przynajmniej jeden parametr.');return}
  if(vals.w!=null)vals.wts=Date.now();
- const ex=db.measures.find(x=>x.d===d);if(ex)Object.assign(ex,vals);else db.measures.push({id:String(Date.now()),d,...vals});save();render()}
+ const ex=db.measures.find(x=>x.d===d);if(ex)Object.assign(ex,vals);else db.measures.push({id:String(Date.now()),d,...vals});save();
+ view.mf=view.mf||{};view.mf.new=false;view.mf.circ=false;render();const c=$('#mf_new');if(c){c.classList.add('saved');setTimeout(()=>c.classList.remove('saved'),1600)}}
 async function delM(id){if(await ask('Usunąć ten pomiar?','Usuń',true)){db.measures=db.measures.filter(x=>x.id!==id);save();render()}}
 
 /* ---------- PIERWSZE URUCHOMIENIE: przewodnik krok po kroku ---------- */
 const OB_ACT=[[1.2,'Mało ruchu','Praca siedząca, niewiele kroków, bez treningów'],[1.375,'Lekka aktywność','1–3 treningi w tygodniu'],[1.55,'Umiarkowana','3–5 treningów w tygodniu i sporo kroków'],[1.725,'Wysoka','6–7 treningów w tygodniu'],[1.9,'Bardzo wysoka','Praca fizyczna i codzienne treningi']];
 const OB_GOAL=[['cut','Redukcja','Chcę schudnąć i zachować mięśnie'],['recomp','Rekompozycja','Chcę spalić tłuszcz i jednocześnie budować mięśnie, bez dużej zmiany wagi'],['keep','Utrzymanie wagi','Chcę utrzymać obecną wagę'],['bulk','Budowa masy','Chcę budować mięśnie i przybrać na wadze']];
 let ob=null,obErr='';
+/* obwody w przewodniku – te same pola co w Pomiarach (bez wagi i % tłuszczu) */
+const OB_CIRC=MP.filter(p=>p.u==='cm');
 function obInit(){const p=db.profile||{};const m=[...db.measures].sort((a,b)=>a.d.localeCompare(b.d));const lw=lastOf(m,'w')??p.w;
- ob={step:0,sex:p.sex||'',age:p.age?String(p.age):'',h:p.h?fmt(p.h):'',w:lw!=null?fmt(lw):'',lw,bf:'',t:'',act:p.act||null,goal:p.goal||'',pace:p.pace||0.5,steps:p.steps?String(p.steps):'9000',macro:p.macro?clone(p.macro):null,macroSum:100,plan:db.plan.length?'keep':'',days:3,place:'gym'};obErr=''}
+ ob={step:0,sex:p.sex||'',age:p.age?String(p.age):'',h:p.h?fmt(p.h):'',w:lw!=null?fmt(lw):'',lw,bf:'',...Object.fromEntries(OB_CIRC.map(p=>[p.k,''])),act:p.act||null,goal:p.goal||'',pace:p.pace||0.5,steps:p.steps?String(p.steps):'9000',macro:p.macro?clone(p.macro):null,macroSum:100,plan:db.plan.length?'keep':'',days:3,place:'gym',seed:newSeed()};obErr=''}
+const newSeed=()=>1+Math.floor(Math.random()*2e9);
+function obReroll(){ob.seed=newSeed();render()}
 function startOnboarding(){obInit();view.v='welcome';render();window.scrollTo(0,0)}
 function obPick(k,v){ob[k]=v;obErr='';if(k==='goal'&&v==='bulk'&&ob.pace>0.5)ob.pace=0.5;render()}
 function obProfile(){return{sex:ob.sex,age:parseInt(ob.age),h:num(ob.h),act:ob.act,goal:ob.goal,pace:hasPace(ob.goal)?ob.pace:0.5,steps:parseInt(ob.steps)||null,macro:ob.macro}}
@@ -742,7 +775,7 @@ function macroIn(ctx){
 function macroReset(ctx){if(ctx==='ob'){ob.macro=null;ob.macroSum=100}else if(db.profile){db.profile.macro=null;save()}render()}
 function obCheck(){const s=ob.step,age=parseInt(ob.age),h=num(ob.h),w=num(ob.w),bf=num(ob.bf),t=num(ob.t);
  if(s===1){if(!ob.sex)return'Wybierz płeć.';if(!(age>=14&&age<=100))return'Wpisz wiek od 14 do 100 lat.';if(!(h>=120&&h<=230))return'Wpisz wzrost w centymetrach, np. 180.'}
- if(s===2){if(!(w>=30&&w<=300))return'Wpisz wagę w kilogramach, np. 82,5.';if(bf!=null&&!(bf>=3&&bf<=70))return'Tkanka tłuszczowa to zwykle 5–50%. Jeśli nie wiesz, zostaw puste.';if(t!=null&&!(t>=40&&t<=250))return'Sprawdź obwód talii (w centymetrach).'}
+ if(s===2){if(!(w>=30&&w<=300))return'Wpisz wagę w kilogramach, np. 82,5.';if(bf!=null&&!(bf>=3&&bf<=70))return'Tkanka tłuszczowa to zwykle 5–50%. Jeśli nie wiesz, zostaw puste.';if(t!=null&&!(t>=40&&t<=250))return'Sprawdź obwód talii (w centymetrach).';for(const p of OB_CIRC){const v=num(ob[p.k]);if(v!=null&&!(v>=10&&v<=300))return`Sprawdź obwód: ${p.l} (w centymetrach).`}}
  if(s===3&&!ob.act)return'Wybierz, ile się ruszasz.';
  if(s===5&&ob.macroSum!==100)return'Procenty makroskładników muszą dać razem 100%.';
  if(s===6&&!ob.plan)return'Wybierz, jak chcesz zacząć.';
@@ -766,19 +799,29 @@ const GEN={
  domB:['nogi:Wykroki|r','dom:Pompki na krzesłach|r','dom:Rozciąganie ekspandera przed sobą|r','dom:Uginanie ramienia z ekspanderem|r','dom:Brzuszki|r','dom:Nożyce leżąc|r'],
  domC:['nogi:Przysiad bułgarski|r','dom:Pompki w staniu na rękach|r','dom:Unoszenie tułowia leżąc przodem|r','dom:Pompki klasyczne|r','dom:Wspięcia na palce|r','brzuch:Plank boczny|t']
 };
-function genPlan(days,place,goal){
+/* losowanie z ziarnem: ten sam numer = ten sam plan (podgląd i zapis się zgadzają), „Inne ćwiczenia” = nowy numer */
+const rngOf=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+/* zamiennik dla miejsca w szablonie: ta sama partia i jednostka; ciężkie (pierwsze 3) z czołówki listy partii, lżejsze spoza niej */
+function swapEx(part,raw,heavy,used,taken,rnd){
+ const P=partOf(part);if(!P)return raw;const u=exUnit(raw),L=P.ex.filter(r=>exUnit(r)===u);
+ let pool=heavy?L.slice(0,5):(L.length>6?L.slice(3):L);if(!pool.some(r=>exName(r)===exName(raw)))pool=[...pool,raw];
+ pool=pool.filter(r=>!used.has(exName(r)));if(!pool.length)return raw;
+ const fresh=pool.filter(r=>!taken.has(exName(r)));const src=fresh.length?fresh:pool;return src[Math.floor(rnd()*src.length)]}
+function genPlan(days,place,goal,seed){
  let lay,label;
  if(place==='home'){lay=[['Dom A','domA'],['Dom B','domB'],['Dom C','domC']];while(lay.length<days)lay.push([`Dom ${String.fromCharCode(65+lay.length)}`,lay[lay.length%3][1]]);lay=lay.slice(0,days);label=`trening w domu ${days}× w tygodniu`}
  else if(days<=3){lay=[['FBW A','fbwA'],['FBW B','fbwB'],['FBW C','fbwC']].slice(0,days);label=`FBW (cały organizm) ${days}× w tygodniu`}
  else if(days===4){lay=[['Góra A','upA'],['Dół A','loA'],['Góra B','upB'],['Dół B','loB']];label='góra / dół 4× w tygodniu'}
  else{lay=[['Push','push'],['Pull','pull'],['Nogi','legs'],['Góra','upB'],['Dół','loB']];label='push / pull / nogi + góra / dół 5× w tygodniu'}
  const bulk=goal==='bulk',t0=Date.now();
- const ws=lay.map(([name,key],wi)=>({id:'G'+t0+wi,name,notes:'',ex:GEN[key].map((s,i)=>{
-  const [part,raw]=[s.slice(0,s.indexOf(':')),s.slice(s.indexOf(':')+1)],unit=exUnit(raw),comp=i<3&&unit==='kg';
+ const rnd=seed?rngOf(seed):null,taken=new Set();
+ const ws=lay.map(([name,key],wi)=>{const used=new Set();return{id:'G'+t0+wi,name,notes:'',ex:GEN[key].map((s,i)=>{
+  let [part,raw]=[s.slice(0,s.indexOf(':')),s.slice(s.indexOf(':')+1)];if(rnd)raw=swapEx(part,raw,i<3,used,taken,rnd);used.add(exName(raw));taken.add(exName(raw));
+  const unit=exUnit(raw),comp=i<3&&unit==='kg';
   const e={id:'g'+t0+'_'+wi+'_'+i,name:exName(raw),part,unit,sets:comp&&i===0?4:3};autoVid(e);
   if(unit==='time'){e.min=30;e.max=45}else if(unit==='reps'){e.min=10;e.max=15}
   else if(comp){e.min=bulk?6:8;e.max=bulk?8:10}else{e.min=bulk?10:12;e.max=bulk?12:15}
-  return e})}));
+  return e})}});
  return{ws,label};
 }
 function obFinish(){
@@ -786,10 +829,10 @@ function obFinish(){
  if(!ob.plan){obErr='Wybierz, jak chcesz zacząć.';render();return}
  const w=num(ob.w),bf=num(ob.bf),t=num(ob.t);
  db.profile=Object.assign(obProfile(),{w:null,wAt:null});
- const vals={};if(ob.lw==null||Math.abs(w-ob.lw)>0.001){vals.w=w;vals.wts=Date.now()}if(bf!=null)vals.bf=bf;if(t!=null)vals.t=t;
+ const vals={};if(ob.lw==null||Math.abs(w-ob.lw)>0.001){vals.w=w;vals.wts=Date.now()}if(bf!=null)vals.bf=bf;OB_CIRC.forEach(p=>{const v=num(ob[p.k]);if(v!=null)vals[p.k]=v});
  if(Object.keys(vals).length){const d=isoToday(),ex=db.measures.find(x=>x.d===d);if(ex)Object.assign(ex,vals);else db.measures.push({id:String(Date.now()),d,...vals})}
  const choice=ob.plan;
- if(choice==='gen'){const {ws}=genPlan(ob.days,ob.place,ob.goal);db.plan.push(...ws);const ids=ws.map(w=>w.id);
+ if(choice==='gen'){const {ws}=genPlan(ob.days,ob.place,ob.goal,ob.seed);db.plan.push(...ws);const ids=ws.map(w=>w.id);
   db.home=clone(ids);if(Object.keys(db.weeks).length)db.weeks[wkKey(mondayOff(0))]=clone(ids)}
  db.onboarded=true;save();ob=null;view.wk=0;
  if(choice==='own'){go('plan');addW()}else if(choice==='imp')startImport('ob');else go('home');
@@ -815,10 +858,11 @@ function vWelcome(){
   <div class="pgrid" style="grid-template-columns:1fr 1fr">${inp('age','Wiek (lata)','numeric','np. 35')}${inp('h','Wzrost (cm)','decimal','np. 180')}</div>`;
  }else if(s===2){
   h+=`<h1>Pomiary</h1><p class="mut">${ob.lw!=null?'Waga z ostatniego pomiaru – popraw ją, jeśli się zmieniła.':'Najlepiej rano, po toalecie, przed śniadaniem.'}</p>
-  <div class="pgrid" style="grid-template-columns:1fr">${inp('w','Waga (kg)','decimal','np. 82,5')}</div>
-  <div class="ob-q" style="margin-top:18px">Opcjonalnie</div>
-  <div class="pgrid" style="grid-template-columns:1fr 1fr">${inp('bf','Tkanka tłuszczowa (%)','decimal','np. 20')}${inp('t','Talia (cm)','decimal','np. 90')}</div>
-  <div class="mut" style="font-size:13px;margin-top:8px">Nie znasz % tłuszczu? Zostaw puste. Jeśli go podasz (np. z wagi z analizą składu ciała), wyliczenia będą dokładniejsze. Talię mierz na wysokości pępka.</div>`;
+  <div class="pgrid" style="grid-template-columns:1fr 1fr">${inp('w','Waga (kg)','decimal','np. 82,5')}${inp('bf','Tkanka tłuszczowa (%)','decimal','opcjonalnie')}</div>
+  <div class="mut" style="font-size:13px;margin-top:6px">Nie znasz % tłuszczu? Zostaw puste. Jeśli go podasz (np. z wagi z analizą składu ciała), wyliczenia będą dokładniejsze.</div>
+  <div class="ob-q" style="margin-top:18px">Obwody ciała <span class="mut" style="font-weight:400">· opcjonalnie</span></div>
+  <div class="pgrid" style="grid-template-columns:1fr 1fr;margin-top:0">${OB_CIRC.map(p=>inp(p.k,p.l+' (cm)','decimal',p.k==='t'?'np. 90':'cm')).join('')}</div>
+  <div class="mut" style="font-size:13px;margin-top:8px">Wpisz tylko to, co mierzysz – wszystko uzupełnisz później w zakładce Pomiary. Talię mierz na wysokości pępka.</div>`;
  }else if(s===3){
   h+=`<h1>Aktywność</h1><p class="mut">Ile się ruszasz w typowym tygodniu, razem z treningami?</p>${OB_ACT.map(([v,t,d])=>opt('act',v,t,d)).join('')}`;
  }else if(s===4){
@@ -842,10 +886,10 @@ function vWelcome(){
   ${opt('plan','imp','Zaimportuj z Excela lub notatek','Masz treningi zapisane w Excelu albo w zeszycie? Aplikacja zbuduje z nich historię i plan.')}`;
   if(ob.plan==='gen'){
    const chip=(k,v,l,sub)=>`<button class="chip ${ob[k]===v?'on':''}" onclick="obPick('${k}',${typeof v==='string'?`'${v}'`:v})">${l}${sub?`<small>${sub}</small>`:''}</button>`;
-   const G=genPlan(ob.days,ob.place,ob.goal);
+   const G=genPlan(ob.days,ob.place,ob.goal,ob.seed);
    h+=`<div class="ob-q" style="margin-top:18px">Ile razy w tygodniu chcesz ćwiczyć?</div><div class="chips">${[2,3,4,5].map(d=>chip('days',d,d+'×',d<=3?'cały organizm':d===4?'góra / dół':'push / pull / nogi')).join('')}</div>
    <div class="ob-q" style="margin-top:14px">Gdzie ćwiczysz?</div><div class="chips">${chip('place','gym','Siłownia','sztangi, maszyny')}${chip('place','home','W domu','bez sprzętu')}</div>
-   <div class="ob-q" style="margin-top:18px">Twój plan: ${esc(G.label)}</div>
+   <div class="row" style="margin-top:18px"><div class="sp ob-q" style="margin:0">Twój plan: ${esc(G.label)}</div><button class="link" style="white-space:nowrap" onclick="obReroll()">↻ Inne ćwiczenia</button></div>
    ${G.ws.map(w=>`<div class="card gen-w"><div class="ex-h">${esc(w.name)}</div>${w.ex.map(e=>`<div class="gen-e"><span class="sp">${esc(e.name)}</span><span class="mut">${target(e)}</span></div>`).join('')}</div>`).join('')}
    <div class="mut" style="font-size:13px">${ob.goal==='bulk'?'Na masę: mniej powtórzeń, większy ciężar.':ob.goal==='recomp'?'Na rekompozycję: ciężkie ćwiczenia wielostawowe i stały progres ciężaru – to sygnał dla mięśni, by rosły mimo deficytu.':'Na redukcję i utrzymanie: umiarkowane powtórzenia, żeby zachować siłę i mięśnie.'} Kończ serie z 1–2 powtórzeniami w zapasie.</div>`;
   }
@@ -870,24 +914,60 @@ function vPlan(){
   <div class="row" style="font-size:15px"><button class="link" onclick="mvW(${wi},-1)" ${wi===0?'disabled style="opacity:.3"':''}>‹ Wcześniej</button><button class="link" style="margin-left:10px" onclick="mvW(${wi},1)" ${wi===db.plan.length-1?'disabled style="opacity:.3"':''}>Później ›</button><span class="sp"></span><button class="link" style="color:var(--bad)" onclick="delW(${wi})">Usuń trening</button></div>`;
   h+=`<label class="wnotes">Notatki<textarea id="wnotes" rows="3" placeholder="Np. rozgrzewka 10 min, kończ serie z 1–2 powtórzeniami w zapasie, uważaj na kolano… Każda linia to osobny punkt." onchange="db.plan[${wi}].notes=this.value.replace(/\\s+$/,'');save()">${esc(w.notes||'')}</textarea></label>
   <div class="mut" style="font-size:13px;margin:4px 0 6px">Notatki zobaczysz na górze ekranu, gdy zaczniesz ten trening.</div>`;
-  if(!w.ex.length)h+=`<div class="mut" style="margin:8px 0">Ten trening nie ma jeszcze ćwiczeń.</div>`;
+  h+=wPartsCard(wi);
+  h+=`<div class="ob-q" style="margin-top:16px">Ćwiczenia w treningu${w.ex.length?` · ${w.ex.length}`:''}</div>${w.ex.length?`<div class="mut" style="font-size:13px;margin:-2px 0 6px">Dotknij ćwiczenia, żeby zmienić serie, powtórzenia, kolejność albo link do filmu.</div>`:''}`;
+  if(!w.ex.length)h+=`<div class="mut" style="margin:8px 0">Ten trening nie ma jeszcze ćwiczeń – zaznacz partie i ćwiczenia powyżej.</div>`;
   w.ex.forEach((e,ei)=>{const open=view.pe===e.id,P=partOf(e.part);
    h+=`<div class="exrow ${open?'open':''}"><button class="exhead" onclick="openEx('${e.id}')"><span class="exn">${ei+1}</span><span class="sp"><b>${esc(e.name)}</b><small>${P?P.l+' · ':''}${target(e)}</small></span><span class="chev">${open?'▴':'▾'}</span></button>`;
    if(open)h+=`<div class="exbody">${exPicker(wi,ei,e)}
-   <div class="pgrid"><label>Serie<input inputmode="numeric" value="${e.sets}" onchange="pe(${wi},${ei},'sets',this.value)"></label>
-   <label>${e.unit==='time'?'Min s':'Min powt.'}<input inputmode="numeric" value="${e.min}" onchange="pe(${wi},${ei},'min',this.value)"></label>
-   <label>${e.unit==='time'?'Max s':'Max powt.'}<input inputmode="numeric" value="${e.max}" onchange="pe(${wi},${ei},'max',this.value)"></label>
-   <label class="w">Rodzaj<select onchange="pe(${wi},${ei},'unit',this.value)"><option value="kg" ${e.unit==='kg'?'selected':''}>Ciężar + powtórzenia</option><option value="reps" ${e.unit==='reps'?'selected':''}>Tylko powtórzenia</option><option value="time" ${e.unit==='time'?'selected':''}>Czas (sekundy)</option></select></label>
-   <label class="w">Notatka<input value="${esc(e.note||'')}" placeholder="Opcjonalnie" onchange="pe(${wi},${ei},'note',this.value)"></label>
-   <label class="w">Link do filmu<input type="url" inputmode="url" autocapitalize="off" value="${esc(e.video||'')}" placeholder="Wklej link, np. z YouTube" onchange="pe(${wi},${ei},'video',this.value)"></label></div>
-   ${isDead(e.video)?`<div class="vdead">⚠︎ Film niedostępny na YouTube (usunięty lub zły link). Wyszukaj nowy przyciskiem poniżej i wklej jego link w pole.</div>`:''}
-   <div class="row" style="margin:2px 0 8px">${playBtn(e.name,e.video)}<span class="sp"></span>${e.video?`<button class="link" style="color:var(--mut);font-size:14px" onclick="pe(${wi},${ei},'video','')">Usuń link</button>`:''}</div>
-   <div class="row"><button class="link" onclick="mv(${wi},${ei},-1)">↑ W górę</button><button class="link" style="margin-left:10px" onclick="mv(${wi},${ei},1)">↓ W dół</button><span class="sp"></span><button class="link" style="color:var(--bad)" onclick="delEx(${wi},${ei})">Usuń</button></div></div>`;
+   ${exFields(e,(k,v)=>`pe(${wi},${ei},'${k}',${v||'this.value'})`)}
+   ${exMoveRow(`mv(${wi},${ei},-1)`,`mv(${wi},${ei},1)`,`delEx(${wi},${ei})`)}</div>`;
    h+=`</div>`});
-  h+=`<button class="btn sec" style="margin-top:10px" onclick="addEx(${wi})">+ Dodaj ćwiczenie</button></div>`;
+  h+=`</div>`;
  }
  return h;
 }
+/* pola edycji ćwiczenia – te same w Planie, w „Utwórz własny” i w generatorze; call(k,v) zwraca kod wywołania dla pola k */
+function exFields(e,call){return`<div class="pgrid"><label>Serie<input inputmode="numeric" value="${e.sets}" onchange="${call('sets')}"></label>
+   <label>${e.unit==='time'?'Min s':'Min powt.'}<input inputmode="numeric" value="${e.min}" onchange="${call('min')}"></label>
+   <label>${e.unit==='time'?'Max s':'Max powt.'}<input inputmode="numeric" value="${e.max}" onchange="${call('max')}"></label>
+   <label class="w">Rodzaj<select onchange="${call('unit')}"><option value="kg" ${e.unit==='kg'?'selected':''}>Ciężar + powtórzenia</option><option value="reps" ${e.unit==='reps'?'selected':''}>Tylko powtórzenia</option><option value="time" ${e.unit==='time'?'selected':''}>Czas (sekundy)</option></select></label>
+   <label class="w">Notatka<input value="${esc(e.note||'')}" placeholder="Opcjonalnie" onchange="${call('note')}"></label>
+   <label class="w">Link do filmu<input type="url" inputmode="url" autocapitalize="off" value="${esc(e.video||'')}" placeholder="Wklej link, np. z YouTube" onchange="${call('video')}"></label></div>
+   ${isDead(e.video)?`<div class="vdead">⚠︎ Film niedostępny na YouTube (usunięty lub zły link). Wyszukaj nowy przyciskiem poniżej i wklej jego link w pole.</div>`:''}
+   <div class="row" style="margin:2px 0 8px">${playBtn(e.name,e.video)}<span class="sp"></span>${e.video?`<button class="link" style="color:var(--mut);font-size:14px" onclick="${call('video',"''")}">Usuń link</button>`:''}</div>`}
+const exMoveRow=(up,down,del)=>`<div class="row"><button class="link" onclick="${up}">↑ W górę</button><button class="link" style="margin-left:10px" onclick="${down}">↓ W dół</button><span class="sp"></span><button class="link" style="color:var(--bad)" onclick="${del}">Usuń</button></div>`;
+/* wspólna walidacja zmiany pola ćwiczenia; zwraca false, gdy wartość odrzucono */
+function exSet(e,k,v){
+ if(k==='sets'||k==='min'||k==='max'){const n=Math.max(1,parseInt(v)||1);e[k]=k==='sets'?Math.min(n,10):n;if(e.min>e.max){if(k==='min')e.max=e.min;else e.min=e.max}return true}
+ if(k==='video'){const u=normUrl(v);if(v.trim()&&!u){note('To nie wygląda na link. Skopiuj adres filmu, np. w YouTube: Udostępnij → Kopiuj link.');return false}e.video=u;if(u&&ytId(u))checkVids(false,u);return true}
+ e[k]=v;return true}
+/* ---- edycja treningu: te same kafelki partii i listy ćwiczeń co przy tworzeniu nowego ----
+ Zaznaczone partie = partie ćwiczeń w treningu + partie dotknięte teraz (jeszcze bez ćwiczeń). Zaznaczenie ćwiczenia od razu dodaje je do treningu. */
+function wParts(w){const has=[...new Set(w.ex.map(e=>e.part).filter(k=>NW_PARTS.includes(k)))],extra=((view.wp||{})[w.id]||[]).filter(k=>!has.includes(k));return[...has,...extra]}
+async function wPart(wi,k){const w=db.plan[wi],n=w.ex.filter(e=>e.part===k).length;view.wp=view.wp||{};const L=view.wp[w.id]=view.wp[w.id]||[];
+ if(wParts(w).includes(k)){
+  if(n){if(!await ask(`Usunąć z tego treningu ${n} ${plf(n,'ćwiczenie','ćwiczenia','ćwiczeń')} z partii ${partOf(k).l}?`,'Usuń',true))return;w.ex=w.ex.filter(e=>e.part!==k);save()}
+  view.wp[w.id]=L.filter(x=>x!==k);if(view.wo===k)view.wo=null}
+ else{L.push(k);view.wo=k}render()}
+function wOpen(k){view.wo=view.wo===k?null:k;render()}
+function wNewEx(w,k,r){const big=['klatka','plecy','barki','nogi'],e={id:'x'+Date.now()+'_'+w.ex.length,name:exName(r),part:k,unit:exUnit(r)};
+ setReps(e,!w.ex.length,big.includes(k)&&e.unit==='kg'&&exList(k).slice(0,4).includes(r),(db.profile||{}).goal);autoVid(e);return e}
+function wTog(wi,k,i){const w=db.plan[wi],r=exList(k)[i];if(!r)return;const n=exName(r),j=w.ex.findIndex(e=>e.part===k&&e.name===n);
+ if(j>=0){w.ex.splice(j,1);if(view.pe&&!w.ex.some(e=>e.id===view.pe))view.pe=null}else w.ex.push(wNewEx(w,k,r));save();render()}
+function wAddOwn(wi,k){const w=db.plan[wi],el=$('#wown_'+k),n=(el&&el.value||'').trim();if(!n)return;if(!exList(k).map(exName).includes(n))addCustom(k,n,'kg');
+ const r=exList(k).find(x=>exName(x)===n);if(r&&!w.ex.some(e=>e.part===k&&e.name===n))w.ex.push(wNewEx(w,k,r));save();render()}
+function wPartsCard(wi){const w=db.plan[wi],sel=wParts(w),pos=(k,n)=>w.ex.findIndex(e=>e.part===k&&e.name===n);
+ let h=`<div class="nw"><div class="ob-q" style="margin-top:12px">Partie mięśni</div>
+ <div class="pchips">${NW_PARTS.map(k=>{const P=partOf(k),n=w.ex.filter(e=>e.part===k).length,on=sel.includes(k);return`<button class="chip ${on?'on':''}" onclick="wPart(${wi},'${k}')">${on?'✓ ':''}${esc(P.l)}${n?` <span class="nw-cnt">${n}</span>`:''}</button>`}).join('')}</div>`;
+ const other=w.ex.filter(e=>!NW_PARTS.includes(e.part)).length;
+ if(other)h+=`<div class="mut" style="font-size:13px;margin-top:6px">+ ${other} ${plf(other,'ćwiczenie','ćwiczenia','ćwiczeń')} z partii „Inne / własne” – znajdziesz ${other===1?'je':'je'} na liście poniżej.</div>`;
+ if(sel.length)h+=sel.map(k=>{const L=exList(k),n=w.ex.filter(e=>e.part===k).length,op=view.wo===k;
+  return`<div class="nw-part"><button class="nw-ph" onclick="wOpen('${k}')"><span class="sp">${esc(partOf(k).l)}</span><span class="mut">${n?n+' w treningu':'wybierz'}</span><span class="mut">${op?'▴':'▾'}</span></button>
+  ${op?`<div class="nw-list">${L.map((r,i)=>{const j=pos(k,exName(r));return`<button class="nw-ex ${j>=0?'on':''}" onclick="wTog(${wi},'${k}',${i})"><span class="nw-c">${j>=0?j+1:''}</span><span class="sp">${esc(exName(r))}${((db.custom||{})[k]||[]).includes(r)?' <small class="mut">★</small>':''}</span>${exUnit(r)!=='kg'?`<small class="mut">${exUnit(r)==='time'?'na czas':'bez ciężaru'}</small>`:''}</button>`}).join('')}
+   <div class="row" style="gap:8px;margin-top:8px"><input id="wown_${k}" class="sp" placeholder="Brakuje? Wpisz własne ćwiczenie" onkeydown="if(event.key==='Enter')wAddOwn(${wi},'${k}')"><button class="btn sec" style="width:auto;padding:10px 14px" onclick="wAddOwn(${wi},'${k}')">Dodaj</button></div></div>`:''}</div>`}).join('');
+ else h+=`<div class="mut" style="font-size:13px;margin-top:8px">Zaznacz partie – pojawi się lista ćwiczeń do wyboru.</div>`;
+ return h+`</div>`}
 /* ---- nowy trening: własny albo wygenerowany z wybranych partii ---- */
 const shortPart=k=>({klatka:'Klatka',nogi:'Nogi',dom:'W domu',inne:'Inne'})[k]||(partOf(k)||{l:''}).l;
 const NW_PARTS=['klatka','plecy','barki','biceps','triceps','nogi','lydki','brzuch','przedr','dom'];
@@ -902,8 +982,24 @@ function nwAddOwn(k){const el=$('#nwown_'+k),n=(el&&el.value||'').trim();if(!n)r
  const r=exList(k).find(x=>exName(x)===n);if(r&&!view.nw.sel.some(x=>x.part===k&&exName(x.raw)===n))view.nw.sel.push({part:k,raw:r});render()}
 function nwMv(i,d){const a=view.nw.sel,j=i+d;if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]];render()}
 /* serie i powtórzenia dla zaznaczonych – jak w generatorze: pierwsze ćwiczenie dużej partii = wielostawowe */
-function nwOwnEx(){const s=view.nw,goal=(db.profile||{}).goal,t0=Date.now(),seen=new Set(),big=['klatka','plecy','barki','nogi'];
- return s.sel.map((x,i)=>{const e={id:'n'+t0+'_'+i,name:exName(x.raw),part:x.part,unit:exUnit(x.raw)};  setReps(e,i===0,big.includes(x.part)&&e.unit==='kg'&&exList(x.part).slice(0,4).includes(x.raw),goal);autoVid(e);return e})}
+/* zmiany wpisane ręcznie (serie, powtórzenia, rodzaj…) trzymamy osobno, żeby przetrwały przestawianie i dodawanie kolejnych ćwiczeń */
+function nwOwnEx(){const s=view.nw,goal=(db.profile||{}).goal,t0=Date.now(),big=['klatka','plecy','barki','nogi'];s.ov=s.ov||{};
+ return s.sel.map((x,i)=>{const key=x.part+'|'+exName(x.raw),e={id:'n'+t0+'_'+i,key,name:exName(x.raw),part:x.part,unit:exUnit(x.raw)};
+  setReps(e,i===0,big.includes(x.part)&&e.unit==='kg'&&exList(x.part).slice(0,4).includes(x.raw),goal);autoVid(e);return Object.assign(e,s.ov[key]||{})})}
+const nwList=()=>view.nw.step==='own'?nwOwnEx():view.nw.ex;
+const nwKey=e=>e.key||e.id;
+function nwOpenEx(h){view.nw.pe=view.nw.pe===h?null:h;render()}
+function nwPe(h,k,v){const s=view.nw,e=nwList().find(x=>nwKey(x)===h);if(!e)return;const before=JSON.stringify(e);
+ if(!exSet(e,k,v)){render();return}
+ if(s.step==='own'){const o=s.ov[h]=s.ov[h]||{};['sets','min','max','unit','note','video'].forEach(f=>{if(e[f]!==undefined)o[f]=e[f]})}
+ if(k!=='note'||before===JSON.stringify(e))render()}
+function nwMvEx(h,d){const s=view.nw;if(s.step==='own'){const i=s.sel.findIndex(x=>x.part+'|'+exName(x.raw)===h);nwMv(i,d);return}
+ const a=s.ex,i=a.findIndex(x=>x.id===h),j=i+d;if(i<0||j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]];render()}
+function nwDelEx(h){const s=view.nw;if(s.step==='own'){s.sel=s.sel.filter(x=>x.part+'|'+exName(x.raw)!==h)}else s.ex=s.ex.filter(x=>x.id!==h);if(s.pe===h)s.pe=null;render()}
+/* lista ćwiczeń nowego treningu – rozwijana jak w edycji treningu w Planie */
+function nwRows(ex){const s=view.nw;return ex.map((e,i)=>{const h=nwKey(e),open=s.pe===h,P=partOf(e.part),q=JSON.stringify(h).replace(/"/g,'&quot;');
+ return`<div class="exrow ${open?'open':''}"><button class="exhead" onclick="nwOpenEx(${q})"><span class="exn">${i+1}</span><span class="sp"><b>${esc(e.name)}</b><small>${P?P.l+' · ':''}${target(e)}</small></span><span class="chev">${open?'▴':'▾'}</span></button>
+ ${open?`<div class="exbody">${exFields(e,(k,v)=>`nwPe(${q},'${k}',${v||'this.value'})`)}${exMoveRow(`nwMvEx(${q},-1)`,`nwMvEx(${q},1)`,`nwDelEx(${q})`)}</div>`:''}</div>`}).join('')}
 /* want = liczba wybrana przez użytkownika; n = faktyczna: co najmniej jedno ćwiczenie na partię (rośnie i wraca razem z partiami) */
 function nwGen(){view.nw={step:'gen',parts:[],want:6,n:6,ex:[]};render()}
 function nwPart(k){const p=view.nw.parts,i=p.indexOf(k);if(i>=0)p.splice(i,1);else p.push(k);nwRoll()}
@@ -942,8 +1038,7 @@ function nwCard(){const s=view.nw;
     ${op?`<div class="nw-list">${L.map((r,i)=>{const j=s.sel.findIndex(x=>x.part===k&&x.raw===r);return`<button class="nw-ex ${j>=0?'on':''}" onclick="nwTog('${k}',${i})"><span class="nw-c">${j>=0?j+1:''}</span><span class="sp">${esc(exName(r))}${(db.custom[k]||[]).includes(r)?' <small class="mut">★</small>':''}</span>${exUnit(r)!=='kg'?`<small class="mut">${exUnit(r)==='time'?'na czas':'bez ciężaru'}</small>`:''}</button>`}).join('')}
      <div class="row" style="gap:8px;margin-top:8px"><input id="nwown_${k}" class="sp" placeholder="Brakuje? Wpisz własne ćwiczenie" onkeydown="if(event.key==='Enter')nwAddOwn('${k}')"><button class="btn sec" style="width:auto;padding:10px 14px" onclick="nwAddOwn('${k}')">Dodaj</button></div></div>`:''}</div>`}).join('');
    if(ex.length)h+=`<div class="ob-q" style="margin-top:16px">Twój trening · ${ex.length} ${plf(ex.length,'ćwiczenie','ćwiczenia','ćwiczeń')}</div>
-    <div class="gen-w" style="background:var(--card2);border-radius:12px;margin-top:6px">${ex.map((e,i)=>`<div class="gen-e"><span class="nw-ord"><button onclick="nwMv(${i},-1)" ${i?'':'disabled'}>▲</button><button onclick="nwMv(${i},1)" ${i<ex.length-1?'':'disabled'}>▼</button></span><span class="sp">${esc(e.name)}<small class="mut" style="display:block;font-size:12px">${esc(partOf(e.part).l)}</small></span><span class="mut">${target(e)}</span></div>`).join('')}</div>
-    <div class="mut" style="font-size:13px;margin-top:8px">Kolejność zmienisz strzałkami. Serie i powtórzenia poprawisz potem w Planie.</div>
+    <div class="mut" style="font-size:13px;margin:-2px 0 6px">Dotknij ćwiczenia, żeby zmienić serie, powtórzenia, kolejność albo link do filmu.</div>${nwRows(ex)}
     <button class="btn" style="margin-top:12px" onclick="nwSave()">Utwórz ten trening</button>`;
    else h+=`<div class="mut" style="margin-top:10px;font-size:13px">Dotknij ćwiczenia, żeby je dodać. Numer pokazuje kolejność w treningu.</div>`}
   return h+`</div>`}
@@ -955,16 +1050,15 @@ function nwCard(){const s=view.nw;
  ${s.parts.length>4?`<div class="mut" style="font-size:13px;margin-top:6px">Co najmniej jedno ćwiczenie na każdą partię – przy ${s.parts.length} partiach minimum to ${s.parts.length}.</div>`:''}`;
  if(!s.parts.length)h+=`<div class="mut" style="margin-top:12px">Zaznacz co najmniej jedną partię – podgląd treningu pojawi się tutaj.</div>`;
  else{h+=`<div class="row" style="margin-top:16px"><div class="sp ob-q" style="margin:0">Podgląd</div><button class="link" onclick="nwRoll()">↻ Inne ćwiczenia</button></div>
-  <div class="gen-w" style="background:var(--card2);border-radius:12px;margin-top:6px">${s.ex.map(e=>`<div class="gen-e"><span class="sp">${esc(e.name)}<small class="mut" style="display:block;font-size:12px">${esc(partOf(e.part).l)}</small></span><span class="mut">${target(e)}</span></div>`).join('')}</div>
-  <div class="mut" style="font-size:13px;margin-top:8px">Po utworzeniu wszystko zmienisz w Planie: ćwiczenia, serie, powtórzenia i kolejność.</div>
+  <div class="mut" style="font-size:13px;margin:2px 0 6px">Dotknij ćwiczenia, żeby zmienić serie, powtórzenia, kolejność albo link do filmu. „Inne ćwiczenia” losuje nowy zestaw od zera.</div>${nwRows(s.ex)}
   <button class="btn" style="margin-top:12px" onclick="nwSave()">Utwórz ten trening</button>`}
  return h+`</div>`}
-function nwSave(){const s=view.nw;if(!s)return;if(s.step==='own'){s.ex=nwOwnEx();s.parts=s.parts.filter(k=>s.sel.some(x=>x.part===k))}if(!s.ex.length)return;
+function nwSave(){const s=view.nw;if(!s)return;if(s.step==='own'){s.ex=nwOwnEx().map(e=>{delete e.key;return e});s.parts=s.parts.filter(k=>s.sel.some(x=>x.part===k))}if(!s.ex.length)return;
  const lbl=s.parts.map(shortPart);
  const used=new Set(db.plan.map(w=>w.name));let name=lbl.length<=3?lbl.join(' + '):'Trening '+(db.plan.length+1),b=name,i=2;while(used.has(name))name=b+' '+i++;
  const id='W'+Date.now();db.plan.push({id,name,notes:'',ex:s.ex});view.nw=null;view.pw=id;view.pe=null;save();render();
  setTimeout(()=>{const el=$('#weditor');if(el)el.scrollIntoView({block:'start',behavior:'smooth'})},30)}
-function openW(id){view.nw=null;view.pw=view.pw===id?null:id;view.pe=null;render();if(view.pw)setTimeout(()=>{const el=$('#weditor');if(el)el.scrollIntoView({block:'start',behavior:'smooth'})},30)}
+function openW(id){view.nw=null;view.pw=view.pw===id?null:id;view.pe=null;view.wo=null;view.wp={};render();if(view.pw)setTimeout(()=>{const el=$('#weditor');if(el)el.scrollIntoView({block:'start',behavior:'smooth'})},30)}
 function openEx(id){view.pe=view.pe===id?null:id;render()}
 
 /* ---------- IMPORT TRENINGÓW: Excel (.xlsx), CSV, wklejony tekst ----------
@@ -1295,9 +1389,8 @@ function setEx(wi,ei,v){const e=db.plan[wi].ex[ei];
 function setOwn(wi,ei,v){const e=db.plan[wi].ex[ei],n=v.trim();if(!n)return;
  addCustom(e.part,n,e.unit);e.name=n;e.own=false;autoVid(e,true);save();render()}
 function pe(wi,ei,k,v){const e=db.plan[wi].ex[ei];
- if(k==='sets'||k==='min'||k==='max'){const n=Math.max(1,parseInt(v)||1);e[k]=k==='sets'?Math.min(n,10):n;if(e.min>e.max){if(k==='min')e.max=e.min;else e.min=e.max}save();render();return}
- if(k==='video'){const u=normUrl(v);if(v.trim()&&!u){note('To nie wygląda na link. Skopiuj adres filmu, np. w YouTube: Udostępnij → Kopiuj link.');render();return}e.video=u;save();render();if(u&&ytId(u))checkVids(false,u);return}
- e[k]=k==='name'?(v.trim()||e.name):v;save();if(k==='unit')render()}
+ if(k==='name'){e.name=v.trim()||e.name;save();return}
+ if(exSet(e,k,v))save();if(k!=='note')render()}
 function mv(wi,ei,d){const a=db.plan[wi].ex,j=ei+d;if(j<0||j>=a.length)return;[a[ei],a[j]]=[a[j],a[ei]];save();render()}
 async function delEx(wi,ei){if(await ask('Usunąć „'+db.plan[wi].ex[ei].name+'” z planu?','Usuń',true)){db.plan[wi].ex.splice(ei,1);save();render()}}
 function addW(){
@@ -1322,8 +1415,9 @@ async function importD(inp){const f=inp.files[0];inp.value='';if(!f)return;let d
 
 /* ---------- WERSJA I OKIENKO PO AKTUALIZACJI ----------
  Przy każdym wgraniu poprawek: podnieś APP_VERSION i dopisz zmiany na początku CHANGES. */
-const APP_VERSION='1.9';
+const APP_VERSION='1.10';
 const CHANGES=[
+ {v:'1.10',d:'2026-12-16',items:['Edycja treningu w Planie wygląda jak tworzenie nowego: kafelki partii z liczbą ćwiczeń i listy ćwiczeń do zaznaczenia.','Przy tworzeniu własnego i generowaniu treningu każde ćwiczenie rozwiniesz i zmienisz serie, powtórzenia, rodzaj, notatkę i link do filmu – jak w edycji treningu.','Pomiary w zwijanych sekcjach: Nowy pomiar, Wykres zmian, Cele i Wpisy. W nagłówku każdej widać najważniejsze liczby, a szczegóły rozwijasz dotknięciem – mniej przewijania na telefonie.','Obwody ciała (talia, brzuch, biodra, klatka, szyja, ramię, udo, łydka) mają osobną zwijaną część w nowym pomiarze.','W przewodniku startowym krok „Pomiary” ma wszystkie obwody ciała, a plan wygenerowany automatycznie za każdym razem dobiera inne ćwiczenia – przycisk ↻ Inne ćwiczenia losuje nowy zestaw.']},
  {v:'1.9',d:'2026-12-16',items:['„Utwórz własny” trening: wybierasz partie mięśni w kafelkach i zaznaczasz ćwiczenia z listy. Aplikacja podpowiada serie i powtórzenia, a kolejność zmienisz strzałkami. Brakujące ćwiczenie dopiszesz od razu na liście.']},
  {v:'1.8',d:'2026-12-15',items:['Import treningów z Excela (.xlsx), CSV albo wklejonego tekstu – np. ze zdjęcia notatek (Tekst na żywo w iPhonie). Aplikacja rozpoznaje układ pliku i nazwy ćwiczeń, pokazuje podgląd, a potem buduje historię (wykresy postępów) i plan treningów.','Import znajdziesz w Ustawieniach i w kroku „Twoje treningi” przy pierwszym uruchomieniu. Ostatni import można cofnąć.']},
  {v:'1.7',d:'2026-12-15',items:['Nowy trening w Planie: utwórz własny albo wygeneruj automatycznie – wybierasz partie mięśni i liczbę ćwiczeń, a aplikacja dobiera ćwiczenia, serie i powtórzenia pod Twój cel.']},
