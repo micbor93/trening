@@ -1604,8 +1604,9 @@ async function importD(inp){const f=inp.files[0];inp.value='';if(!f)return;let d
 
 /* ---------- WERSJA I OKIENKO PO AKTUALIZACJI ----------
  Przy każdym wgraniu poprawek: podnieś APP_VERSION i dopisz zmiany na początku CHANGES. */
-const APP_VERSION='1.15';
+const APP_VERSION='1.16';
 const CHANGES=[
+ {v:'1.16',d:'2026-12-16',items:['Nowe wersje docierają od razu: po powrocie do aplikacji pojawia się pasek „Nowa wersja – dotknij, aby odświeżyć”.']},
  {v:'1.15',d:'2026-12-16',items:['Koniec przerwy: bez komunikatu głosowego – tylko krótki sygnał. Muzyka (np. Spotify) cichnie na czas sygnału i wraca do normalnej głośności.','Pasek „Ćwiczenie · seria” u góry treningu jest niżej – iPhone już go nie rozmywa.']},
  {v:'1.14',d:'2026-12-16',items:['Przerwa nie zatrzymuje już muzyki (np. Spotify). Na koniec przerwy muzyka na chwilę cichnie na sygnał i komunikat, a potem gra dalej (iPhone z iOS 16.4 lub nowszym).','W trakcie treningu możesz zamienić ćwiczenie na inne albo je usunąć (przycisk ⋯ przy nazwie). Zmiana dotyczy tylko dzisiejszego treningu.','Przyciski −2,5 / +2,5 liczą od ciężaru ostatniej zrobionej serii.','Po skończonym ćwiczeniu ekran przewija się do nazwy następnego.','Treść nie prześwituje już pod paskiem statusu u góry ekranu.','Import z Excela: jeśli w pliku jest link do filmu (kolumna „Link”, „Film” lub hiperłącze), trafia do ćwiczenia w aplikacji.']},
  {v:'1.13',d:'2026-12-16',items:['Szybkie stukanie (np. kilka razy +2,5) nie przybliża już ekranu.','Pasek sprawdzania linków do filmów nie prześwituje u góry i nie zasłania paska postępu treningu.','Przyciski okresu na wykresach widać już od pierwszego treningu lub pomiaru.','Długa nazwa ćwiczenia w Postępach kończy się wielokropkiem i strzałką listy.','Jasny motyw: pasek pod godziną i baterią jest niebieski jak przyciski.','Usunięta opcja wibracji – iPhone nie pozwala na nią w aplikacjach webowych.']},
@@ -1671,7 +1672,13 @@ function openDeadVid(){for(const w of db.plan)for(const e of w.ex)if(isDead(e.vi
 setTimeout(dailyVids,2500);
 /* aplikacja z tła następnego dnia też sprawdzi */
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(dailyVids,1500)});
-if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js');
+if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
+/* iPhone wznawia aplikację z pamięci bez wczytania od nowa – po powrocie sprawdzamy, czy na serwerze jest nowsza wersja */
+let updT=0;async function chkUpd(){if(location.protocol==='file:'||!navigator.onLine||Date.now()-updT<60000)return;updT=Date.now();
+ try{const r=await fetch('index.html?v='+Date.now(),{cache:'no-store'});const m=(await r.text()).match(/APP_VERSION='([0-9.]+)'/);
+  if(m&&m[1]!==APP_VERSION){try{const g=await navigator.serviceWorker.getRegistration();if(g)g.update()}catch(e){}
+   vbar(`<span class="sp">Nowa wersja ${m[1]} – dotknij, aby odświeżyć</span><b>↻</b>`,'',()=>location.reload())}}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(chkUpd,800)});setTimeout(chkUpd,3000);
 </script>
 </body>
 </html>
