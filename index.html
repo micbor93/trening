@@ -23,6 +23,8 @@
 :root{--bg:#000;--card:#1c1c1e;--card2:#2c2c2e;--line:#38383a;--text:#fff;--mut:#a1a1a6;--acc:#0a84ff;--ok:#30d158;--warn:#ff9f0a;--bad:#ff453a;--nav:rgba(22,22,22,.94);--ph:#7c7c80}
 :root[data-light]{--bg:#f2f2f7;--card:#fff;--card2:#e9e9ee;--line:#d1d1d6;--text:#000;--mut:#636366;--acc:#007aff;--ok:#248a3d;--warn:#c93400;--bad:#d70015;--nav:rgba(249,249,249,.94);--ph:#8e8e93}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+/* bez przybliżania ekranu przy szybkim, podwójnym stuknięciu (np. kilka razy +2,5) */
+html,body,button,a,input,select,label,svg{touch-action:manipulation}
 html,body{margin:0;background:var(--bg);color:var(--text);font:16px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif}
 body{padding:env(safe-area-inset-top) 0 calc(150px + env(safe-area-inset-bottom))}
 /* iOS (aplikacja z ekranu głównego, przezroczysty pasek statusu): gdy strona jest krótsza niż ekran, elementy przypięte do dołu
@@ -45,6 +47,7 @@ input,select{font:inherit;font-size:17px;color:var(--text);background:var(--card
 input:focus,select:focus{outline:none;border-color:var(--acc)}
 input::placeholder{color:var(--ph)}
 label{display:block;font-size:13px;color:var(--mut)}
+select{text-overflow:ellipsis;white-space:nowrap;overflow:hidden;padding-right:32px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%238e8e93' stroke-width='2.5'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center}
 label input,label select{margin-top:4px}
 .sets{display:grid;grid-template-columns:28px 1fr 1fr 52px;gap:8px;align-items:center;margin-top:10px}
 .sets.one{grid-template-columns:28px 1fr 52px}
@@ -186,6 +189,8 @@ nav#tabs svg{width:26px;height:26px;display:block;margin:0 auto 2px;fill:none;st
 .play{display:inline-flex;align-items:center;gap:4px;padding:6px 12px;border-radius:16px;font-size:14px;font-weight:600;text-decoration:none;background:rgba(255,69,58,.16);color:#ff6b61}
 .play.search{background:var(--card2);color:var(--mut)}
 #vbar{position:fixed;left:10px;right:10px;top:calc(env(safe-area-inset-top) + 8px);z-index:60;display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:14px;background:var(--card2);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 6px 20px rgba(0,0,0,.45);font-size:14px;overflow:hidden;transform:translateY(-140%);transition:transform .3s;max-width:520px;margin:0 auto}
+#vbar:not(.on){transform:translateY(calc(-100% - env(safe-area-inset-top) - 40px));visibility:hidden;box-shadow:none;transition:transform .3s,visibility 0s .3s}
+#vbar[hidden]{display:none}
 #vbar.on{transform:none}
 #vbar b{color:var(--mut);font-weight:600;font-variant-numeric:tabular-nums}
 #vbar i{position:absolute;left:0;bottom:0;height:3px;background:var(--acc);transition:width .3s}
@@ -290,9 +295,9 @@ svg.chart{touch-action:pan-y;-webkit-user-select:none;user-select:none}
 .pick.dis{opacity:.35;pointer-events:none}
 .tparts{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
 .tparts i{font-style:normal;font-size:11px;font-weight:600;padding:2px 7px;border-radius:10px;background:rgba(10,132,255,.16);color:var(--acc)}
-/* jasny motyw: gdy iOS zostawi przezroczysty pasek statusu (biały tekst), pod godziną i baterią jest ciemny pasek */
+/* jasny motyw: iOS zostawia biały tekst godziny i baterii, więc pod nimi jest pasek w kolorze przycisków */
 #sbar{display:none;position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top);background:#000;z-index:70}
-:root[data-light] #sbar{display:block}
+:root[data-light] #sbar{display:block;background:var(--acc)}
 :root[data-light] .play{color:var(--bad)}
 :root[data-light] .vdead,:root[data-light] #vbar.warn{color:var(--warn)}
 </style>
@@ -391,7 +396,7 @@ const DEFAULT_RULES=['Kończ serie z 1–2 powtórzeniami w zapasie.','Gdy zrobi
 const KEY='trening-fbw-v1';
 const clone=o=>JSON.parse(JSON.stringify(o));
 let db=load();
-function fix(d){d.sessions=d.sessions||[];d.measures=d.measures||[];d.rest=d.rest||90;d.goal=d.goal||3;delete d.next;if(!Array.isArray(d.home))d.home=d.plan.map(w=>w.id);d.weeks=d.weeks||{};cleanWeeks(d);if(!Array.isArray(d.rules))d.rules=clone(DEFAULT_RULES);
+function fix(d){delete d.hap;d.sessions=d.sessions||[];d.measures=d.measures||[];d.rest=d.rest||90;d.goal=d.goal||3;delete d.next;if(!Array.isArray(d.home))d.home=d.plan.map(w=>w.id);d.weeks=d.weeks||{};cleanWeeks(d);if(!Array.isArray(d.rules))d.rules=clone(DEFAULT_RULES);
  /* Zasady (wspólne) → Notatki (w każdym treningu): własne zasady użytkownika kopiujemy raz do istniejących treningów; domyślnych nie */
  if(!d.notesMig){const own=d.rules.length&&JSON.stringify(d.rules)!==JSON.stringify(DEFAULT_RULES);(d.plan||[]).forEach(w=>{if(w.notes===undefined)w.notes=own?d.rules.join('\n'):''});d.notesMig=1}
  d.plan.forEach(w=>w.ex.forEach(e=>{if(e.part===undefined)e.part=guessPart(e);autoVid(e)}));
@@ -413,11 +418,6 @@ const note=msg=>ask(msg,'OK',false,null);
 function sheet(title,items){return new Promise(res=>{const el=document.createElement('div');el.id='sheet';
  el.innerHTML=`<div class="box"><div class="grp">${title?`<div class="t">${esc(title)}</div>`:''}${items.map((it,i)=>`<button data-i="${i}" class="${it.bad?'bad':''}" ${it.off?'disabled':''}>${esc(it.l)}</button>`).join('')}</div><div class="grp"><button class="cx" data-i="-1">Anuluj</button></div></div>`;
  const done=v=>{el.remove();res(v)};el.onclick=e=>{const b=e.target.closest('button');if(b){if(!b.disabled)done(+b.dataset.i);return}if(e.target===el)done(-1)};document.body.appendChild(el)})}
-/* lekka wibracja: Android – navigator.vibrate; iPhone (iOS 18+) – systemowy przełącznik, który Safari „stuka” przy przełączeniu */
-let hapEl=null;
-function haptic(){if(db.hap===false)return;try{if(navigator.vibrate){navigator.vibrate(12);return}
- if(!hapEl){hapEl=document.createElement('label');hapEl.setAttribute('aria-hidden','true');hapEl.style.cssText='position:fixed;left:-300px;top:0;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none';hapEl.innerHTML='<input type="checkbox" switch tabindex="-1">';document.body.appendChild(hapEl)}
- hapEl.click()}catch(e){}}
 /* motyw: zmiana przeładowuje aplikację, żeby iOS dobrał kolor paska statusu */
 function setTheme(t){if((db.theme||'dark')===t)return;db.theme=t;save();location.reload()}
 try{matchMedia('(prefers-color-scheme: light)').addEventListener('change',()=>{if(db.theme==='auto')location.reload()})}catch(e){}
@@ -564,7 +564,7 @@ function wbarGo(){const{cur}=wProg(),el=cur<0?$('#wfin'):$('#ex'+cur),b=$('#wbar
  const top=el.getBoundingClientRect().top+scrollY-(b?b.offsetHeight:0)-(parseFloat(getComputedStyle(document.body).paddingTop)||0)-8;scrollTo({top,behavior:'smooth'})}
 function xOpen(i,o){view.xo=view.xo||{};if(o)view.xo[i]=1;else delete view.xo[i];reCard(i)}
 /* szybka zmiana ciężaru wszystkich niezrobionych serii ćwiczenia */
-function stepW(i,d){const x=db.active.ex[i];x.sets.forEach(s=>{if(s.done)return;const c=num(s.w)??s.pw??0;s.w=fmt(Math.max(0,c+d))});save();reCard(i);haptic()}
+function stepW(i,d){const x=db.active.ex[i];x.sets.forEach(s=>{if(s.done)return;const c=num(s.w)??s.pw??0;s.w=fmt(Math.max(0,c+d))});save();reCard(i)}
 /* dodatkowe ćwiczenie tylko na dzisiejszy trening (nie trafia do planu) */
 let xf=null;
 function extraForm(){
@@ -622,7 +622,7 @@ function tog(i,j){
  if(s.done){
   if(s.r===''){if(s.pr!=null)s.r=String(s.pr);else if(x.unit==='time'){const pe=findEx(x.id);if(pe)s.r=String(pe.max)}}
   if(x.unit==='kg'&&s.w===''&&s.pw!=null)s.w=fmt(s.pw);
-  startTimer();haptic();
+  startTimer();
   if(x.sets.every(q=>q.done)&&view.xo)delete view.xo[i];
  }
  save();reCard(i);
@@ -648,7 +648,7 @@ function unlockAudio(){try{actx=actx||new(window.AudioContext||window.webkitAudi
  try{if(db.voice!==false&&window.speechSynthesis&&!unlockAudio.sp){const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u);unlockAudio.sp=1}}catch(e){}}
 function beep(){if(!actx)return;try{[0,.3,.6].forEach(t=>{const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=880;o.connect(g);g.connect(actx.destination);const st=actx.currentTime+t;g.gain.setValueAtTime(.35,st);g.gain.exponentialRampToValueAtTime(.001,st+.22);o.start(st);o.stop(st+.22)})}catch(e){}}
 function say(t){try{if(db.voice===false||!window.speechSynthesis)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='pl-PL';u.rate=1;speechSynthesis.speak(u)}catch(e){}}
-function restAlarm(){beep();haptic();if(navigator.vibrate)navigator.vibrate([200,100,200]);setTimeout(()=>say('Koniec przerwy. Czas na kolejną serię.'),900)}
+function restAlarm(){beep();setTimeout(()=>say('Koniec przerwy. Czas na kolejną serię.'),900)}
 function setRest(t){tEnd=t;if(db.active){if(t)db.active.restEnd=t;else delete db.active.restEnd;save()}}
 function startTimer(){unlockAudio();setRest(Date.now()+db.rest*1000);beeped=false;tick()}
 function addT(s){if(tEnd){setRest(tEnd+s*1000);if(tEnd>Date.now())beeped=false;tick()}}
@@ -709,7 +709,7 @@ function vHistory(){
  const first=db.plan[0]&&db.plan[0].ex[0];const sel=view.ex||(first&&first.id);const pe=findEx(sel);
  let allP=[];db.sessions.forEach(s=>{const x=s.ex.find(e=>e.id===sel);if(x){const r=exValue(x,x.unit);allP.push({t:s.date,v:r.v,u:r.u})}});
  const pts=perPts(allP),u=allP.length?allP[allP.length-1].u:'';
- let h=`<h1>Postępy</h1><div class="card"><select onchange="view.ex=this.value;render()">${db.plan.map(w=>`<optgroup label="${esc(w.name)}">${w.ex.map(e=>`<option value="${e.id}" ${e.id===sel?'selected':''}>${esc(e.name)}</option>`).join('')}</optgroup>`).join('')}</select>${allP.length>1?perChips():''}`;
+ let h=`<h1>Postępy</h1><div class="card"><select onchange="view.ex=this.value;render()">${db.plan.map(w=>`<optgroup label="${esc(w.name)}">${w.ex.map(e=>`<option value="${e.id}" ${e.id===sel?'selected':''}>${esc(e.name)}</option>`).join('')}</optgroup>`).join('')}</select>${allP.length?perChips():''}`;
  if(pts.length>1){const d=pts[pts.length-1].v-pts[0].v;h+=`<div class="row" style="margin-top:10px"><div class="sp mut">${pe&&pe.unit==='kg'&&u==='kg'?'Najwyższy ciężar':'Najlepsza seria'}</div><span class="badge" style="${d<0?'background:rgba(255,69,58,.18);color:var(--bad)':''}">${d>=0?'+':''}${fmt(d)} ${u}</span></div>`}
  h+=lineChart(pts,u,allP.length?'Brak treningów z tym ćwiczeniem w wybranym okresie.':null)+`</div><h2>Historia treningów</h2>`;
  if(db.sessions.some(s=>!s.imp))h+=`<div class="mut" style="font-size:13px;margin:-2px 2px 4px">Objętość = suma kg × powtórzenia ze wszystkich serii.</div>`;
@@ -773,7 +773,7 @@ function vMeasures(){
   const ch=pts.length>1?pts[pts.length-1].v-pts[0].v:null,cc=ch!=null?chgCls(sel.k,ch):'neu',per=(view.per||'all')!=='all';
   h+=fold('chart','Wykres zmian',`${sel.l}: ${fmt(allP[allP.length-1].v)} ${sel.u}${ch!=null?` (${chgTxt(ch,sel.u)})`:''}`,
    `<div class="mchips" role="group" aria-label="Parametr">${avail.map(p=>`<button class="${p.k===sel.k?'on':''}" onclick="view.mp='${p.k}';render()">${p.l.split(' (')[0]}</button>`).join('')}</div>
-  ${allP.length>1?perChips():''}
+  ${allP.length?perChips():''}
   ${ch!=null?`<div class="row" style="margin-top:10px"><div class="sp mut">${per?'Zmiana w wybranym okresie':'Zmiana od pierwszego pomiaru'}</div><span class="badge ${cc==='bad'?'warnb':cc==='neu'?'neu':''}">${chgTxt(ch,sel.u)}</span></div>`:''}${lineChart(pts,sel.u,'Brak pomiarów w wybranym okresie.')}`)}
  h+=goalsCard(m);
  if(m.length){h+=fold('list','Wpisy',`${m.length} ${plf(m.length,'pomiar','pomiary','pomiarów')}`,`<div style="margin:0 -2px">${[...m].reverse().map(x=>{
@@ -1471,7 +1471,7 @@ function vSettings(){
  <h2>Trening</h2><div class="card"><label>Przerwa między seriami (sekundy)<input inputmode="numeric" value="${db.rest}" onchange="db.rest=Math.max(10,parseInt(this.value)||90);save();render()"></label>
  <div class="li" style="margin-top:6px"><span class="sp">Głos na koniec przerwy<small class="mut" style="display:block;font-size:13px">„Koniec przerwy. Czas na kolejną serię.”</small></span><input type="checkbox" class="sw" ${db.voice!==false?'checked':''} onchange="db.voice=this.checked;save();if(this.checked)say('Koniec przerwy. Czas na kolejną serię.')"></div>
  <div class="li"><span class="sp">Nie wygaszaj ekranu podczas treningu<small class="mut" style="display:block;font-size:13px">Dzięki temu sygnał przerwy zawsze zadziała.</small></span><input type="checkbox" class="sw" ${db.awake!==false?'checked':''} onchange="db.awake=this.checked;save();keepAwake(!!db.active)"></div>
- <div class="li"><span class="sp">Wibracja<small class="mut" style="display:block;font-size:13px">Lekkie stuknięcie przy odhaczeniu serii i zmianie ciężaru (iPhone z iOS 18 lub nowszym).</small></span><input type="checkbox" class="sw" ${db.hap!==false?'checked':''} onchange="db.hap=this.checked;save();haptic()"></div></div>
+</div></div>
  <h2>Wygląd</h2><div class="card"><span class="lb">Motyw</span><div class="pick c3">${[['dark','Ciemny'],['light','Jasny'],['auto','Jak w systemie']].map(([v,l])=>`<button type="button" class="${(db.theme||'dark')===v?'on':''}" onclick="setTheme('${v}')">${l}</button>`).join('')}</div>
  <div class="mut" style="font-size:13px;margin-top:8px">Po zmianie aplikacja odświeży się na chwilę.</div></div>
  ${Object.values(db.custom||{}).some(l=>l.length)?`<h2>Własne ćwiczenia</h2><div class="card" style="padding:4px 14px">${PARTS.flatMap(p=>((db.custom||{})[p.k]||[]).map((r,i)=>`<div class="li"><span class="sp">★ ${esc(exName(r))}<small class="mut" style="display:block;font-size:13px">${p.l}</small></span><button class="link" style="color:var(--mut);padding:4px 8px" onclick="delCustom('${p.k}',${i})" aria-label="Usuń z listy">✕</button></div>`)).join('')}</div>`:''}
@@ -1562,8 +1562,9 @@ async function importD(inp){const f=inp.files[0];inp.value='';if(!f)return;let d
 
 /* ---------- WERSJA I OKIENKO PO AKTUALIZACJI ----------
  Przy każdym wgraniu poprawek: podnieś APP_VERSION i dopisz zmiany na początku CHANGES. */
-const APP_VERSION='1.12';
+const APP_VERSION='1.13';
 const CHANGES=[
+ {v:'1.13',d:'2026-12-16',items:['Szybkie stukanie (np. kilka razy +2,5) nie przybliża już ekranu.','Pasek sprawdzania linków do filmów nie prześwituje u góry i nie zasłania paska postępu treningu.','Przyciski okresu na wykresach widać już od pierwszego treningu lub pomiaru.','Długa nazwa ćwiczenia w Postępach kończy się wielokropkiem i strzałką listy.','Jasny motyw: pasek pod godziną i baterią jest niebieski jak przyciski.','Usunięta opcja wibracji – iPhone nie pozwala na nią w aplikacjach webowych.']},
  {v:'1.12',d:'2026-12-16',items:['Trening: pasek u góry pokazuje, które ćwiczenie i seria teraz; zrobione serie są zielone, a zrobione ćwiczenie zwija się do jednego wiersza.','Przyciski −2,5 / +2,5 zmieniają ciężar niezrobionych serii bez klawiatury. Większe przyciski w całej aplikacji.','Ekran główny: następny trening jest wyróżniony, zrobione zajmują jeden wiersz, a przesuwanie i usuwanie jest pod przyciskiem ⋯.','Wykresy: dotknij punktu, żeby zobaczyć wartość i datę; wybór okresu (1 mies., 3 mies., rok, wszystko). W historii podpis „objętość”.','Pomiary: kafelki zamiast list rozwijanych, a zmiany wagi i obwodów mają kolor zgodny z Twoim celem.','Plan: na kafelku treningu widać wszystkie partie.','Ustawienia: jasny motyw (albo jak w systemie) i lekka wibracja. Opisy są lepiej czytelne.']},
  {v:'1.11',d:'2026-12-16',items:['Poprawka wyglądu na iPhonie: pasek zakładek zawsze przylega do dołu ekranu, a okienka (np. „Co nowego”) nie wchodzą pod pasek statusu.']},
  {v:'1.10',d:'2026-12-16',items:['Edycja treningu w Planie wygląda jak tworzenie nowego: kafelki partii z liczbą ćwiczeń i listy ćwiczeń do zaznaczenia.','Przy tworzeniu własnego i generowaniu treningu każde ćwiczenie rozwiniesz i zmienisz serie, powtórzenia, rodzaj, notatkę i link do filmu – jak w edycji treningu.','Pomiary w zwijanych sekcjach: Nowy pomiar, Wykres zmian, Cele i Wpisy. W nagłówku każdej widać najważniejsze liczby, a szczegóły rozwijasz dotknięciem – mniej przewijania na telefonie.','Obwody ciała (talia, brzuch, biodra, klatka, szyja, ramię, udo, łydka) mają osobną zwijaną część w nowym pomiarze.','W przewodniku startowym krok „Pomiary” ma wszystkie obwody ciała, a plan wygenerowany automatycznie za każdym razem dobiera inne ćwiczenia – przycisk ↻ Inne ćwiczenia losuje nowy zestaw.']},
