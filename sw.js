@@ -14,6 +14,7 @@ self.addEventListener('activate', e => {
 // Najpierw sieć (żeby dostać nową wersję), a bez zasięgu – kopia z pamięci telefonu.
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
+  if (new URL(e.request.url).origin !== location.origin) return; // serwer, YouTube itp. – bez pamięci podręcznej
   e.respondWith(
     fetch(e.request, { cache: 'no-cache' }) // zawsze pytaj serwer o świeżą wersję, z pominięciem pamięci przeglądarki
       .then(r => { const copy = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); return r; })
