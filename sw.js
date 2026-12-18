@@ -1,4 +1,4 @@
-﻿const CACHE = 'trening-v27';
+﻿const CACHE = 'trening-v28';
 const FILES = ['./', './index.html', './manifest.json', './icon-180.png', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
