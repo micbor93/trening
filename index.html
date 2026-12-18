@@ -429,6 +429,23 @@ svg.chart{color:var(--acc)}
 .spw>button.pp{background:var(--text);color:var(--bg)}
 #timer .spw{background:var(--card2);text-align:left;margin-top:12px}
 #sheet .box{max-height:calc(100vh - 30px);max-height:calc(100dvh - 30px - env(safe-area-inset-top));overflow:auto}
+/* ---------- 1.22: wybór playlisty ---------- */
+#spsheet{position:fixed;inset:0;z-index:25;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center;animation:updIn .2s ease-out}
+#spsheet .box{width:100%;max-width:640px;max-height:calc(100vh - 40px);max-height:calc(100dvh - env(safe-area-inset-top) - 24px);background:var(--card);border-radius:24px 24px 0 0;display:flex;flex-direction:column;padding-bottom:env(safe-area-inset-bottom);animation:tUp .25s ease-out}
+#spsheet .grab{width:36px;height:5px;border-radius:3px;background:var(--line);margin:8px auto 4px;flex:none}
+#spsheet .hd{display:flex;align-items:center;gap:10px;padding:4px 16px 10px;flex:none}
+#spsheet .hd b{flex:1;font-size:20px}
+#spsheet .hd button{border:0;background:var(--card2);color:var(--text);font:inherit;font-size:15px;font-weight:600;border-radius:18px;padding:0 14px;min-height:36px;cursor:pointer}
+#spsheet .q{margin:0 16px 8px;width:auto;flex:none;font-size:16px}
+#spsheet .ls{overflow-y:auto;padding:0 8px 12px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.plr{display:flex;align-items:center;gap:12px;width:100%;border:0;background:none;color:var(--text);font:inherit;text-align:left;padding:8px;border-radius:12px;cursor:pointer;min-height:68px}
+.plr[hidden]{display:none}
+.plr:active{background:var(--card2)}
+.plr img,.plr .ph{flex:none;width:52px;height:52px;border-radius:8px;object-fit:cover;background:var(--card2);display:flex;align-items:center;justify-content:center;color:#1ed760;font-size:22px}
+.plr .sp b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:16px;font-weight:600;line-height:1.25}
+.plr .sp small{display:block;color:var(--mut);font-size:13px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.plr.on b,.plr.on small{color:#1ed760}
+#spsheet .none{color:var(--mut);text-align:center;padding:20px}
 </style>
 </head>
 <body>
@@ -1789,8 +1806,9 @@ async function importD(inp){const f=inp.files[0];inp.value='';if(!f)return;let d
 
 /* ---------- WERSJA I OKIENKO PO AKTUALIZACJI ----------
  Przy każdym wgraniu poprawek: podnieś APP_VERSION i dopisz zmiany na początku CHANGES. */
-const APP_VERSION='1.21';
+const APP_VERSION='1.22';
 const CHANGES=[
+ {v:'1.22',d:'2026-12-18',items:['Spotify: nowy, czytelniejszy wybór playlisty – okładki, liczba utworów, wyszukiwarka i zaznaczona playlista, która teraz gra.']},
  {v:'1.21',d:'2026-12-18',items:['Spotify: gdy aplikacja Spotify nie jest uruchomiona, Trening sam ją otworzy. Po powrocie do Treningu muzyka włączy się automatycznie.']},
  {v:'1.20',d:'2026-12-18',items:['Spotify: połącz konto Premium w Ustawieniach (sekcja Muzyka). Na ekranie treningu i w przerwie widać, co gra – możesz zatrzymać muzykę, przełączyć utwór albo włączyć swoją playlistę.']},
  {v:'1.19',d:'2026-12-16',items:['Nowy wygląd ekranu Trening: pasek dni tygodnia z kropkami zrobionych treningów i duża karta następnego treningu.','Trening w toku bez dolnego menu: na górze nazwa, czas, przycisk „Zakończ” i postęp – po jednym odcinku na ćwiczenie.','Wyraźniejsze serie: zrobiona jest zielona, bieżąca ma niebieską ramkę. Film to mała ikona ▶ przy nazwie ćwiczenia.','Przerwa w panelu z dużym licznikiem, przyciskami −15 s, Pomiń, +15 s i zapowiedzią następnej serii. Dotknij tła, żeby go zwinąć.','Postępy: podsumowanie miesiąca, nowe rekordy i objętość tygodnia; historia pogrupowana tygodniami.','Pomiary: kafelki z trendem, wykres widoczny od razu i przycisk „Dodaj pomiar”.','Pływające dolne menu i pasek „Trwa trening” widoczny na każdej zakładce.']},
@@ -1894,10 +1912,20 @@ async function spCmd(c){if(spBusy)return;spBusy=true;
   else{const q=await spDev();if(c==='play')await spApi('PUT','/me/player/play'+q);else await spApi('POST','/me/player/'+(c==='prev'?'previous':'next')+q)}
   if(spSt&&(c==='play'||c==='pause')){spSt.is_playing=c==='play';spDraw()}}
  catch(e){spFail(e,c==='pause'?null:{c})}finally{spBusy=false;setTimeout(spPoll,700)}}
-async function spPick(){if(spBusy)return;let L;
- try{const j=await spApi('GET','/me/playlists?limit=50');L=((j&&j.items)||[]).filter(Boolean)}catch(e){spFail(e);return}
+/* arkusz z playlistami: okładka, nazwa w max. 2 liniach, liczba utworów; gra – na zielono; wyszukiwarka przy dłuższej liście */
+function spSheet(L,cur){return new Promise(res=>{const el=document.createElement('div');el.id='spsheet';
+ const row=(p,i)=>{const im=(p.images||[]).slice(-1)[0],n=(p.tracks||p.items||{}).total,on=!!cur&&p.uri===cur,ow=p.owner&&p.owner.display_name;
+  const sub=[on?'Teraz gra':'',n!=null?`${n} ${plf(n,'utwór','utwory','utworów')}`:'',ow?esc(ow):''].filter(Boolean).join(' · ');
+  return`<button class="plr ${on?'on':''}" data-i="${i}" data-n="${esc((p.name||'').toLowerCase())}">${im?`<img src="${esc(im.url)}" alt="" loading="lazy">`:'<span class="ph">♫</span>'}<span class="sp"><b>${esc(p.name||'Bez nazwy')}</b>${sub?`<small>${sub}</small>`:''}</span></button>`};
+ el.innerHTML=`<div class="box" role="dialog" aria-modal="true" aria-label="Twoje playlisty"><div class="grab"></div><div class="hd"><b>Twoje playlisty</b><button type="button" data-x>Zamknij</button></div>${L.length>8?'<input class="q" type="search" placeholder="Szukaj playlisty" aria-label="Szukaj playlisty">':''}<div class="ls">${L.map(row).join('')}<div class="none" hidden>Brak playlist o tej nazwie.</div></div></div>`;
+ const done=v=>{el.remove();res(v)};
+ el.onclick=e=>{if(e.target===el||e.target.closest('[data-x]'))return done(-1);const b=e.target.closest('.plr');if(b)done(+b.dataset.i)};
+ const q=el.querySelector('.q');if(q)q.oninput=()=>{const t=q.value.trim().toLowerCase();let k=0;el.querySelectorAll('.plr').forEach(b=>{b.hidden=!!t&&!b.dataset.n.includes(t);if(!b.hidden)k++});el.querySelector('.none').hidden=k>0};
+ document.body.appendChild(el)})}
+async function spPick(){if(spBusy)return;let L=[];
+ try{let u='/me/playlists?limit=50';for(let k=0;k<4&&u;k++){const j=await spApi('GET',u);L.push(...((j&&j.items)||[]).filter(Boolean));u=j&&j.next?j.next.replace('https://api.spotify.com/v1',''):null}}catch(e){spFail(e);return}
  if(!L.length){note('Nie masz jeszcze playlist w Spotify.');return}
- const i=await sheet('Włącz playlistę',L.map(p=>({l:p.name})));if(i<0)return;
+ const i=await spSheet(L,spSt&&spSt.context&&spSt.context.uri);if(i<0)return;
  spBusy=true;try{const q=await spDev();await spApi('PUT','/me/player/play'+q,{context_uri:L[i].uri})}catch(e){spFail(e,{uri:L[i].uri})}finally{spBusy=false;setTimeout(spPoll,900)}}
 /* Spotify nie działa na telefonie: otwieramy aplikację Spotify, a po powrocie do Treningu sami włączamy muzykę */
 async function spOpen(pend){
