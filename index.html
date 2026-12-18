@@ -862,7 +862,7 @@ function nextTxt(){const a=db.active;if(!a)return'';const{cur}=wProg();if(cur<0)
  const w=q.w!==''?q.w:fmt(q.pw),r=q.r!==''?q.r:(q.pr!=null?String(q.pr):'');
  const val=x.unit==='kg'&&w?`${esc(w)} kg${r?' × '+esc(r):''}`:r?esc(r)+(x.unit==='time'?' s':' powt.'):'';
  return`Następna: ${j===0?esc(x.name)+', ':''}seria ${j+1}${val?`, <b>${val}</b>`:''}`}
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){spPoll();try{if(actx&&actx.state!=='running')actx.resume()}catch(e){}tick()}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){spPoll();spResume();try{if(actx&&actx.state!=='running')actx.resume()}catch(e){}tick()}});
 setInterval(tick,500);
 /* przerwa przetrwa zamknięcie aplikacji przez system */
 if(db.active&&db.active.restEnd&&db.active.restEnd>Date.now()-10*60000)tEnd=db.active.restEnd;
@@ -1789,8 +1789,9 @@ async function importD(inp){const f=inp.files[0];inp.value='';if(!f)return;let d
 
 /* ---------- WERSJA I OKIENKO PO AKTUALIZACJI ----------
  Przy każdym wgraniu poprawek: podnieś APP_VERSION i dopisz zmiany na początku CHANGES. */
-const APP_VERSION='1.20';
+const APP_VERSION='1.21';
 const CHANGES=[
+ {v:'1.21',d:'2026-12-18',items:['Spotify: gdy aplikacja Spotify nie jest uruchomiona, Trening sam ją otworzy. Po powrocie do Treningu muzyka włączy się automatycznie.']},
  {v:'1.20',d:'2026-12-18',items:['Spotify: połącz konto Premium w Ustawieniach (sekcja Muzyka). Na ekranie treningu i w przerwie widać, co gra – możesz zatrzymać muzykę, przełączyć utwór albo włączyć swoją playlistę.']},
  {v:'1.19',d:'2026-12-16',items:['Nowy wygląd ekranu Trening: pasek dni tygodnia z kropkami zrobionych treningów i duża karta następnego treningu.','Trening w toku bez dolnego menu: na górze nazwa, czas, przycisk „Zakończ” i postęp – po jednym odcinku na ćwiczenie.','Wyraźniejsze serie: zrobiona jest zielona, bieżąca ma niebieską ramkę. Film to mała ikona ▶ przy nazwie ćwiczenia.','Przerwa w panelu z dużym licznikiem, przyciskami −15 s, Pomiń, +15 s i zapowiedzią następnej serii. Dotknij tła, żeby go zwinąć.','Postępy: podsumowanie miesiąca, nowe rekordy i objętość tygodnia; historia pogrupowana tygodniami.','Pomiary: kafelki z trendem, wykres widoczny od razu i przycisk „Dodaj pomiar”.','Pływające dolne menu i pasek „Trwa trening” widoczny na każdej zakładce.']},
  {v:'1.18',d:'2026-12-16',items:['Głośniejszy, wyraźniejszy sygnał na koniec przerwy.','Muzyka powinna teraz wyraźniej cichnąć na czas sygnału.']},
@@ -1885,24 +1886,33 @@ function spDraw(){const h=spHtml();document.querySelectorAll('.spbox').forEach(e
 /* urządzenie do odtwarzania: aktywne, a gdy nic nie gra – telefon z listy urządzeń Spotify */
 async function spDev(){if(spSt&&spSt.device)return'';const j=await spApi('GET','/me/player/devices');const D=(j&&j.devices)||[];
  const d=D.find(x=>x.is_active)||D.find(x=>x.type==='Smartphone')||D[0];if(!d){const e=new Error('nodev');e.nodev=true;throw e}return'?device_id='+encodeURIComponent(d.id)}
-function spFail(e){if(e.nodev||e.status===404||e.reason==='NO_ACTIVE_DEVICE')note('Spotify nie widzi telefonu. Otwórz aplikację Spotify, włącz dowolny utwór i wróć tutaj.');
+function spFail(e,pend){if(e.nodev||e.status===404||e.reason==='NO_ACTIVE_DEVICE'){if(pend)spOpen(pend);else note('Spotify nie widzi telefonu. Otwórz aplikację Spotify i wróć tutaj.')}
  else if(e.reason==='PREMIUM_REQUIRED')note('Sterowanie muzyką działa tylko z kontem Spotify Premium.');
  else note('Spotify nie wykonał polecenia: '+e.message)}
 async function spCmd(c){if(spBusy)return;spBusy=true;
  try{if(c==='pause')await spApi('PUT','/me/player/pause');
   else{const q=await spDev();if(c==='play')await spApi('PUT','/me/player/play'+q);else await spApi('POST','/me/player/'+(c==='prev'?'previous':'next')+q)}
   if(spSt&&(c==='play'||c==='pause')){spSt.is_playing=c==='play';spDraw()}}
- catch(e){spFail(e)}finally{spBusy=false;setTimeout(spPoll,700)}}
+ catch(e){spFail(e,c==='pause'?null:{c})}finally{spBusy=false;setTimeout(spPoll,700)}}
 async function spPick(){if(spBusy)return;let L;
  try{const j=await spApi('GET','/me/playlists?limit=50');L=((j&&j.items)||[]).filter(Boolean)}catch(e){spFail(e);return}
  if(!L.length){note('Nie masz jeszcze playlist w Spotify.');return}
  const i=await sheet('Włącz playlistę',L.map(p=>({l:p.name})));if(i<0)return;
- spBusy=true;try{const q=await spDev();await spApi('PUT','/me/player/play'+q,{context_uri:L[i].uri})}catch(e){spFail(e)}finally{spBusy=false;setTimeout(spPoll,900)}}
+ spBusy=true;try{const q=await spDev();await spApi('PUT','/me/player/play'+q,{context_uri:L[i].uri})}catch(e){spFail(e,{uri:L[i].uri})}finally{spBusy=false;setTimeout(spPoll,900)}}
+/* Spotify nie działa na telefonie: otwieramy aplikację Spotify, a po powrocie do Treningu sami włączamy muzykę */
+async function spOpen(pend){
+ if(!await ask('Aplikacja Spotify nie jest uruchomiona. Otworzę ją, a Ty wróć do Treningu (strzałka „‹ Trening” w lewym górnym rogu ekranu) – muzyka włączy się sama.','Otwórz Spotify'))return;
+ sp.pend=pend;sp.pendAt=Date.now();spSave();location.href='spotify:'}
+async function spResume(){const p=sp.pend;if(!p||!spOn()||document.hidden)return;delete sp.pend;spSave();if(Date.now()-(sp.pendAt||0)>10*60000)return;
+ for(let k=0;k<6;k++){await new Promise(r=>setTimeout(r,k?1000:400));
+  try{const j=await spApi('GET','/me/player/devices'),D=(j&&j.devices)||[],d=D.find(x=>x.is_active)||D.find(x=>x.type==='Smartphone')||D[0];
+   if(d){await spApi('PUT','/me/player/play?device_id='+encodeURIComponent(d.id),p.uri?{context_uri:p.uri}:undefined);setTimeout(spPoll,800);return}}catch(e){}}
+ note('Spotify nadal nie widzi telefonu. Włącz dowolny utwór w aplikacji Spotify i wróć tutaj.')}
 async function spOff(){if(!await ask('Rozłączyć Spotify? Odtwarzacz zniknie z ekranu treningu.','Rozłącz',true))return;sp={};spSave();spSt=null;render()}
 if(!db.profile&&!db.onboarded)view.v='welcome';
 render();
 checkUpdate();
-spCallback();
+spCallback();spResume();
 /* pasek na górze: „Sprawdzam linki do filmów…” – przy pierwszym uruchomieniu w danym dniu */
 let vbarT=0;
 function vbar(html,cls,click){let b=$('#vbar');
