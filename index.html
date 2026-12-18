@@ -691,7 +691,7 @@ function vHome(){
   return`<button role="tab" aria-selected="${on}" class="${d?'d':''}${t===T0?' t':''}${on?' on':''}" onclick="pickDay(${t})" aria-label="${new Date(t).toLocaleDateString('pl-PL',{weekday:'long',day:'numeric',month:'long'})}${d?', trening zrobiony':''}">${n}<small>${new Date(t).getDate()}</small><i></i></button>`}).join('')}</div>`;
  const opts=sel=>db.plan.map(w=>`<option value="${w.id}" ${w.id===sel?'selected':''}>${esc(w.name)}</option>`).join('');
  const prog=`<div class="card wkp"><div class="row"><div class="sp"><b>${off===0?'W tym tygodniu':'Plan tygodnia'}</b>${extra?`<div class="mut" style="font-size:13px">+${extra} ${plf(extra,'trening','treningi','treningów')} spoza planu</div>`:''}</div><b class="n">${done} z ${list.length}</b></div>
- <div class="wseg">${list.map((_,si)=>`<i class="${m[si]?'on':''}"></i>`).join('')}</div>${all?'<div class="mut" style="margin-top:8px;color:var(--ok)">Plan tygodnia zrobiony</div>':''}</div>`;
+ <div class="wseg" aria-hidden="true">${list.map((_,si)=>`<i class="${si<done?'on':''}"></i>`).join('')}</div>${all?'<div class="mut" style="margin-top:8px;color:var(--ok)">Plan tygodnia zrobiony</div>':''}</div>`;
  /* następny (albo trwający) trening – duża karta na górze; zrobione – krótkie wiersze; reszta – krótko */
  const isBig=(si)=>{const w=planW(list[si]);return!m[si]&&((off===0&&db.active&&db.active.workout===w.id)||(si===ns&&!db.active))};
  const bi=list.findIndex((_,si)=>isBig(si));
@@ -1846,7 +1846,7 @@ async function importD(inp){const f=inp.files[0];inp.value='';if(!f)return;let d
  Przy każdym wgraniu poprawek: podnieś APP_VERSION i dopisz zmiany na początku CHANGES. */
 const APP_VERSION='1.27';
 const CHANGES=[
- {v:'1.27',d:'2026-12-18',items:['Ekran Trening: dotknij dnia tygodnia, żeby zobaczyć treningi z tego dnia. Dziś i dni przed Tobą pokazują też plan do zrobienia.','Podsumowanie tygodnia jest zaraz pod dniami, a kafelki dni są większe i czytelniejsze.']},
+ {v:'1.27',d:'2026-12-18',items:['Ekran Trening: dotknij dnia tygodnia, żeby zobaczyć treningi z tego dnia. Dziś i dni przed Tobą pokazują też plan do zrobienia.','Podsumowanie tygodnia jest zaraz pod dniami i wypełnia się od lewej, a kafelki dni są większe i czytelniejsze.']},
  {v:'1.26',d:'2026-12-18',items:['Spotify: Play otwiera Spotify na ostatnim utworze, który od razu zaczyna grać; po powrocie do Treningu dochodzi reszta playlisty.','Bez komunikatu „Spotify nadal nie widzi telefonu” przy wejściu w trening.']},
  {v:'1.25',d:'2026-12-18',items:['Spotify: po otwarciu z Treningu Spotify pokazuje ostatnią playlistę, a muzyka próbuje włączyć się od razu – bez powrotu do Treningu.']},
  {v:'1.24',d:'2026-12-18',items:['Spotify: dotknij playlisty, żeby zobaczyć jej utwory. Możesz włączyć konkretny utwór albo całą playlistę przyciskiem „Graj wszystko”.','Panel przerwy bez odtwarzacza Spotify – muzyką sterujesz z paska u góry ekranu treningu.','Po końcu przerwy panel z licznikiem zamyka się sam (sygnał zostaje).','Spotify: po powrocie do aplikacji pasek pokazuje ostatni utwór. Play włącza muzykę bez wychodzenia z Treningu, gdy Spotify działa w tle; aplikację Spotify otwiera tylko wtedy, gdy jest zamknięta albo uśpiona.']},
