@@ -1824,7 +1824,7 @@ async function importD(inp){const f=inp.files[0];inp.value='';if(!f)return;let d
  Przy każdym wgraniu poprawek: podnieś APP_VERSION i dopisz zmiany na początku CHANGES. */
 const APP_VERSION='1.24';
 const CHANGES=[
- {v:'1.24',d:'2026-12-18',items:['Spotify: dotknij playlisty, żeby zobaczyć jej utwory. Możesz włączyć konkretny utwór albo całą playlistę przyciskiem „Graj wszystko”.','Panel przerwy bez odtwarzacza Spotify – muzyką sterujesz z paska u góry ekranu treningu.','Po końcu przerwy panel z licznikiem zamyka się sam (sygnał zostaje).','Spotify: po powrocie do aplikacji pasek pokazuje ostatni utwór, a Play przy uśpionym Spotify otwiera aplikację Spotify zamiast pokazywać błąd.']},
+ {v:'1.24',d:'2026-12-18',items:['Spotify: dotknij playlisty, żeby zobaczyć jej utwory. Możesz włączyć konkretny utwór albo całą playlistę przyciskiem „Graj wszystko”.','Panel przerwy bez odtwarzacza Spotify – muzyką sterujesz z paska u góry ekranu treningu.','Po końcu przerwy panel z licznikiem zamyka się sam (sygnał zostaje).','Spotify: po powrocie do aplikacji pasek pokazuje ostatni utwór. Play włącza muzykę bez wychodzenia z Treningu, gdy Spotify działa w tle; aplikację Spotify otwiera tylko wtedy, gdy jest zamknięta albo uśpiona.']},
  {v:'1.23',d:'2026-12-18',items:['Spotify: gdy aplikacja Spotify jest zamknięta, Play i wybór playlisty od razu ją otwierają – bez dodatkowego okienka. Po powrocie do Treningu muzyka włącza się sama.']},
  {v:'1.22',d:'2026-12-18',items:['Spotify: nowy, czytelniejszy wybór playlisty – okładki, liczba utworów, wyszukiwarka i zaznaczona playlista, która teraz gra.']},
  {v:'1.21',d:'2026-12-18',items:['Spotify: gdy aplikacja Spotify nie jest uruchomiona, Trening sam ją otworzy. Po powrocie do Treningu muzyka włączy się automatycznie.']},
@@ -1912,8 +1912,9 @@ async function spApi(m,path,body,again){
 async function spPoll(){if(!spOn()||document.hidden||spBusy||view.v!=='workout')return;
  try{spSt=await spApi('GET','/me/player?additional_types=episode');
   /* nic nie gra – sprawdź, czy Spotify w ogóle działa na jakimś urządzeniu; jeśli nie, Play od razu otworzy aplikację Spotify */
-  /* brak aktywnej sesji (np. iPhone uśpił Spotify) – Play od razu otworzy aplikację Spotify; urządzenie z listy bywa nieosiągalne (Bad gateway) */
-  spNoDev=!(spSt&&spSt.device);
+  /* nic nie gra: gdy Spotify nie ma żadnego urządzenia (aplikacja zamknięta), Play od razu otworzy Spotify;
+   gdy telefon jest na liście (Spotify w tle), Play najpierw spróbuje grać bez wychodzenia z Treningu */
+  if(spSt&&spSt.device)spNoDev=false;else{const j=await spApi('GET','/me/player/devices');spNoDev=!((j&&j.devices)||[]).length}
   /* ostatni utwór zapamiętany – pasek pokazuje go także wtedy, gdy Spotify śpi */
   const it=spSt&&spSt.item;if(it){const im=((it.album&&it.album.images)||it.images||[]).slice(-1);
    sp.last={item:{name:it.name,uri:it.uri,artists:(it.artists||[]).map(a=>({name:a.name})),show:it.show?{name:it.show.name}:undefined,album:{images:im}},ctx:spSt.context&&spSt.context.uri};spSave()}}catch(e){}spDraw()}
@@ -1936,7 +1937,9 @@ function spFail(e,pend){if(e.nodev||e.status===404||e.status>=500||e.reason==='N
  else note('Spotify nie wykonał polecenia: '+e.message)}
 async function spCmd(c){if(spBusy)return;if(spNoDev&&c!=='pause'){spJump({c});return}spBusy=true;
  try{if(c==='pause')await spApi('PUT','/me/player/pause');
-  else{const q=await spDev();if(c==='play')await spApi('PUT','/me/player/play'+q);else await spApi('POST','/me/player/'+(c==='prev'?'previous':'next')+q)}
+  else{const q=await spDev(),run=()=>c==='play'?spApi('PUT','/me/player/play'+q):spApi('POST','/me/player/'+(c==='prev'?'previous':'next')+q);
+   /* Spotify w tle czasem budzi się dopiero przy drugiej próbie */
+   try{await run()}catch(e){if(!(e.status>=500))throw e;await new Promise(r=>setTimeout(r,1500));await run()}}
   if(spSt&&(c==='play'||c==='pause')){spSt.is_playing=c==='play';spDraw()}}
  catch(e){spFail(e,c==='pause'?null:{c})}finally{spBusy=false;setTimeout(spPoll,700)}}
 /* arkusz z playlistami: okładka, nazwa w max. 2 liniach, liczba utworów; gra – na zielono; wyszukiwarka przy dłuższej liście */
@@ -1980,7 +1983,7 @@ async function spPick(){if(spBusy)return;let L=[];
  spBusy=true;try{const q=await spDev();await spApi('PUT','/me/player/play'+q,spBody(pend))}catch(e){spFail(e,pend)}finally{spBusy=false;setTimeout(spPoll,900)}}
 /* Spotify nie działa na telefonie: otwieramy aplikację Spotify, a po powrocie do Treningu sami włączamy muzykę */
 async function spOpen(pend){
- if(!await ask('Aplikacja Spotify nie jest uruchomiona. Otworzę ją, a Ty wróć do Treningu (strzałka „‹ Trening” w lewym górnym rogu ekranu) – muzyka włączy się sama.','Otwórz Spotify'))return;
+ if(!await ask('Spotify nie odpowiada – iPhone uśpił aplikację Spotify w tle. Otworzę ją, a Ty wróć do Treningu (strzałka „‹ Trening” w lewym górnym rogu ekranu) – muzyka włączy się sama.','Otwórz Spotify'))return;
  sp.pend=pend;sp.pendAt=Date.now();spSave();location.href='spotify:'}
 async function spResume(){const p=sp.pend;if(!p||!spOn()||document.hidden)return;delete sp.pend;spSave();if(Date.now()-(sp.pendAt||0)>10*60000)return;
  for(let k=0;k<6;k++){await new Promise(r=>setTimeout(r,k?1000:400));
