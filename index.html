@@ -1806,8 +1806,9 @@ async function importD(inp){const f=inp.files[0];inp.value='';if(!f)return;let d
 
 /* ---------- WERSJA I OKIENKO PO AKTUALIZACJI ----------
  Przy każdym wgraniu poprawek: podnieś APP_VERSION i dopisz zmiany na początku CHANGES. */
-const APP_VERSION='1.22';
+const APP_VERSION='1.23';
 const CHANGES=[
+ {v:'1.23',d:'2026-12-18',items:['Spotify: gdy aplikacja Spotify jest zamknięta, Play i wybór playlisty od razu ją otwierają – bez dodatkowego okienka. Po powrocie do Treningu muzyka włącza się sama.']},
  {v:'1.22',d:'2026-12-18',items:['Spotify: nowy, czytelniejszy wybór playlisty – okładki, liczba utworów, wyszukiwarka i zaznaczona playlista, która teraz gra.']},
  {v:'1.21',d:'2026-12-18',items:['Spotify: gdy aplikacja Spotify nie jest uruchomiona, Trening sam ją otworzy. Po powrocie do Treningu muzyka włączy się automatycznie.']},
  {v:'1.20',d:'2026-12-18',items:['Spotify: połącz konto Premium w Ustawieniach (sekcja Muzyka). Na ekranie treningu i w przerwie widać, co gra – możesz zatrzymać muzykę, przełączyć utwór albo włączyć swoją playlistę.']},
@@ -1861,7 +1862,7 @@ function showUpdate(from,info){
 const SP_ID='e1e706932d254601a82c531fdc4fc290',SP_KEY='trening-spotify';
 const SP_SC='user-read-playback-state user-modify-playback-state user-read-currently-playing playlist-read-private playlist-read-collaborative';
 const spRedir=()=>location.origin+location.pathname.replace(/index\.html$/,'');
-let sp=(()=>{try{return JSON.parse(localStorage.getItem(SP_KEY))||{}}catch(e){return{}}})(),spSt=null,spT=0,spBusy=false;
+let sp=(()=>{try{return JSON.parse(localStorage.getItem(SP_KEY))||{}}catch(e){return{}}})(),spSt=null,spT=0,spBusy=false,spNoDev=false;
 function spSave(){try{localStorage.setItem(SP_KEY,JSON.stringify(sp))}catch(e){}}
 const spOn=()=>!!(SP_ID&&sp.rt);
 const b64u=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
@@ -1891,7 +1892,12 @@ async function spApi(m,path,body,again){
  const j=await r.json().catch(()=>null);
  if(!r.ok){const e=new Error((j&&j.error&&j.error.message)||'HTTP '+r.status);e.status=r.status;e.reason=j&&j.error&&j.error.reason;throw e}return j}
 /* co gra – odświeżane co 5 s tylko na ekranie treningu */
-async function spPoll(){if(!spOn()||document.hidden||spBusy||view.v!=='workout')return;try{spSt=await spApi('GET','/me/player?additional_types=episode')}catch(e){}spDraw()}
+async function spPoll(){if(!spOn()||document.hidden||spBusy||view.v!=='workout')return;
+ try{spSt=await spApi('GET','/me/player?additional_types=episode');
+  /* nic nie gra – sprawdź, czy Spotify w ogóle działa na jakimś urządzeniu; jeśli nie, Play od razu otworzy aplikację Spotify */
+  if(spSt&&spSt.device)spNoDev=false;else{const j=await spApi('GET','/me/player/devices');spNoDev=!((j&&j.devices)||[]).length}}catch(e){}spDraw()}
+/* otwarcie aplikacji Spotify bez pytania – tylko prosto z dotknięcia (iPhone pozwala otworzyć inną aplikację tylko po geście) */
+function spJump(pend){sp.pend=pend;sp.pendAt=Date.now();spSave();spNoDev=false;location.href='spotify:'}
 function spLoop(){const on=spOn()&&view.v==='workout';if(on&&!spT){spPoll();spT=setInterval(spPoll,5000)}else if(!on&&spT){clearInterval(spT);spT=0}}
 const SPI={prev:'<path d="M6 5h2v14H6zM20 5v14L9 12z"/>',next:'<path d="M16 5h2v14h-2zM4 5v14l11-7z"/>',play:'<path d="M8 5v14l11-7z"/>',pause:'<path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/>'};
 const spIc=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${SPI[k]}</svg>`;
@@ -1907,7 +1913,7 @@ async function spDev(){if(spSt&&spSt.device)return'';const j=await spApi('GET','
 function spFail(e,pend){if(e.nodev||e.status===404||e.reason==='NO_ACTIVE_DEVICE'){if(pend)spOpen(pend);else note('Spotify nie widzi telefonu. Otwórz aplikację Spotify i wróć tutaj.')}
  else if(e.reason==='PREMIUM_REQUIRED')note('Sterowanie muzyką działa tylko z kontem Spotify Premium.');
  else note('Spotify nie wykonał polecenia: '+e.message)}
-async function spCmd(c){if(spBusy)return;spBusy=true;
+async function spCmd(c){if(spBusy)return;if(spNoDev&&c!=='pause'){spJump({c});return}spBusy=true;
  try{if(c==='pause')await spApi('PUT','/me/player/pause');
   else{const q=await spDev();if(c==='play')await spApi('PUT','/me/player/play'+q);else await spApi('POST','/me/player/'+(c==='prev'?'previous':'next')+q)}
   if(spSt&&(c==='play'||c==='pause')){spSt.is_playing=c==='play';spDraw()}}
@@ -1926,6 +1932,7 @@ async function spPick(){if(spBusy)return;let L=[];
  try{let u='/me/playlists?limit=50';for(let k=0;k<4&&u;k++){const j=await spApi('GET',u);L.push(...((j&&j.items)||[]).filter(Boolean));u=j&&j.next?j.next.replace('https://api.spotify.com/v1',''):null}}catch(e){spFail(e);return}
  if(!L.length){note('Nie masz jeszcze playlist w Spotify.');return}
  const i=await spSheet(L,spSt&&spSt.context&&spSt.context.uri);if(i<0)return;
+ if(spNoDev){spJump({uri:L[i].uri});return}
  spBusy=true;try{const q=await spDev();await spApi('PUT','/me/player/play'+q,{context_uri:L[i].uri})}catch(e){spFail(e,{uri:L[i].uri})}finally{spBusy=false;setTimeout(spPoll,900)}}
 /* Spotify nie działa na telefonie: otwieramy aplikację Spotify, a po powrocie do Treningu sami włączamy muzykę */
 async function spOpen(pend){
