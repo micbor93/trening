@@ -665,7 +665,7 @@ async function slotMenu(si){const l=getWeek(curKey()),w=planW(l[si]);
  if(i===0)mvSlot(si,-1);else if(i===1)mvSlot(si,1);else if(i===2)delSlot(si)}
 function copyPrevWeek(){const key=curKey();const pk=wkKey(mondayOff((view.wk||0)-1));db.weeks[key]=clone(getWeek(pk));save();render()}
 function vHome(){
- let h=`<div class="mut today" style="margin-top:8px">${nowTxt()}</div><h1>Trening</h1>`;
+ let h=`<div class="mut today" style="margin-top:16px">${nowTxt()}</div><h1>Trening</h1>`;
  if(!db.profile)h+=`<div class="card ob-cta"><div class="ex-h">Ustaw swoje cele</div><div class="mut">Podaj kilka danych o sobie, a aplikacja wyliczy kalorie i makroskładniki.</div><button class="btn" style="margin-top:10px" onclick="startOnboarding()">Uzupełnij dane</button></div>`;
  if(!db.plan.length){
   h+=`<div class="card" style="text-align:center;padding:28px 18px"><div style="font-size:40px;line-height:1">🏋️</div><div class="ex-h" style="margin-top:10px">Nie masz jeszcze treningów</div>
