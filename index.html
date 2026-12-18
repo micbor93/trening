@@ -1822,8 +1822,9 @@ async function importD(inp){const f=inp.files[0];inp.value='';if(!f)return;let d
 
 /* ---------- WERSJA I OKIENKO PO AKTUALIZACJI ----------
  Przy każdym wgraniu poprawek: podnieś APP_VERSION i dopisz zmiany na początku CHANGES. */
-const APP_VERSION='1.25';
+const APP_VERSION='1.26';
 const CHANGES=[
+ {v:'1.26',d:'2026-12-18',items:['Spotify: Play otwiera Spotify na ostatnim utworze, który od razu zaczyna grać; po powrocie do Treningu dochodzi reszta playlisty.','Bez komunikatu „Spotify nadal nie widzi telefonu” przy wejściu w trening.']},
  {v:'1.25',d:'2026-12-18',items:['Spotify: po otwarciu z Treningu Spotify pokazuje ostatnią playlistę, a muzyka próbuje włączyć się od razu – bez powrotu do Treningu.']},
  {v:'1.24',d:'2026-12-18',items:['Spotify: dotknij playlisty, żeby zobaczyć jej utwory. Możesz włączyć konkretny utwór albo całą playlistę przyciskiem „Graj wszystko”.','Panel przerwy bez odtwarzacza Spotify – muzyką sterujesz z paska u góry ekranu treningu.','Po końcu przerwy panel z licznikiem zamyka się sam (sygnał zostaje).','Spotify: po powrocie do aplikacji pasek pokazuje ostatni utwór. Play włącza muzykę bez wychodzenia z Treningu, gdy Spotify działa w tle; aplikację Spotify otwiera tylko wtedy, gdy jest zamknięta albo uśpiona.']},
  {v:'1.23',d:'2026-12-18',items:['Spotify: gdy aplikacja Spotify jest zamknięta, Play i wybór playlisty od razu ją otwierają – bez dodatkowego okienka. Po powrocie do Treningu muzyka włącza się sama.']},
@@ -1921,8 +1922,10 @@ async function spPoll(){if(!spOn()||document.hidden||spBusy||view.v!=='workout')
    sp.last={item:{name:it.name,uri:it.uri,artists:(it.artists||[]).map(a=>({name:a.name})),show:it.show?{name:it.show.name}:undefined,album:{images:im}},ctx:spSt.context&&spSt.context.uri};spSave()}}catch(e){}spDraw()}
 /* otwarcie aplikacji Spotify bez pytania – tylko prosto z dotknięcia (iPhone pozwala otworzyć inną aplikację tylko po geście) */
 function spJump(pend){sp.pend=pend;sp.pendAt=Date.now();spSave();spNoDev=false;location.href=spUri(pend);spBg()}
-/* Spotify otwiera się od razu na właściwej playliście (albo ostatnim utworze), żeby w razie czego wystarczyło jedno dotknięcie */
-function spUri(p){const L=sp.last;return(p&&p.uri)||(L&&(L.ctx||(L.item&&L.item.uri)))||'spotify:'}
+/* iPhone: Spotify otwarty na konkretnym utworze od razu go odtwarza (na playliście – nie), więc otwieramy utwór;
+   playlistę jako kontekst dokłada Trening po powrocie */
+function spUri(p){const L=sp.last,t=(p&&p.off)||(!(p&&p.uri)&&L&&L.item&&L.item.uri);
+ return t&&/^spotify:(track|episode):/.test(t)?t:(p&&p.uri)||(L&&L.ctx)||'spotify:'}
 /* iPhone zwykle daje stronie jeszcze kilka sekund w tle – wtedy próbujemy włączyć muzykę od razu, bez powrotu do Treningu */
 function spBg(){[2000,4500,7500].forEach(t=>setTimeout(()=>spResume(true),t))}
 function spLoop(){const on=spOn()&&view.v==='workout';if(on&&!spT){spPoll();spT=setInterval(spPoll,5000)}else if(!on&&spT){clearInterval(spT);spT=0}}
@@ -1977,7 +1980,7 @@ function spSheet(L,cur){return new Promise(res=>{const el=document.createElement
   <div class="ls"><div class="none" hidden>Brak utworów o tej nazwie.</div><div class="more">Wczytuję…</div></div>`;
   const ls=box.querySelector('.ls');ls.onscroll=()=>{if(ls.scrollTop+ls.clientHeight>ls.scrollHeight-400)more()};qf();more()}
  el.onclick=e=>{const t=e.target;if(t===el||t.closest('[data-x]'))return done(null);if(t.closest('[data-b]'))return showList();
-  if(t.closest('[data-all]'))return done({ctx:P.uri});const tr=t.closest('.trk');if(tr)return done({ctx:P.uri,off:tr.dataset.u});
+  if(t.closest('[data-all]')){const f=box.querySelector('.trk');return done({ctx:P.uri,off:f&&f.dataset.u})}const tr=t.closest('.trk');if(tr)return done({ctx:P.uri,off:tr.dataset.u});
   const b=t.closest('.plr');if(b)showPl(+b.dataset.i)};
  showList();document.body.appendChild(el)})}
 async function spPick(){if(spBusy)return;let L=[];
@@ -1992,14 +1995,20 @@ async function spOpen(pend){
  sp.pend=pend;sp.pendAt=Date.now();spSave();location.href=spUri(pend);spBg()}
 let spRes=false;
 async function spResume(bg){const p=sp.pend;if(!p||!spOn()||spRes||(document.hidden&&!bg))return;
- if(Date.now()-(sp.pendAt||0)>10*60000){delete sp.pend;spSave();return}
- spRes=true;try{for(let k=0;k<(bg?3:6);k++){await new Promise(r=>setTimeout(r,k?1000:400));
+ if(Date.now()-(sp.pendAt||0)>3*60000){delete sp.pend;spSave();return}
+ spRes=true;try{
+ /* Spotify już gra (ruszył sam po otwarciu utworu) – tylko dołóż playlistę jako kontekst, bez przerywania utworu */
+ try{const s=await spApi('GET','/me/player'),ctx=p.uri||(!p.uri&&sp.last&&sp.last.ctx);
+  if(s&&s.is_playing&&s.item){if(ctx&&!(s.context&&s.context.uri===ctx))
+    await spApi('PUT','/me/player/play',{context_uri:ctx,offset:{uri:s.item.uri},position_ms:s.progress_ms||0}).catch(()=>{});
+   delete sp.pend;spSave();setTimeout(spPoll,800);return}}catch(e){}
+ for(let k=0;k<(bg?3:6);k++){await new Promise(r=>setTimeout(r,k?1000:400));
   try{const j=await spApi('GET','/me/player/devices'),D=(j&&j.devices)||[],d=D.find(x=>x.is_active)||D.find(x=>x.type==='Smartphone')||D[0];
    if(d){const q='?device_id='+encodeURIComponent(d.id);
     /* „graj” bez playlisty: wznów, a gdy Spotify nie ma czego wznowić – włącz ostatni utwór i jego playlistę */
     try{await spApi('PUT','/me/player/play'+q,spBody(p))}catch(e){const L=sp.last;if(p.uri||!L||e.status>=500)throw e;await spApi('PUT','/me/player/play'+q,L.ctx?spBody({uri:L.ctx,off:L.item.uri}):{uris:[L.item.uri]})}
     delete sp.pend;spSave();setTimeout(spPoll,800);return}}catch(e){}}
- if(!bg){delete sp.pend;spSave();note('Spotify nadal nie widzi telefonu. Włącz dowolny utwór w aplikacji Spotify i wróć tutaj.')}}finally{spRes=false}}
+ if(!bg){delete sp.pend;spSave();spPoll()}}finally{spRes=false}}
 const spBody=p=>p&&p.uri?{context_uri:p.uri,...(p.off?{offset:{uri:p.off}}:{})}:undefined;
 async function spOff(){if(!await ask('Rozłączyć Spotify? Odtwarzacz zniknie z ekranu treningu.','Rozłącz',true))return;sp={};spSave();spSt=null;render()}
 if(!db.profile&&!db.onboarded)view.v='welcome';
