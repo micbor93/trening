@@ -427,7 +427,6 @@ svg.chart{color:var(--acc)}
 .spw>button:not(.spi){flex:none;width:42px;height:42px;border:0;border-radius:50%;background:none;color:var(--text);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
 .spw>button svg{width:20px;height:20px;fill:currentColor}
 .spw>button.pp{background:var(--text);color:var(--bg)}
-#timer .spw{background:var(--card2);text-align:left;margin-top:12px}
 #sheet .box{max-height:calc(100vh - 30px);max-height:calc(100dvh - 30px - env(safe-area-inset-top));overflow:auto}
 /* ---------- 1.22: wybór playlisty ---------- */
 #spsheet{position:fixed;inset:0;z-index:25;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center;animation:updIn .2s ease-out}
@@ -446,6 +445,22 @@ svg.chart{color:var(--acc)}
 .plr .sp small{display:block;color:var(--mut);font-size:13px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .plr.on b,.plr.on small{color:#1ed760}
 #spsheet .none{color:var(--mut);text-align:center;padding:20px}
+/* ---------- 1.24: utwory playlisty ---------- */
+#spsheet .hd .bk{background:none;color:var(--acc);padding:0 4px;font-size:17px;font-weight:400}
+.plh{display:flex;align-items:center;gap:12px;padding:0 16px 12px;flex:none}
+.plh img,.plh .ph{flex:none;width:64px;height:64px;border-radius:10px;object-fit:cover;background:var(--card2);display:flex;align-items:center;justify-content:center;color:#1ed760;font-size:26px}
+.plh b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:18px;line-height:1.25}
+.plh small{display:block;color:var(--mut);font-size:13px;margin-top:2px}
+#spsheet .all{margin:0 16px 10px;width:auto;flex:none}
+.trk{display:flex;align-items:center;gap:12px;width:100%;border:0;background:none;color:var(--text);font:inherit;text-align:left;padding:6px 8px;border-radius:10px;cursor:pointer;min-height:56px}
+.trk[hidden]{display:none}
+.trk:active{background:var(--card2)}
+.trk img,.trk .ph{flex:none;width:44px;height:44px;border-radius:6px;object-fit:cover;background:var(--card2);display:flex;align-items:center;justify-content:center;color:#1ed760}
+.trk .sp b{display:block;font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.trk .sp small{display:block;color:var(--mut);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.trk .du{flex:none;color:var(--mut);font-size:13px;font-variant-numeric:tabular-nums}
+.trk.on .sp b,.trk.on .sp small{color:#1ed760}
+#spsheet .more{color:var(--mut);text-align:center;padding:14px;font-size:14px}
 </style>
 </head>
 <body>
@@ -453,7 +468,7 @@ svg.chart{color:var(--acc)}
 <main id="app"></main>
 <div id="timer" hidden><div class="tdim" onclick="tMin=1;tick()"></div><div class="tbox" role="dialog" aria-label="Przerwa"><button class="grab" onclick="tMin=1;tick()" aria-label="Zwiń przerwę"></button><div class="tl" id="tLabel">Przerwa</div>
 <div class="ring"><svg viewBox="0 0 170 170" aria-hidden="true"><circle class="rb" cx="85" cy="85" r="74"/><circle class="rf" id="tRing" cx="85" cy="85" r="74"/></svg><div class="v"><b id="tTime">0:00</b><small id="tOf"></small></div></div>
-<div class="tbtn"><button onclick="addT(-15)">−15 s</button><button class="p" id="tSkip" onclick="stopTimer()">Pomiń</button><button onclick="addT(15)">+15 s</button></div><div class="nx" id="tNext"></div><div class="spbox"></div></div>
+<div class="tbtn"><button onclick="addT(-15)">−15 s</button><button class="p" id="tSkip" onclick="stopTimer()">Pomiń</button><button onclick="addT(15)">+15 s</button></div><div class="nx" id="tNext"></div></div>
 <button class="tpill" onclick="tMin=0;tick()"><span id="tLabel2">Przerwa</span><b id="tTime2">0:00</b><span class="sp"></span><small>Pokaż</small></button></div>
 <button id="mini" hidden onclick="go('workout')"><span class="sp" id="miniT"></span><b id="miniV"></b><i>›</i></button>
 <div id="dlg" hidden><div class="box"><div class="msg" id="dlgMsg"></div><div class="row"><button class="btn sec" id="dlgNo">Wróć</button><button class="btn" id="dlgYes">OK</button></div></div></div>
@@ -868,8 +883,9 @@ function tick(){
  const set=(id,v)=>{const e=$(id);if(e&&e.textContent!==v)e.textContent=v};
  if(left<=0){el.classList.add('end');const lb=left<-5?`Koniec przerwy, ${Math.floor(-left/60)?Math.floor(-left/60)+' min ':''}${-left%60} s temu`:'Koniec przerwy';
   set('#tLabel',lb);set('#tLabel2',lb);set('#tTime','0:00');set('#tTime2','');set('#tOf','');set('#tSkip','Zamknij');$('#tRing').style.strokeDashoffset='0';
+  /* koniec przerwy: sygnał i od razu zamknięcie panelu */
   if(!beeped){beeped=true;beepedAt=Date.now();restAlarm()}
-  if(Date.now()-beepedAt>60000)stopTimer();return}
+  stopTimer();return}
  el.classList.remove('end');set('#tLabel','Przerwa');set('#tLabel2','Przerwa');set('#tTime',mmss(left));set('#tTime2',mmss(left));set('#tOf','z '+mmss(Math.round(tot/1000)));set('#tSkip','Pomiń');
  $('#tRing').style.strokeDashoffset=(464.96*(1-Math.min(1,left*1000/tot))).toFixed(1);
  const nx=nextTxt();if($('#tNext').innerHTML!==nx)$('#tNext').innerHTML=nx;
@@ -1806,8 +1822,9 @@ async function importD(inp){const f=inp.files[0];inp.value='';if(!f)return;let d
 
 /* ---------- WERSJA I OKIENKO PO AKTUALIZACJI ----------
  Przy każdym wgraniu poprawek: podnieś APP_VERSION i dopisz zmiany na początku CHANGES. */
-const APP_VERSION='1.23';
+const APP_VERSION='1.24';
 const CHANGES=[
+ {v:'1.24',d:'2026-12-18',items:['Spotify: dotknij playlisty, żeby zobaczyć jej utwory. Możesz włączyć konkretny utwór albo całą playlistę przyciskiem „Graj wszystko”.','Panel przerwy bez odtwarzacza Spotify – muzyką sterujesz z paska u góry ekranu treningu.','Po końcu przerwy panel z licznikiem zamyka się sam (sygnał zostaje).']},
  {v:'1.23',d:'2026-12-18',items:['Spotify: gdy aplikacja Spotify jest zamknięta, Play i wybór playlisty od razu ją otwierają – bez dodatkowego okienka. Po powrocie do Treningu muzyka włącza się sama.']},
  {v:'1.22',d:'2026-12-18',items:['Spotify: nowy, czytelniejszy wybór playlisty – okładki, liczba utworów, wyszukiwarka i zaznaczona playlista, która teraz gra.']},
  {v:'1.21',d:'2026-12-18',items:['Spotify: gdy aplikacja Spotify nie jest uruchomiona, Trening sam ją otworzy. Po powrocie do Treningu muzyka włączy się automatycznie.']},
@@ -1920,20 +1937,43 @@ async function spCmd(c){if(spBusy)return;if(spNoDev&&c!=='pause'){spJump({c});re
  catch(e){spFail(e,c==='pause'?null:{c})}finally{spBusy=false;setTimeout(spPoll,700)}}
 /* arkusz z playlistami: okładka, nazwa w max. 2 liniach, liczba utworów; gra – na zielono; wyszukiwarka przy dłuższej liście */
 function spSheet(L,cur){return new Promise(res=>{const el=document.createElement('div');el.id='spsheet';
- const row=(p,i)=>{const im=(p.images||[]).slice(-1)[0],n=(p.tracks||p.items||{}).total,on=!!cur&&p.uri===cur,ow=p.owner&&p.owner.display_name;
-  const sub=[on?'Teraz gra':'',n!=null?`${n} ${plf(n,'utwór','utwory','utworów')}`:'',ow?esc(ow):''].filter(Boolean).join(' · ');
-  return`<button class="plr ${on?'on':''}" data-i="${i}" data-n="${esc((p.name||'').toLowerCase())}">${im?`<img src="${esc(im.url)}" alt="" loading="lazy">`:'<span class="ph">♫</span>'}<span class="sp"><b>${esc(p.name||'Bez nazwy')}</b>${sub?`<small>${sub}</small>`:''}</span></button>`};
- el.innerHTML=`<div class="box" role="dialog" aria-modal="true" aria-label="Twoje playlisty"><div class="grab"></div><div class="hd"><b>Twoje playlisty</b><button type="button" data-x>Zamknij</button></div>${L.length>8?'<input class="q" type="search" placeholder="Szukaj playlisty" aria-label="Szukaj playlisty">':''}<div class="ls">${L.map(row).join('')}<div class="none" hidden>Brak playlist o tej nazwie.</div></div></div>`;
+ el.innerHTML='<div class="box" role="dialog" aria-modal="true" aria-label="Twoje playlisty"></div>';const box=el.querySelector('.box');
+ const nowU=spSt&&spSt.item&&spSt.item.uri;let P=null,nxt=null,busy=false,keep=0;
  const done=v=>{el.remove();res(v)};
- el.onclick=e=>{if(e.target===el||e.target.closest('[data-x]'))return done(-1);const b=e.target.closest('.plr');if(b)done(+b.dataset.i)};
- const q=el.querySelector('.q');if(q)q.oninput=()=>{const t=q.value.trim().toLowerCase();let k=0;el.querySelectorAll('.plr').forEach(b=>{b.hidden=!!t&&!b.dataset.n.includes(t);if(!b.hidden)k++});el.querySelector('.none').hidden=k>0};
- document.body.appendChild(el)})}
+ const cnt=p=>{const n=(p.tracks||p.items||{}).total,ow=p.owner&&p.owner.display_name;return[n!=null?`${n} ${plf(n,'utwór','utwory','utworów')}`:'',ow?esc(ow):''].filter(Boolean).join(' · ')};
+ const cov=(im,c)=>im?`<img src="${esc(im.url)}" alt="" loading="lazy">`:`<span class="ph">♫</span>`;
+ const row=(p,i)=>{const on=!!cur&&p.uri===cur,sub=[on?'Teraz gra':'',cnt(p)].filter(Boolean).join(' · ');
+  return`<button class="plr ${on?'on':''}" data-i="${i}" data-n="${esc((p.name||'').toLowerCase())}">${cov((p.images||[]).slice(-1)[0])}<span class="sp"><b>${esc(p.name||'Bez nazwy')}</b>${sub?`<small>${sub}</small>`:''}</span></button>`};
+ const trow=t=>{const ar=(t.artists||[]).map(a=>a.name).join(', ')||(t.show&&t.show.name)||'',on=!!nowU&&t.uri===nowU,im=((t.album&&t.album.images)||t.images||[]).slice(-1)[0];
+  return`<button class="trk ${on?'on':''}" data-u="${esc(t.uri)}" data-n="${esc((t.name+' '+ar).toLowerCase())}">${cov(im)}<span class="sp"><b>${esc(t.name||'')}</b><small>${esc(ar)}</small></span><span class="du">${t.duration_ms?mmss(Math.round(t.duration_ms/1000)):''}</span></button>`};
+ const qf=()=>{const q=box.querySelector('.q');if(!q)return;q.oninput=async()=>{const t=q.value.trim().toLowerCase();if(t&&P&&nxt)await more(true);
+  let k=0;box.querySelectorAll('.plr,.trk').forEach(b=>{b.hidden=!!t&&!b.dataset.n.includes(t);if(!b.hidden)k++});const n=box.querySelector('.none');if(n)n.hidden=k>0}};
+ function showList(){P=null;box.setAttribute('aria-label','Twoje playlisty');
+  box.innerHTML=`<div class="grab"></div><div class="hd"><b>Twoje playlisty</b><button type="button" data-x>Zamknij</button></div>${L.length>8?'<input class="q" type="search" placeholder="Szukaj playlisty" aria-label="Szukaj playlisty">':''}<div class="ls">${L.map(row).join('')}<div class="none" hidden>Brak playlist o tej nazwie.</div></div>`;
+  qf();box.querySelector('.ls').scrollTop=keep}
+ /* utwory playlisty – po 50, kolejne doczytywane przy przewijaniu (przy wyszukiwaniu – wszystkie) */
+ async function more(all){if(busy||!nxt)return;busy=true;const ls=box.querySelector('.ls'),m=ls.querySelector('.more');
+  try{do{const j=await spApi('GET',nxt);if(!P)return;const T=((j&&j.items)||[]).map(x=>x&&(x.item||x.track)).filter(t=>t&&t.uri);
+    m.insertAdjacentHTML('beforebegin',T.map(trow).join(''));nxt=j&&j.next?j.next.replace('https://api.spotify.com/v1',''):null}while(all&&nxt);
+   m.hidden=!nxt;m.textContent='Wczytuję…'}
+  catch(e){m.hidden=false;m.textContent=e.status===403?'Spotify nie pokazuje utworów tej playlisty. Możesz ją włączyć przyciskiem „Graj wszystko”.':'Nie udało się wczytać utworów.';nxt=null}
+  finally{busy=false}}
+ function showPl(i){keep=box.querySelector('.ls').scrollTop;P=L[i];nxt=`/playlists/${P.id}/items?limit=50`;const n=(P.tracks||P.items||{}).total;box.setAttribute('aria-label',P.name||'Playlista');
+  box.innerHTML=`<div class="grab"></div><div class="hd"><button type="button" class="bk" data-b>‹ Playlisty</button><span class="sp"></span><button type="button" data-x>Zamknij</button></div>
+  <div class="plh">${cov((P.images||[]).slice(-1)[0])}<div class="sp"><b>${esc(P.name||'Bez nazwy')}</b><small>${cnt(P)}</small></div></div>
+  <button class="btn all" data-all>Graj wszystko</button>${n==null||n>15?'<input class="q" type="search" placeholder="Szukaj w playliście" aria-label="Szukaj w playliście">':''}
+  <div class="ls"><div class="none" hidden>Brak utworów o tej nazwie.</div><div class="more">Wczytuję…</div></div>`;
+  const ls=box.querySelector('.ls');ls.onscroll=()=>{if(ls.scrollTop+ls.clientHeight>ls.scrollHeight-400)more()};qf();more()}
+ el.onclick=e=>{const t=e.target;if(t===el||t.closest('[data-x]'))return done(null);if(t.closest('[data-b]'))return showList();
+  if(t.closest('[data-all]'))return done({ctx:P.uri});const tr=t.closest('.trk');if(tr)return done({ctx:P.uri,off:tr.dataset.u});
+  const b=t.closest('.plr');if(b)showPl(+b.dataset.i)};
+ showList();document.body.appendChild(el)})}
 async function spPick(){if(spBusy)return;let L=[];
  try{let u='/me/playlists?limit=50';for(let k=0;k<4&&u;k++){const j=await spApi('GET',u);L.push(...((j&&j.items)||[]).filter(Boolean));u=j&&j.next?j.next.replace('https://api.spotify.com/v1',''):null}}catch(e){spFail(e);return}
  if(!L.length){note('Nie masz jeszcze playlist w Spotify.');return}
- const i=await spSheet(L,spSt&&spSt.context&&spSt.context.uri);if(i<0)return;
- if(spNoDev){spJump({uri:L[i].uri});return}
- spBusy=true;try{const q=await spDev();await spApi('PUT','/me/player/play'+q,{context_uri:L[i].uri})}catch(e){spFail(e,{uri:L[i].uri})}finally{spBusy=false;setTimeout(spPoll,900)}}
+ const r=await spSheet(L,spSt&&spSt.context&&spSt.context.uri);if(!r)return;
+ const pend={uri:r.ctx,off:r.off};if(spNoDev){spJump(pend);return}
+ spBusy=true;try{const q=await spDev();await spApi('PUT','/me/player/play'+q,spBody(pend))}catch(e){spFail(e,pend)}finally{spBusy=false;setTimeout(spPoll,900)}}
 /* Spotify nie działa na telefonie: otwieramy aplikację Spotify, a po powrocie do Treningu sami włączamy muzykę */
 async function spOpen(pend){
  if(!await ask('Aplikacja Spotify nie jest uruchomiona. Otworzę ją, a Ty wróć do Treningu (strzałka „‹ Trening” w lewym górnym rogu ekranu) – muzyka włączy się sama.','Otwórz Spotify'))return;
@@ -1941,8 +1981,9 @@ async function spOpen(pend){
 async function spResume(){const p=sp.pend;if(!p||!spOn()||document.hidden)return;delete sp.pend;spSave();if(Date.now()-(sp.pendAt||0)>10*60000)return;
  for(let k=0;k<6;k++){await new Promise(r=>setTimeout(r,k?1000:400));
   try{const j=await spApi('GET','/me/player/devices'),D=(j&&j.devices)||[],d=D.find(x=>x.is_active)||D.find(x=>x.type==='Smartphone')||D[0];
-   if(d){await spApi('PUT','/me/player/play?device_id='+encodeURIComponent(d.id),p.uri?{context_uri:p.uri}:undefined);setTimeout(spPoll,800);return}}catch(e){}}
+   if(d){await spApi('PUT','/me/player/play?device_id='+encodeURIComponent(d.id),spBody(p));setTimeout(spPoll,800);return}}catch(e){}}
  note('Spotify nadal nie widzi telefonu. Włącz dowolny utwór w aplikacji Spotify i wróć tutaj.')}
+const spBody=p=>p&&p.uri?{context_uri:p.uri,...(p.off?{offset:{uri:p.off}}:{})}:undefined;
 async function spOff(){if(!await ask('Rozłączyć Spotify? Odtwarzacz zniknie z ekranu treningu.','Rozłącz',true))return;sp={};spSave();spSt=null;render()}
 if(!db.profile&&!db.onboarded)view.v='welcome';
 render();
