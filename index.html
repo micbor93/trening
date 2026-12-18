@@ -319,12 +319,20 @@ nav#tabs svg{width:24px;height:24px}
 .wkh .mut{font-size:13px}
 .wkh .wkbtn{width:40px;height:40px;font-size:22px}
 .wkh .link{padding:0 6px;font-weight:600}
-.wdays{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-bottom:4px}
-.wdays span{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;height:54px;border-radius:14px;background:var(--card);font-size:12px;color:var(--mut);position:relative}
-.wdays small{font-size:15px;font-weight:600;color:var(--text);font-variant-numeric:tabular-nums}
-.wdays span.d::after{content:'';position:absolute;bottom:5px;width:5px;height:5px;border-radius:50%;background:var(--ok)}
-.wdays span.t{box-shadow:inset 0 0 0 2px var(--acc)}
-.wdays span.t small{color:var(--acc)}
+.wdays{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-bottom:10px}
+.wdays button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:0;height:72px;padding:0;border:0;border-radius:16px;background:var(--card);color:var(--mut);font:inherit;font-size:12px;line-height:1;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .15s,color .15s}
+.wdays small{font-size:20px;font-weight:700;color:var(--text);font-variant-numeric:tabular-nums}
+.wdays i{width:6px;height:6px;border-radius:50%}
+.wdays .d i{background:var(--ok)}
+.wdays .t small{color:var(--acc)}
+.wdays .on{background:var(--acc);color:rgba(255,255,255,.8)}
+.wdays .on small{color:#fff}
+.wdays .on.d i{background:#fff}
+.wdays button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.dayh{display:flex;align-items:baseline;gap:8px;margin:20px 2px 10px}
+.dayh b{font-size:22px;font-weight:700;letter-spacing:-.3px}
+.dayh span{color:var(--mut);font-size:15px}
+.card.empty{text-align:center;color:var(--mut);padding:22px 16px}
 .card.hero{border-radius:22px;padding:16px;border:1px solid rgba(10,132,255,.45);background:linear-gradient(180deg,rgba(10,132,255,.16),var(--card) 70%)}
 .hero .hl{font-size:13px;color:var(--acc);font-weight:600;margin-bottom:2px}
 .hero .slot-sel{font-size:30px;font-weight:800;letter-spacing:-.5px;background-color:transparent;padding:2px 30px 2px 0;background-position:right 4px center}
@@ -646,7 +654,8 @@ function weekSessions(mon){const a=mon.getTime(),b=a+7*DAY;return db.sessions.fi
 function matchDone(list,ss,key){const m=list.map(()=>null);const rest=[];
  ss.forEach(s=>{if(s.week===key&&typeof s.slot==='number'&&list[s.slot]===s.workout&&!m[s.slot])m[s.slot]=s;else rest.push(s)});
  let extra=0;rest.forEach(s=>{const i=list.findIndex((id,j)=>id===s.workout&&!m[j]);if(i>=0)m[i]=s;else extra++});return{m,extra}}
-function shiftW(d){view.wk=d===0?0:(view.wk||0)+d;render()}
+function shiftW(d){view.wk=d===0?0:(view.wk||0)+d;view.day=null;render()}
+function pickDay(t){view.day=t;render()}
 function setSlot(si,id){ensureWeek(curKey())[si]=id;save();render()}
 function addSlot(){if(!db.plan.length){note('Najpierw utwórz trening w zakładce Plan.');return}const l=ensureWeek(curKey());const id=(db.plan.find(w=>!l.includes(w.id))||db.plan[0]).id;l.push(id);save();render()}
 function delSlot(si){ensureWeek(curKey()).splice(si,1);save();render()}
@@ -673,15 +682,16 @@ function vHome(){
  const lbl=off===0?'ten tydzień':off===1?'przyszły tydzień':off===-1?'poprzedni tydzień':off>0?`za ${off} tyg.`:`${-off} tyg. temu`;
  /* tydzień: przełącznik i pasek dni z kropkami zrobionych treningów */
  h+=`<div class="wkh"><button class="wkbtn" onclick="shiftW(-1)" aria-label="Poprzedni tydzień">‹</button><div class="sp"><b>Tydzień ${isoWeek(mon).w}</b><span class="mut">${rng} · ${lbl}</span></div>${off!==0?'<button class="link" onclick="shiftW(0)">Dziś</button>':''}<button class="wkbtn" onclick="shiftW(1)" aria-label="Następny tydzień">›</button></div>`;
- const ws=weekSessions(mon),t0=new Date();t0.setHours(0,0,0,0);
- h+=`<div class="wdays">${['Pn','Wt','Śr','Cz','Pt','Sb','Nd'].map((n,i)=>{const a=new Date(mon);a.setDate(mon.getDate()+i);const b=new Date(a);b.setDate(a.getDate()+1);
-  const d=ws.some(s=>s.date>=a.getTime()&&s.date<b.getTime()),t=a.getTime()===t0.getTime();
-  return`<span class="${d?'d':''} ${t?'t':''}" aria-label="${a.toLocaleDateString('pl-PL',{weekday:'long',day:'numeric'})}${d?', trening zrobiony':''}">${n}<small>${a.getDate()}</small></span>`}).join('')}</div>`;
- if(!own&&off>0)h+=`<div class="mut" style="margin:4px 2px 0">Ten tydzień nie ma jeszcze własnego planu – pokazuję plan z poprzedniego. Zmień coś poniżej, a zapisze się tylko dla tygodnia ${isoWeek(mon).w}.</div>`;
+ const ws=weekSessions(mon),t0=new Date();t0.setHours(0,0,0,0);const T0=t0.getTime();
+ const days=[0,1,2,3,4,5,6].map(i=>{const a=new Date(mon);a.setDate(mon.getDate()+i);return a.getTime()});
+ const nxt=t=>{const b=new Date(t);b.setDate(b.getDate()+1);return b.getTime()},onDay=t=>ws.filter(s=>s.date>=t&&s.date<nxt(t)).sort((x,y)=>x.date-y.date);
+ /* wybrany dzień: dziś; w innym tygodniu – ostatni dzień z treningiem (przeszłe) albo poniedziałek */
+ let sel=view.day;if(!days.includes(sel))sel=off===0?T0:(off<0&&[...days].reverse().find(t=>onDay(t).length))||days[0];
+ h+=`<div class="wdays" role="tablist" aria-label="Dni tygodnia">${['Pn','Wt','Śr','Cz','Pt','Sb','Nd'].map((n,i)=>{const t=days[i],d=onDay(t).length>0,on=t===sel;
+  return`<button role="tab" aria-selected="${on}" class="${d?'d':''}${t===T0?' t':''}${on?' on':''}" onclick="pickDay(${t})" aria-label="${new Date(t).toLocaleDateString('pl-PL',{weekday:'long',day:'numeric',month:'long'})}${d?', trening zrobiony':''}">${n}<small>${new Date(t).getDate()}</small><i></i></button>`}).join('')}</div>`;
  const opts=sel=>db.plan.map(w=>`<option value="${w.id}" ${w.id===sel?'selected':''}>${esc(w.name)}</option>`).join('');
  const prog=`<div class="card wkp"><div class="row"><div class="sp"><b>${off===0?'W tym tygodniu':'Plan tygodnia'}</b>${extra?`<div class="mut" style="font-size:13px">+${extra} ${plf(extra,'trening','treningi','treningów')} spoza planu</div>`:''}</div><b class="n">${done} z ${list.length}</b></div>
  <div class="wseg">${list.map((_,si)=>`<i class="${m[si]?'on':''}"></i>`).join('')}</div>${all?'<div class="mut" style="margin-top:8px;color:var(--ok)">Plan tygodnia zrobiony</div>':''}</div>`;
- if(!list.length){h+=`<div class="card mut" style="text-align:center">Brak zaplanowanych treningów w tym tygodniu.</div>`}
  /* następny (albo trwający) trening – duża karta na górze; zrobione – krótkie wiersze; reszta – krótko */
  const isBig=(si)=>{const w=planW(list[si]);return!m[si]&&((off===0&&db.active&&db.active.workout===w.id)||(si===ns&&!db.active))};
  const bi=list.findIndex((_,si)=>isBig(si));
@@ -698,10 +708,22 @@ function vHome(){
   return`<div class="card"><div class="row"><select class="slot-sel" aria-label="Wybierz trening" onchange="setSlot(${si},this.value)">${opts(id)}</select><button class="more" onclick="slotMenu(${si})" aria-label="Więcej opcji">⋯</button></div>
   <div class="mut" style="margin-top:8px">${esc(sum)}</div>
   <div class="mut" style="margin-top:6px;font-size:13px">${off<0?'Nie zrobiony':ls?'Ostatnio: '+dfmt(ls.date):'Jeszcze nie zrobiony'}</div>${off===0?`<button class="btn sec" style="margin-top:12px" onclick="startW('${w.id}',${si})">Zacznij</button>`:''}</div>`};
- if(bi>=0)h+=slot(bi);
+ /* podsumowanie tygodnia od razu pod dniami */
  if(list.length)h+=prog;
- list.forEach((_,si)=>{if(si!==bi)h+=slot(si)});
- h+=`<div class="row" style="gap:8px"><button class="btn sec" onclick="addSlot()">+ Dodaj trening</button><button class="btn sec" onclick="copyPrevWeek()">Jak poprzedni</button></div>`;
+ if(!own&&off>0)h+=`<div class="mut" style="margin:4px 2px 0">Ten tydzień nie ma jeszcze własnego planu – pokazuję plan z poprzedniego. Zmień coś poniżej, a zapisze się tylko dla tygodnia ${isoWeek(mon).w}.</div>`;
+ /* wybrany dzień: treningi zrobione tego dnia; dziś i dni przyszłe – także plan do zrobienia */
+ const sd=new Date(sel),wd=sd.toLocaleDateString('pl-PL',{weekday:'long'}),dm=sd.toLocaleDateString('pl-PL',{day:'numeric',month:'long'});
+ h+=`<div class="dayh"><b>${sel===T0?'Dziś':wd[0].toUpperCase()+wd.slice(1)}</b><span>${sel===T0?wd+', '+dm:dm}</span></div>`;
+ const dss=onDay(sel),planDay=off>0||(off===0&&sel>=T0);
+ dss.forEach(x=>{const w=planW(x.workout),nm=(w&&w.name)||x.name||'Trening',tm=new Date(x.date).toLocaleTimeString('pl-PL',{hour:'2-digit',minute:'2-digit'}),du=x.dur?Math.round(x.dur/60000):0,inPl=m.includes(x);
+  h+=`<button class="card dn" onclick="go('session',${x.id})" aria-label="${esc(nm)} – zrobiony o ${tm}, zobacz szczegóły"><span class="sp"><b>${esc(nm)}</b><small>Zrobiony o ${tm}${du?`, ${du} min`:''}${inPl?'':', spoza planu'}</small></span><span class="ck">✓</span></button>`});
+ if(planDay){
+  if(!list.length)h+=`<div class="card empty">Brak zaplanowanych treningów w tym tygodniu.</div>`;
+  else if(all&&!dss.length)h+=`<div class="card empty">${sel===T0?'Dziś':'Tego dnia'} bez treningu – plan na ten tydzień jest już zrobiony.</div>`;
+  if(bi>=0)h+=slot(bi);
+  list.forEach((_,si)=>{if(si!==bi&&!m[si])h+=slot(si)});
+  h+=`<div class="row" style="gap:8px"><button class="btn sec" onclick="addSlot()">+ Dodaj trening</button><button class="btn sec" onclick="copyPrevWeek()">Jak poprzedni</button></div>`;
+ }else if(!dss.length)h+=`<div class="card empty">${sel>T0?'Ten dzień jeszcze przed Tobą.':'Tego dnia nie było treningu.'}</div>`;
  return h;
 }
 let editRules=false;
@@ -1822,8 +1844,9 @@ async function importD(inp){const f=inp.files[0];inp.value='';if(!f)return;let d
 
 /* ---------- WERSJA I OKIENKO PO AKTUALIZACJI ----------
  Przy każdym wgraniu poprawek: podnieś APP_VERSION i dopisz zmiany na początku CHANGES. */
-const APP_VERSION='1.26';
+const APP_VERSION='1.27';
 const CHANGES=[
+ {v:'1.27',d:'2026-12-18',items:['Ekran Trening: dotknij dnia tygodnia, żeby zobaczyć treningi z tego dnia. Dziś i dni przed Tobą pokazują też plan do zrobienia.','Podsumowanie tygodnia jest zaraz pod dniami, a kafelki dni są większe i czytelniejsze.']},
  {v:'1.26',d:'2026-12-18',items:['Spotify: Play otwiera Spotify na ostatnim utworze, który od razu zaczyna grać; po powrocie do Treningu dochodzi reszta playlisty.','Bez komunikatu „Spotify nadal nie widzi telefonu” przy wejściu w trening.']},
  {v:'1.25',d:'2026-12-18',items:['Spotify: po otwarciu z Treningu Spotify pokazuje ostatnią playlistę, a muzyka próbuje włączyć się od razu – bez powrotu do Treningu.']},
  {v:'1.24',d:'2026-12-18',items:['Spotify: dotknij playlisty, żeby zobaczyć jej utwory. Możesz włączyć konkretny utwór albo całą playlistę przyciskiem „Graj wszystko”.','Panel przerwy bez odtwarzacza Spotify – muzyką sterujesz z paska u góry ekranu treningu.','Po końcu przerwy panel z licznikiem zamyka się sam (sygnał zostaje).','Spotify: po powrocie do aplikacji pasek pokazuje ostatni utwór. Play włącza muzykę bez wychodzenia z Treningu, gdy Spotify działa w tle; aplikację Spotify otwiera tylko wtedy, gdy jest zamknięta albo uśpiona.']},
