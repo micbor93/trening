@@ -417,6 +417,18 @@ svg.chart{color:var(--acc)}
 .fold.prim .fold-i{display:none}
 .fold.prim.open{background:var(--card)}
 .fold.prim.open>.fold-b{padding-top:12px}
+/* ---------- 1.20: Spotify ---------- */
+.spbox:empty{display:none}
+.spw{display:flex;align-items:center;gap:4px;margin-top:10px;background:var(--card);border-radius:14px;padding:6px}
+.spi{flex:1;min-width:0;display:flex;align-items:center;gap:10px;border:0;background:none;color:var(--text);font:inherit;text-align:left;cursor:pointer;padding:0;min-height:44px}
+.spi img,.spi>span:first-child{flex:none;width:40px;height:40px;border-radius:8px;object-fit:cover;background:var(--card2);display:flex;align-items:center;justify-content:center;color:#1ed760;font-size:18px}
+.spi b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.spi small{display:block;font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.spw>button:not(.spi){flex:none;width:42px;height:42px;border:0;border-radius:50%;background:none;color:var(--text);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+.spw>button svg{width:20px;height:20px;fill:currentColor}
+.spw>button.pp{background:var(--text);color:var(--bg)}
+#timer .spw{background:var(--card2);text-align:left;margin-top:12px}
+#sheet .box{max-height:calc(100vh - 30px);max-height:calc(100dvh - 30px - env(safe-area-inset-top));overflow:auto}
 </style>
 </head>
 <body>
@@ -424,7 +436,7 @@ svg.chart{color:var(--acc)}
 <main id="app"></main>
 <div id="timer" hidden><div class="tdim" onclick="tMin=1;tick()"></div><div class="tbox" role="dialog" aria-label="Przerwa"><button class="grab" onclick="tMin=1;tick()" aria-label="Zwiń przerwę"></button><div class="tl" id="tLabel">Przerwa</div>
 <div class="ring"><svg viewBox="0 0 170 170" aria-hidden="true"><circle class="rb" cx="85" cy="85" r="74"/><circle class="rf" id="tRing" cx="85" cy="85" r="74"/></svg><div class="v"><b id="tTime">0:00</b><small id="tOf"></small></div></div>
-<div class="tbtn"><button onclick="addT(-15)">−15 s</button><button class="p" id="tSkip" onclick="stopTimer()">Pomiń</button><button onclick="addT(15)">+15 s</button></div><div class="nx" id="tNext"></div></div>
+<div class="tbtn"><button onclick="addT(-15)">−15 s</button><button class="p" id="tSkip" onclick="stopTimer()">Pomiń</button><button onclick="addT(15)">+15 s</button></div><div class="nx" id="tNext"></div><div class="spbox"></div></div>
 <button class="tpill" onclick="tMin=0;tick()"><span id="tLabel2">Przerwa</span><b id="tTime2">0:00</b><span class="sp"></span><small>Pokaż</small></button></div>
 <button id="mini" hidden onclick="go('workout')"><span class="sp" id="miniT"></span><b id="miniV"></b><i>›</i></button>
 <div id="dlg" hidden><div class="box"><div class="msg" id="dlgMsg"></div><div class="row"><button class="btn sec" id="dlgNo">Wróć</button><button class="btn" id="dlgYes">OK</button></div></div></div>
@@ -574,7 +586,7 @@ let view={v:'home',p:null,ex:null};
 function go(v,p){editRules=false;editProfile=false;xf=null;if(v!=='plan')view.nw=null;view.v=v;view.p=p??null;render();window.scrollTo(0,0)}
 function render(){
  CH={};chN=0;const v=views[view.v]||views.home;$('#app').innerHTML=v();
- $('#tabs').style.display=view.v==='welcome'||view.v==='workout'?'none':'';miniUp();if(tEnd)tick();
+ $('#tabs').style.display=view.v==='welcome'||view.v==='workout'?'none':'';miniUp();if(tEnd)tick();spLoop();
  const tab={workout:'home',session:'history',import:'settings'}[view.v]||view.v;
  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));
 }
@@ -693,7 +705,7 @@ function wProg(){const a=db.active;let tot=0,dn=0,cur=-1;a.ex.forEach((x,i)=>{co
 function wbarHtml(){const a=db.active;if(!a)return'';const w=planW(a.workout),{tot,dn,cur}=wProg(),all=a.ex.length&&cur<0,x=cur<0?null:a.ex[cur],sd=x?x.sets.filter(s=>s.done).length:0;
  return`<div class="wbar ${all?'all':''}" id="wbar"><div class="wh"><button class="wx" onclick="go('home')" aria-label="Wróć do ekranu Trening – trening trwa dalej">‹</button><div class="sp"><b>${esc(w?w.name:'Trening')}</b><small><span class="elapsed">${elTxt()}</span> · start ${hm(a.start)}</small></div><button class="link" onclick="finishW()">Zakończ</button></div>
  ${a.ex.length?`<div class="segs" onclick="wbarGo()" aria-hidden="true">${a.ex.map(e=>{const d=e.sets.filter(s=>s.done).length,p=e.sets.length?d/e.sets.length:0;return`<i class="${p>=1?'f':''}"><b style="width:${Math.round(p*100)}%"></b></i>`}).join('')}</div>
- <div class="row wst" onclick="wbarGo()"><span class="sp">${all?'✓ Wszystko zrobione – zakończ i zapisz':`Ćwiczenie ${cur+1} z ${a.ex.length}, seria ${Math.min(sd+1,x.sets.length)} z ${x.sets.length}`}</span><span class="mut">${dn}/${tot} ${plf(tot,'seria','serie','serii')}</span></div>`:''}</div>`}
+ <div class="row wst" onclick="wbarGo()"><span class="sp">${all?'✓ Wszystko zrobione – zakończ i zapisz':`Ćwiczenie ${cur+1} z ${a.ex.length}, seria ${Math.min(sd+1,x.sets.length)} z ${x.sets.length}`}</span><span class="mut">${dn}/${tot} ${plf(tot,'seria','serie','serii')}</span></div>`:''}<div class="spbox">${spHtml()}</div></div>`}
 function wbarUp(){const b=$('#wbar');if(b)b.outerHTML=wbarHtml()}
 function wbarGo(){const{cur}=wProg();underBar(cur<0?$('#wfin'):$('#ex'+cur))}
 /* przewija tak, żeby górna krawędź elementu była tuż pod paskiem postępu */
@@ -816,7 +828,7 @@ function restAlarm(){clearTimeout(alarmT);aSess('transient');
  let done=0;const go=()=>{if(done)return;done=1;duck();beep(.05);alarmT=setTimeout(()=>aSess('ambient'),1500)};
  setTimeout(()=>{try{if(actx&&actx.state!=='running')actx.resume().then(go,go);else go()}catch(e){go()}setTimeout(go,600)},150)}
 function setRest(t){tEnd=t;if(db.active){if(t)db.active.restEnd=t;else delete db.active.restEnd;save()}}
-function startTimer(){unlockAudio();tDur=db.rest*1000;tMin=0;setRest(Date.now()+tDur);beeped=false;tick()}
+function startTimer(){unlockAudio();setTimeout(spDraw,0);tDur=db.rest*1000;tMin=0;setRest(Date.now()+tDur);beeped=false;tick()}
 function addT(s){if(tEnd){if(tDur)tDur+=s*1000;setRest(tEnd+s*1000);if(tEnd>Date.now())beeped=false;tick()}}
 function stopTimer(){if(tEnd)setRest(0);tEnd=0;tick()}
 let wlBusy=false;
@@ -850,7 +862,7 @@ function nextTxt(){const a=db.active;if(!a)return'';const{cur}=wProg();if(cur<0)
  const w=q.w!==''?q.w:fmt(q.pw),r=q.r!==''?q.r:(q.pr!=null?String(q.pr):'');
  const val=x.unit==='kg'&&w?`${esc(w)} kg${r?' × '+esc(r):''}`:r?esc(r)+(x.unit==='time'?' s':' powt.'):'';
  return`Następna: ${j===0?esc(x.name)+', ':''}seria ${j+1}${val?`, <b>${val}</b>`:''}`}
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){try{if(actx&&actx.state!=='running')actx.resume()}catch(e){}tick()}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){spPoll();try{if(actx&&actx.state!=='running')actx.resume()}catch(e){}tick()}});
 setInterval(tick,500);
 /* przerwa przetrwa zamknięcie aplikacji przez system */
 if(db.active&&db.active.restEnd&&db.active.restEnd>Date.now()-10*60000)tEnd=db.active.restEnd;
@@ -1686,6 +1698,7 @@ function vSettings(){
  <h2>Trening</h2><div class="card"><label>Przerwa między seriami (sekundy)<input inputmode="numeric" value="${db.rest}" onchange="db.rest=Math.max(10,parseInt(this.value)||90);save();render()"></label>
  <div class="li"><span class="sp">Nie wygaszaj ekranu podczas treningu<small class="mut" style="display:block;font-size:13px">Dzięki temu sygnał przerwy zawsze zadziała.</small></span><input type="checkbox" class="sw" ${db.awake!==false?'checked':''} onchange="db.awake=this.checked;save();keepAwake(!!db.active)"></div>
 </div></div>
+ ${SP_ID?`<h2>Muzyka</h2><div class="card">${spOn()?`<div class="li"><span class="sp">Spotify połączony${sp.name?`<small class="mut" style="display:block;font-size:13px">${esc(sp.name)}</small>`:''}</span><span class="badge">✓</span></div><div class="mut" style="font-size:13px;margin:8px 0 10px">Na ekranie treningu i w przerwie widać, co gra. Możesz przełączyć utwór albo włączyć playlistę. Muzyka gra dalej z aplikacji Spotify.</div><button class="btn sec" onclick="spOff()">Rozłącz Spotify</button>`:`<div class="mut" style="margin-bottom:10px">Połącz konto Spotify Premium, żeby sterować muzyką z ekranu treningu. Muzyka gra dalej z aplikacji Spotify.</div><button class="btn" onclick="spLogin()">Połącz ze Spotify</button>`}</div>`:''}
  <h2>Wygląd</h2><div class="card"><span class="lb">Motyw</span><div class="pick c3">${[['dark','Ciemny'],['light','Jasny'],['auto','Jak w systemie']].map(([v,l])=>`<button type="button" class="${(db.theme||'dark')===v?'on':''}" onclick="setTheme('${v}')">${l}</button>`).join('')}</div>
  <div class="mut" style="font-size:13px;margin-top:8px">Po zmianie aplikacja odświeży się na chwilę.</div></div>
  ${Object.values(db.custom||{}).some(l=>l.length)?`<h2>Własne ćwiczenia</h2><div class="card" style="padding:4px 14px">${PARTS.flatMap(p=>((db.custom||{})[p.k]||[]).map((r,i)=>`<div class="li"><span class="sp">★ ${esc(exName(r))}<small class="mut" style="display:block;font-size:13px">${p.l}</small></span><button class="link" style="color:var(--mut);padding:4px 8px" onclick="delCustom('${p.k}',${i})" aria-label="Usuń z listy">✕</button></div>`)).join('')}</div>`:''}
@@ -1776,8 +1789,9 @@ async function importD(inp){const f=inp.files[0];inp.value='';if(!f)return;let d
 
 /* ---------- WERSJA I OKIENKO PO AKTUALIZACJI ----------
  Przy każdym wgraniu poprawek: podnieś APP_VERSION i dopisz zmiany na początku CHANGES. */
-const APP_VERSION='1.19';
+const APP_VERSION='1.20';
 const CHANGES=[
+ {v:'1.20',d:'2026-12-18',items:['Spotify: połącz konto Premium w Ustawieniach (sekcja Muzyka). Na ekranie treningu i w przerwie widać, co gra – możesz zatrzymać muzykę, przełączyć utwór albo włączyć swoją playlistę.']},
  {v:'1.19',d:'2026-12-16',items:['Nowy wygląd ekranu Trening: pasek dni tygodnia z kropkami zrobionych treningów i duża karta następnego treningu.','Trening w toku bez dolnego menu: na górze nazwa, czas, przycisk „Zakończ” i postęp – po jednym odcinku na ćwiczenie.','Wyraźniejsze serie: zrobiona jest zielona, bieżąca ma niebieską ramkę. Film to mała ikona ▶ przy nazwie ćwiczenia.','Przerwa w panelu z dużym licznikiem, przyciskami −15 s, Pomiń, +15 s i zapowiedzią następnej serii. Dotknij tła, żeby go zwinąć.','Postępy: podsumowanie miesiąca, nowe rekordy i objętość tygodnia; historia pogrupowana tygodniami.','Pomiary: kafelki z trendem, wykres widoczny od razu i przycisk „Dodaj pomiar”.','Pływające dolne menu i pasek „Trwa trening” widoczny na każdej zakładce.']},
  {v:'1.18',d:'2026-12-16',items:['Głośniejszy, wyraźniejszy sygnał na koniec przerwy.','Muzyka powinna teraz wyraźniej cichnąć na czas sygnału.']},
  {v:'1.17',d:'2026-12-16',items:['Poprawka: sygnał na koniec przerwy znów jest słychać (gra chwilę później, gdy iPhone przełączy dźwięk).']},
@@ -1822,9 +1836,73 @@ function showUpdate(from,info){
  document.body.appendChild(el);
  $('#updBtn').onclick=()=>{el.remove();if(!info)markSeen()};
 }
+/* ---------- SPOTIFY ----------
+ Sterowanie muzyką grającą w aplikacji Spotify (Web API, wymaga Premium). Logowanie PKCE: bez hasła i bez tajnego klucza w aplikacji.
+ Klucze dostępu leżą osobno w localStorage (trening-spotify) – nie trafiają do kopii zapasowej. */
+const SP_ID='e1e706932d254601a82c531fdc4fc290',SP_KEY='trening-spotify';
+const SP_SC='user-read-playback-state user-modify-playback-state user-read-currently-playing playlist-read-private playlist-read-collaborative';
+const spRedir=()=>location.origin+location.pathname.replace(/index\.html$/,'');
+let sp=(()=>{try{return JSON.parse(localStorage.getItem(SP_KEY))||{}}catch(e){return{}}})(),spSt=null,spT=0,spBusy=false;
+function spSave(){try{localStorage.setItem(SP_KEY,JSON.stringify(sp))}catch(e){}}
+const spOn=()=>!!(SP_ID&&sp.rt);
+const b64u=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+async function spLogin(){
+ const v=b64u(crypto.getRandomValues(new Uint8Array(48))),st=b64u(crypto.getRandomValues(new Uint8Array(12)));
+ const ch=b64u(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v)));
+ sp={pv:v,ps:st,back:view.v};spSave();
+ location.href='https://accounts.spotify.com/authorize?'+new URLSearchParams({client_id:SP_ID,response_type:'code',redirect_uri:spRedir(),scope:SP_SC,code_challenge_method:'S256',code_challenge:ch,state:st})}
+async function spTok(body){const r=await fetch('https://accounts.spotify.com/api/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({client_id:SP_ID,...body})});
+ const j=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(j.error_description||j.error||'HTTP '+r.status);e.bad=j.error==='invalid_grant';throw e}
+ sp.at=j.access_token;sp.exp=Date.now()+(j.expires_in-60)*1000;if(j.refresh_token)sp.rt=j.refresh_token;spSave()}
+/* powrót z logowania Spotify: adres z ?code=…&state=… */
+async function spCallback(){const q=new URLSearchParams(location.search);if(!q.has('state')||!(q.has('code')||q.has('error')))return;
+ history.replaceState(null,'',spRedir());if(!sp.ps||q.get('state')!==sp.ps)return;
+ const back=sp.back;
+ if(q.get('error')){sp={};spSave();note('Nie połączono ze Spotify.');return}
+ try{await spTok({grant_type:'authorization_code',code:q.get('code'),redirect_uri:spRedir(),code_verifier:sp.pv});delete sp.pv;delete sp.ps;delete sp.back;spSave();
+  try{const me=await spApi('GET','/me');if(me){sp.name=me.display_name||me.id;spSave()}}catch(e){}
+  if(back&&views[back]&&back!=='welcome')go(back);else render();
+  note('Połączono ze Spotify'+(sp.name?` (${sp.name})`:'')+'. Odtwarzacz zobaczysz na ekranie treningu.')}
+ catch(e){sp={};spSave();render();note('Nie udało się połączyć ze Spotify: '+e.message)}}
+async function spApi(m,path,body,again){
+ if(!sp.at||Date.now()>sp.exp){try{await spTok({grant_type:'refresh_token',refresh_token:sp.rt})}catch(e){if(e.bad){sp={};spSave();spSt=null;render()}throw e}}
+ const r=await fetch('https://api.spotify.com/v1'+path,{method:m,headers:{Authorization:'Bearer '+sp.at,...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined});
+ if(r.status===401&&!again){sp.at='';return spApi(m,path,body,true)}
+ if(r.status===204||r.status===202)return null;
+ const j=await r.json().catch(()=>null);
+ if(!r.ok){const e=new Error((j&&j.error&&j.error.message)||'HTTP '+r.status);e.status=r.status;e.reason=j&&j.error&&j.error.reason;throw e}return j}
+/* co gra – odświeżane co 5 s tylko na ekranie treningu */
+async function spPoll(){if(!spOn()||document.hidden||spBusy||view.v!=='workout')return;try{spSt=await spApi('GET','/me/player?additional_types=episode')}catch(e){}spDraw()}
+function spLoop(){const on=spOn()&&view.v==='workout';if(on&&!spT){spPoll();spT=setInterval(spPoll,5000)}else if(!on&&spT){clearInterval(spT);spT=0}}
+const SPI={prev:'<path d="M6 5h2v14H6zM20 5v14L9 12z"/>',next:'<path d="M16 5h2v14h-2zM4 5v14l11-7z"/>',play:'<path d="M8 5v14l11-7z"/>',pause:'<path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/>'};
+const spIc=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${SPI[k]}</svg>`;
+function spHtml(){if(!spOn())return'';const s=spSt,it=s&&s.item,pl=!!(s&&s.is_playing);
+ const imgs=it?((it.album&&it.album.images)||it.images||[]):[],img=imgs[imgs.length-1];
+ const t=it?esc(it.name):'Spotify',a=it?esc((it.artists||[]).map(x=>x.name).join(', ')||(it.show&&it.show.name)||''):'Dotknij, aby włączyć playlistę';
+ return`<div class="spw" onclick="event.stopPropagation()"><button class="spi" onclick="spPick()" aria-label="Włącz playlistę">${img?`<img src="${esc(img.url)}" alt="">`:'<span>♫</span>'}<span class="sp"><b>${t}</b><small>${a}</small></span></button>
+ <button onclick="spCmd('prev')" aria-label="Poprzedni utwór">${spIc('prev')}</button><button class="pp" onclick="spCmd('${pl?'pause':'play'}')" aria-label="${pl?'Pauza':'Graj'}">${spIc(pl?'pause':'play')}</button><button onclick="spCmd('next')" aria-label="Następny utwór">${spIc('next')}</button></div>`}
+function spDraw(){const h=spHtml();document.querySelectorAll('.spbox').forEach(e=>{if(e.innerHTML!==h)e.innerHTML=h})}
+/* urządzenie do odtwarzania: aktywne, a gdy nic nie gra – telefon z listy urządzeń Spotify */
+async function spDev(){if(spSt&&spSt.device)return'';const j=await spApi('GET','/me/player/devices');const D=(j&&j.devices)||[];
+ const d=D.find(x=>x.is_active)||D.find(x=>x.type==='Smartphone')||D[0];if(!d){const e=new Error('nodev');e.nodev=true;throw e}return'?device_id='+encodeURIComponent(d.id)}
+function spFail(e){if(e.nodev||e.status===404||e.reason==='NO_ACTIVE_DEVICE')note('Spotify nie widzi telefonu. Otwórz aplikację Spotify, włącz dowolny utwór i wróć tutaj.');
+ else if(e.reason==='PREMIUM_REQUIRED')note('Sterowanie muzyką działa tylko z kontem Spotify Premium.');
+ else note('Spotify nie wykonał polecenia: '+e.message)}
+async function spCmd(c){if(spBusy)return;spBusy=true;
+ try{if(c==='pause')await spApi('PUT','/me/player/pause');
+  else{const q=await spDev();if(c==='play')await spApi('PUT','/me/player/play'+q);else await spApi('POST','/me/player/'+(c==='prev'?'previous':'next')+q)}
+  if(spSt&&(c==='play'||c==='pause')){spSt.is_playing=c==='play';spDraw()}}
+ catch(e){spFail(e)}finally{spBusy=false;setTimeout(spPoll,700)}}
+async function spPick(){if(spBusy)return;let L;
+ try{const j=await spApi('GET','/me/playlists?limit=50');L=((j&&j.items)||[]).filter(Boolean)}catch(e){spFail(e);return}
+ if(!L.length){note('Nie masz jeszcze playlist w Spotify.');return}
+ const i=await sheet('Włącz playlistę',L.map(p=>({l:p.name})));if(i<0)return;
+ spBusy=true;try{const q=await spDev();await spApi('PUT','/me/player/play'+q,{context_uri:L[i].uri})}catch(e){spFail(e)}finally{spBusy=false;setTimeout(spPoll,900)}}
+async function spOff(){if(!await ask('Rozłączyć Spotify? Odtwarzacz zniknie z ekranu treningu.','Rozłącz',true))return;sp={};spSave();spSt=null;render()}
 if(!db.profile&&!db.onboarded)view.v='welcome';
 render();
 checkUpdate();
+spCallback();
 /* pasek na górze: „Sprawdzam linki do filmów…” – przy pierwszym uruchomieniu w danym dniu */
 let vbarT=0;
 function vbar(html,cls,click){let b=$('#vbar');
