@@ -533,6 +533,42 @@ svg.chart{color:var(--acc)}
 #phbig{position:fixed;inset:0;z-index:60;background:#000;display:flex;align-items:center;justify-content:center;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
 #phbig img{max-width:100%;max-height:100%;object-fit:contain}
 #phbig span{position:absolute;left:0;right:0;bottom:calc(20px + env(safe-area-inset-bottom));text-align:center;color:#fff;font-size:15px}
+ /* wybór ćwiczenia */
+body.noscroll{overflow:hidden}
+#epick{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center}
+#epick .epw{width:100%;max-width:560px;height:calc(100% - 28px - env(safe-area-inset-top));background:var(--bg);border-radius:18px 18px 0 0;display:flex;flex-direction:column;overflow:hidden}
+#epick .eph{display:flex;align-items:center;gap:10px;padding:16px 16px 10px;border-bottom:1px solid var(--line)}
+#epick .eph b{flex:1;font-size:17px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#epick .epb{flex:1;overflow-y:auto;padding:10px 14px calc(24px + env(safe-area-inset-bottom));-webkit-overflow-scrolling:touch}
+.epparts{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin:0 -14px 8px;padding-left:14px;padding-right:14px;scrollbar-width:none}
+.epparts::-webkit-scrollbar{display:none}
+.epparts button,.mvtabs button{flex:none;font:inherit;font-size:14px;font-weight:600;border:0;border-radius:999px;padding:8px 13px;background:var(--card2);color:var(--mut);cursor:pointer;min-height:36px}
+.epparts button.on,.mvtabs button.on{background:var(--acc);color:#fff}
+.eps{width:100%;margin-bottom:4px}
+.ept{font-size:13px;font-weight:600;color:var(--mut);margin:12px 2px 6px}
+.eptiles{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.eptiles button{background:var(--card);border:2px solid transparent;border-radius:14px;padding:12px;text-align:left;color:var(--text);font:inherit;cursor:pointer;min-height:76px;display:flex;flex-direction:column;justify-content:space-between;gap:6px}
+.eptiles button b{font-size:15px;line-height:1.25}
+.eptiles button small{color:var(--mut);font-size:13px}
+.eptiles button.on{border-color:var(--acc)}
+.epbc{background:none;border:0;color:var(--acc);font:inherit;font-size:15px;padding:8px 0 0;cursor:pointer}
+.eplst{background:var(--card);border-radius:14px;padding:0 12px;margin-top:4px}
+.epi{display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;border-top:1px solid var(--line);color:var(--text);font:inherit;text-align:left;padding:11px 0;cursor:pointer;min-height:52px}
+.epi:first-child{border-top:0}
+.epi b{display:block;font-size:15px;font-weight:600;line-height:1.3}
+.epi small{display:block;color:var(--mut);font-size:13px;margin-top:1px}.epi small .ok{color:var(--ok)}
+.epi.on b{color:var(--acc)}
+.tg{flex:none;font-size:12px;font-weight:600;padding:3px 8px;border-radius:7px;background:var(--card2);color:var(--mut)}
+.epown{display:flex;gap:8px;margin-top:16px}.epown input{flex:1;min-width:0}.epown .btn{width:auto;margin:0;padding:10px 16px}
+.exbtn{display:flex;align-items:center;gap:10px;width:100%;background:var(--card2);border:0;border-radius:12px;padding:10px 12px;color:var(--text);font:inherit;text-align:left;cursor:pointer;min-height:56px;margin-bottom:8px}
+.exbtn small{display:block;color:var(--mut);font-size:13px}.exbtn b{display:block;font-size:16px;line-height:1.3}.exbtn .lk{color:var(--acc);font-weight:600;font-size:14px;flex:none}
+.mvtabs{display:flex;gap:6px;flex-wrap:wrap;padding:4px 0 8px}
+.mvtabs button{font-size:13px;padding:7px 11px;min-height:34px}
+.mvtabs i{font-style:normal;display:inline-block;min-width:18px;height:18px;line-height:18px;border-radius:9px;background:var(--acc);color:#fff;font-size:11px;text-align:center;margin-left:4px;padding:0 4px}
+.mvtabs button.on i{background:#fff;color:var(--acc)}
+#sheet .grp.sw .t{text-align:left;line-height:1.4}#sheet .grp.sw .t b{color:var(--text);font-size:15px}
+#sheet .sug{display:flex;align-items:center;gap:10px;text-align:left}
+#sheet .sug b{display:block;font-size:16px;font-weight:600;color:var(--text)}#sheet .sug small{display:block;font-size:13px;color:var(--mut);margin-top:1px}#sheet .sug .lk{color:var(--acc);font-size:15px;font-weight:600;flex:none}
 </style>
 </head>
 <body>
@@ -610,19 +646,24 @@ async function checkVids(force,only,prog){
  save();if(changed&&['plan','workout'].includes(view.v)&&!document.activeElement.matches('input,select,textarea'))render();
  return res}
 const PARTS=[
- {k:'barki',l:'Barki',ex:['Wyciskanie hantli nad głowę siedząc','Wyciskanie sztangi nad głowę (żołnierskie)','Wyciskanie sztangi zza głowy','Arnoldki','Wznosy bokiem','Unoszenie hantli bokiem w opadzie tułowia','Unoszenie ramion w przód ze sztangą','Unoszenie ramion w przód z hantlami','Unoszenie ramion bokiem na wyciągu','Unoszenie ramion w przód na wyciągu','Odwrotne rozpiętki','Odwrotne rozpiętki na maszynie','Face pull','Podciąganie sztangi wzdłuż tułowia','Podciąganie hantli wzdłuż tułowia']},
- {k:'klatka',l:'Klatka piersiowa',ex:['Wyciskanie sztangi na ławce płaskiej','Wyciskanie hantli na ławce płaskiej','Wyciskanie sztangi na skosie (głową w górę)','Wyciskanie hantli na skosie 30°','Wyciskanie sztangi na skosie (głową w dół)','Wyciskanie hantli na skosie (głową w dół)','Rozpiętki z hantlami na ławce płaskiej','Rozpiętki z hantlami na skosie','Rozpiętki na maszynie','Krzyżowanie linek wyciągu','Wyciskanie na maszynie siedząc','Przenoszenie hantla w leżeniu w poprzek ławki','Pompki na poręczach (dipy)|r','Pompki klasyczne|r']},
- {k:'plecy',l:'Plecy',ex:['Podciąganie nachwytem','Podciąganie neutralnym chwytem','Podciąganie podchwytem','Ściąganie drążka szerokim chwytem','Ściąganie drążka podchwytem','Ściąganie drążka neutralnym chwytem','Ściąganie / podciąganie neutralnym chwytem','Wiosłowanie sztangą w opadzie','Wiosłowanie hantlem jednorącz','Wiosłowanie końcem sztangi (T-bar)','Wiosłowanie na maszynie lub sztangą','Przyciąganie linki wyciągu dolnego siedząc','Wiosłowanie w leżeniu na ławce','Pullover na wyciągu','Pullover ze sztangą w leżeniu','Martwy ciąg','Hiperekstensje na ławce 45°','Skłony ze sztangą na karku („dzień dobry”)','Szrugsy (wznosy barków)']},
- {k:'biceps',l:'Biceps',ex:['Uginanie ramion ze sztangą stojąc','Uginanie ramion z hantlami z supinacją','Uginanie młotkowe z hantlami','Uginanie ramion ze sztangą na modlitewniku','Uginanie ramienia z hantlem na modlitewniku','Uginanie ramion z hantlami na ławce skośnej','Uginanie ramienia w podporze o kolano','Uginanie ramion na wyciągu dolnym']},
- {k:'triceps',l:'Triceps',ex:['Prostowanie ramion na wyciągu górnym','Prostowanie ramion na wyciągu podchwytem','Wyciskanie francuskie sztangi leżąc','Wyciskanie francuskie hantla leżąc','Wyciskanie francuskie sztangi siedząc','Wyciskanie francuskie hantla jednorącz siedząc','Prostowanie ramienia z hantlem w opadzie','Wyciskanie sztangi wąsko na ławce płaskiej','Pompki na poręczach (dipy)|r','Pompki w podporze tyłem|r']},
- {k:'przedr',l:'Przedramiona',ex:['Uginanie nadgarstków podchwytem siedząc','Uginanie nadgarstków nachwytem siedząc','Uginanie ramion ze sztangą nachwytem','Uginanie ramion nachwytem na modlitewniku','Spacer farmera']},
- {k:'brzuch',l:'Brzuch',ex:['Unoszenie nóg w zwisie|r','Unoszenie nóg w podporze|r','Unoszenie nóg leżąc na ławce skośnej|r','Spięcia brzucha leżąc|r','Skłony tułowia na ławce skośnej (głową w dół)|r','Skłony z linką wyciągu klęcząc (allahy)','Skłony z linką wyciągu siedząc','Skłony boczne z hantlem','Skręty tułowia|r','Plank|t','Plank boczny|t']},
- {k:'nogi',l:'Uda i pośladki',ex:['Przysiady ze sztangą na barkach','Przysiady przednie','Hack-przysiady','Przysiady na suwnicy skośnej','Prasa nóg','Prostowanie nóg na maszynie','Uginanie nóg leżąc na maszynie','Wykroki','Przysiad bułgarski','Wchodzenie na podest z hantlami','Martwy ciąg rumuński','Martwy ciąg na prostych nogach','Hip thrust','Odwodzenie nogi w tył na wyciągu','Przywodzenie nóg na maszynie','Odwodzenie nóg na maszynie','Syzyfki|r']},
- {k:'lydki',l:'Łydki',ex:['Wspięcia na palce stojąc','Wspięcia na palce siedząc','Ośle wspięcia','Wspięcia na palce na suwnicy','Wspięcia na palce na hack-maszynie','Odwrotne wspięcia (piszczele)']},
- {k:'dom',l:'W domu (bez sprzętu)',ex:['Pompki klasyczne|r','Pompki na krzesłach|r','Pompki w staniu na rękach|r','Pompki w podporze tyłem|r','Przysiady bez obciążenia|r','Wspięcia na palce|r','Brzuszki|r','Nożyce leżąc|r','Unoszenie tułowia leżąc przodem|r','Rozciąganie ekspandera przed sobą|r','Uginanie ramienia z ekspanderem|r']},
+ {k:'barki',l:'Barki',ex:['Wyciskanie hantli nad głowę siedząc||wycisk|h|cp','Wyciskanie sztangi nad głowę (żołnierskie)||wycisk|s|cp','Arnoldki||wycisk|h|cp','Wyciskanie na maszynie nad głowę||wycisk|m|cp','Wyciskanie hantli nad głowę stojąc||wycisk|h|c','Wyciskanie sztangi zza głowy||wycisk|s|c','Wyciskanie na suwnicy Smitha siedząc||wycisk|m|c','Wyciskanie hantla jednorącz stojąc||wycisk|h|c','Wyciskanie końca sztangi jednorącz (landmine)||wycisk|s|c','Wyciskanie kettlebell nad głowę||wycisk|k|c','Wyciskanie gumy nad głowę|r|wycisk|g|c','Pompki pike (szczupak)|r|wycisk|c|c','Wznosy bokiem||bok|h|p','Unoszenie ramion bokiem na wyciągu||bok|w|p','Wznosy bokiem na maszynie||bok|m|p','Wznosy bokiem siedząc||bok|h|','Wznosy bokiem w leżeniu na skosie||bok|h|','Wznosy bokiem z gumą|r|bok|g|','Unoszenie ramion w przód z hantlami||przod|h|p','Unoszenie ramion w przód ze sztangą||przod|s|','Unoszenie ramion w przód na wyciągu||przod|w|','Unoszenie talerza w przód||przod|s|','Face pull||tyl|w|p','Unoszenie hantli bokiem w opadzie tułowia||tyl|h|p','Odwrotne rozpiętki na maszynie||tyl|m|p','Odwrotne rozpiętki||tyl|h|','Odwrotne krzyżowanie linek wyciągu||tyl|w|','Wznosy w opadzie w leżeniu na ławce skośnej||tyl|h|','Rozciąganie gumy przed sobą (band pull-apart)|r|tyl|g|p','Podciąganie sztangi wzdłuż tułowia||pion|s|','Podciąganie hantli wzdłuż tułowia||pion|h|','Podciąganie linki wyciągu wzdłuż tułowia||pion|w|']},
+ {k:'klatka',l:'Klatka piersiowa',ex:['Wyciskanie sztangi na ławce płaskiej||plasko|s|cp','Wyciskanie hantli na ławce płaskiej||plasko|h|cp','Wyciskanie na maszynie siedząc||plasko|m|cp','Wyciskanie sztangi na suwnicy Smitha||plasko|m|c','Wyciskanie na maszynie Hammer||plasko|m|c','Wyciskanie hantli chwytem neutralnym||plasko|h|c','Wyciskanie hantli leżąc na podłodze (floor press)||plasko|h|c','Wyciskanie jednorącz na wyciągu stojąc||plasko|w|c','Wyciskanie gumy oporowej stojąc|r|plasko|g|c','Wyciskanie sztangi na skosie (głową w górę)||skos|s|cp','Wyciskanie hantli na skosie 30°||skos|h|cp','Wyciskanie na maszynie skośnej||skos|m|cp','Wyciskanie hantli na skosie 45°||skos|h|c','Wyciskanie sztangi na skosie na suwnicy Smitha||skos|m|c','Wyciskanie hantli na skosie chwytem neutralnym||skos|h|c','Wyciskanie sztangi na skosie (głową w dół)||dol|s|c','Wyciskanie hantli na skosie (głową w dół)||dol|h|c','Wyciskanie na maszynie w dół (decline)||dol|m|c','Rozpiętki z hantlami na ławce płaskiej||rozp|h|p','Rozpiętki z hantlami na skosie||rozp|h|p','Rozpiętki na maszynie||rozp|m|p','Krzyżowanie linek wyciągu||rozp|w|p','Krzyżowanie linek wyciągu od dołu||rozp|w|','Krzyżowanie linek wyciągu z góry||rozp|w|','Rozpiętki na wyciągu na ławce płaskiej||rozp|w|','Przenoszenie hantla w leżeniu w poprzek ławki||rozp|h|','Ściskanie hantli na ławce (squeeze press)||rozp|h|','Rozpiętki z gumą oporową|r|rozp|g|','Pompki klasyczne|r|pomp|c|cp','Pompki na poręczach (dipy)|r|pomp|d|cp','Pompki szerokie|r|pomp|c|c','Pompki z nogami na podwyższeniu|r|pomp|c|c','Pompki z rękami na podwyższeniu (łatwiejsze)|r|pomp|c|c','Pompki z obciążeniem na plecach||pomp|c|c','Dipy z obciążeniem||pomp|d|c','Dipy na maszynie wspomaganej||pomp|m|c']},
+ {k:'plecy',l:'Plecy',ex:['Podciąganie nachwytem||pion|d|cp','Ściąganie drążka szerokim chwytem||pion|w|cp','Ściąganie drążka neutralnym chwytem||pion|w|cp','Podciąganie neutralnym chwytem||pion|d|c','Podciąganie podchwytem||pion|d|c','Podciąganie z gumą (wspomagane)|r|pion|d|c','Podciąganie na maszynie wspomaganej||pion|m|c','Ściąganie drążka podchwytem||pion|w|c','Ściąganie / podciąganie neutralnym chwytem||pion|w|c','Ściąganie drążka jednorącz na wyciągu||pion|w|c','Ściąganie na maszynie (pulldown)||pion|m|c','Ściąganie gumy oporowej nad głową|r|pion|g|c','Wiosłowanie sztangą w opadzie||wios|s|cp','Wiosłowanie hantlem jednorącz||wios|h|cp','Wiosłowanie na maszynie lub sztangą||wios|m|cp','Przyciąganie linki wyciągu dolnego siedząc||wios|w|cp','Wiosłowanie sztangą podchwytem w opadzie||wios|s|c','Wiosłowanie hantlami w opadzie||wios|h|c','Wiosłowanie końcem sztangi (T-bar)||wios|s|c','Wiosłowanie na maszynie z podparciem klatki||wios|m|c','Przyciąganie linki wyciągu jednorącz||wios|w|c','Wiosłowanie w leżeniu na ławce||wios|h|c','Wiosłowanie Pendlay||wios|s|c','Wiosłowanie z gumą oporową|r|wios|g|c','Australijskie podciąganie (wiosłowanie odwrotne)|r|wios|d|c','Martwy ciąg||mc|s|cp','Hiperekstensje na ławce 45°||mc|m|p','Martwy ciąg sumo||mc|s|c','Martwy ciąg z trap bar||mc|s|c','Rack pull (martwy ciąg z podwyższenia)||mc|s|c','Skłony ze sztangą na karku („dzień dobry”)||mc|s|c','Hiperekstensje z obciążeniem||mc|m|','Pullover na wyciągu||prost|w|p','Pullover ze sztangą w leżeniu||prost|s|','Pullover z hantlem w leżeniu||prost|h|','Pullover na maszynie||prost|m|','Szrugsy (wznosy barków)||kapt|s|p','Szrugsy z hantlami||kapt|h|p','Szrugsy na maszynie lub suwnicy Smitha||kapt|m|']},
+ {k:'biceps',l:'Biceps',ex:['Uginanie ramion ze sztangą stojąc||klas|s|p','Uginanie ramion z hantlami z supinacją||klas|h|p','Uginanie ramion na wyciągu dolnym||klas|w|p','Uginanie ramion ze sztangą łamaną||klas|s|p','Uginanie ramion z hantlami naprzemiennie||klas|h|','Uginanie ramion na maszynie||klas|m|','Uginanie ramion z kettlebell||klas|k|','Uginanie ramion z gumą|r|klas|g|','Uginanie młotkowe z hantlami||mlot|h|p','Uginanie młotkowe z liną na wyciągu||mlot|w|','Uginanie młotkowe w poprzek tułowia||mlot|h|','Uginanie ramion ze sztangą na modlitewniku||izol|s|p','Uginanie ramienia w podporze o kolano||izol|h|p','Uginanie ramienia z hantlem na modlitewniku||izol|h|','Uginanie ramion na modlitewniku na maszynie||izol|m|','Uginanie ramion na modlitewniku z wyciągiem||izol|w|','Uginanie ramion w leżeniu przodem na skosie (spider curl)||izol|h|','Uginanie ramion z hantlami na ławce skośnej||skos|h|p','Uginanie ramienia na wyciągu tyłem do wyciągu||skos|w|','Uginanie ramion na wyciągu górnym (ramiona w bok)||skos|w|']},
+ {k:'triceps',l:'Triceps',ex:['Prostowanie ramion na wyciągu górnym||wyc|w|p','Prostowanie ramion na wyciągu z liną||wyc|w|p','Prostowanie ramienia z hantlem w opadzie||wyc|h|p','Prostowanie ramion na wyciągu podchwytem||wyc|w|','Prostowanie ramienia jednorącz na wyciągu||wyc|w|','Prostowanie ramion na maszynie||wyc|m|','Prostowanie ramion z gumą w dół|r|wyc|g|','Wyciskanie francuskie hantla jednorącz siedząc||nad|h|p','Prostowanie ramion z hantlem oburącz nad głową||nad|h|p','Prostowanie ramion nad głową z liną na wyciągu||nad|w|p','Wyciskanie francuskie sztangi siedząc||nad|s|','Wyciskanie francuskie sztangi leżąc||fr|s|p','Wyciskanie francuskie hantla leżąc||fr|h|p','Wyciskanie francuskie hantli leżąc (oburącz)||fr|h|','Prostowanie ramion leżąc na wyciągu||fr|w|','Wyciskanie sztangi wąsko na ławce płaskiej||wycisk|s|cp','Pompki na poręczach (dipy)|r|wycisk|d|cp','Pompki w podporze tyłem|r|wycisk|c|cp','Pompki diamentowe|r|wycisk|c|c','Wyciskanie hantli wąsko chwytem neutralnym||wycisk|h|c','Dipy na maszynie||wycisk|m|c']},
+ {k:'przedr',l:'Przedramiona',ex:['Uginanie nadgarstków podchwytem siedząc||zgin|s|p','Uginanie nadgarstków nachwytem siedząc||zgin|s|p','Uginanie nadgarstków z hantlami||zgin|h|','Uginanie nadgarstków za plecami||zgin|s|','Uginanie ramion ze sztangą nachwytem||nach|s|p','Uginanie ramion nachwytem na modlitewniku||nach|s|','Uginanie ramion nachwytem z hantlami||nach|h|','Spacer farmera||chwyt|h|p','Zwis na drążku|t|chwyt|d|p','Zwijanie linki z ciężarkiem||chwyt|s|']},
+ {k:'brzuch',l:'Brzuch',ex:['Spięcia brzucha leżąc|r|zgiecie|c|p','Skłony z linką wyciągu klęcząc (allahy)||zgiecie|w|p','Spięcia brzucha na maszynie||zgiecie|m|p','Skłony tułowia na ławce skośnej (głową w dół)|r|zgiecie|c|','Skłony z linką wyciągu siedząc||zgiecie|w|','Spięcia brzucha na piłce|r|zgiecie|c|','Scyzoryki|r|zgiecie|c|','Rolowanie kółka (ab wheel)|r|zgiecie|c|','Unoszenie nóg w zwisie|r|nogi|d|p','Unoszenie kolan w zwisie|r|nogi|d|p','Unoszenie nóg w podporze|r|nogi|d|p','Unoszenie nóg leżąc|r|nogi|c|p','Unoszenie nóg leżąc na ławce skośnej|r|nogi|c|','Odwrotne spięcia brzucha|r|nogi|c|','Plank|t|stab|c|p','Plank boczny|t|stab|c|p','Martwy robak (dead bug)|r|stab|c|p','Wytrzymanie łódeczki (hollow hold)|t|stab|c|','Pallof press na wyciągu||stab|w|','Spacer walizkowy (jednorącz)||stab|h|','Skłony boczne z hantlem||rot|h|p','Rąbanie drwala na wyciągu||rot|w|p','Skręty tułowia|r|rot|c|','Russian twist|r|rot|c|','Russian twist z obciążeniem||rot|s|']},
+ {k:'nogi',l:'Uda i pośladki',ex:['Przysiady ze sztangą na barkach||przys|s|cp','Prasa nóg||przys|m|cp','Przysiady przednie||przys|s|cp','Przysiady na suwnicy skośnej||przys|m|cp','Przysiady goblet z hantlem||przys|h|cp','Hack-przysiady||przys|m|c','Przysiady na suwnicy Smitha||przys|m|c','Przysiady goblet z kettlebell||przys|k|c','Przysiady z gumą|r|przys|g|c','Przysiady bez obciążenia|r|przys|c|c','Wykroki||jedn|h|cp','Przysiad bułgarski||jedn|h|cp','Wchodzenie na podest z hantlami||jedn|h|cp','Wykroki wsteczne||jedn|h|c','Wykroki chodzone||jedn|h|c','Wykroki ze sztangą||jedn|s|c','Wykroki w bok||jedn|h|c','Prasa nóg jednonóż||jedn|m|c','Przysiad na jednej nodze do ławki|r|jedn|c|c','Martwy ciąg rumuński||zaw|s|cp','Martwy ciąg rumuński z hantlami||zaw|h|cp','Martwy ciąg na prostych nogach||zaw|s|c','Martwy ciąg rumuński na jednej nodze||zaw|h|c','Swing kettlebell||zaw|k|c','Martwy ciąg rumuński z gumą|r|zaw|g|c','Hip thrust||pos|s|cp','Odwodzenie nogi w tył na wyciągu||pos|w|p','Odwodzenie nóg na maszynie||pos|m|p','Hip thrust na maszynie||pos|m|c','Unoszenie bioder leżąc (mostek)|r|pos|c|c','Kopnięcia w tył na maszynie||pos|m|','Przyciąganie liny między nogami (pull-through)||pos|w|','Odwodzenie nóg z gumą|r|pos|g|','Prostowanie nóg na maszynie||izol|m|p','Uginanie nóg leżąc na maszynie||izol|m|p','Uginanie nóg siedząc na maszynie||izol|m|p','Przywodzenie nóg na maszynie||izol|m|p','Uginanie nóg z hantlem leżąc||izol|h|','Uginanie nóg na wyciągu stojąc||izol|w|','Nordyckie uginanie nóg|r|izol|c|','Syzyfki|r|izol|c|']},
+ {k:'lydki',l:'Łydki',ex:['Wspięcia na palce stojąc||stoj|m|p','Wspięcia na palce na suwnicy||stoj|m|p','Wspięcia na palce jednonóż z hantlem||stoj|h|p','Ośle wspięcia||stoj|m|','Wspięcia na palce na hack-maszynie||stoj|m|','Wspięcia na palce na suwnicy Smitha||stoj|m|','Wspięcia na palce bez obciążenia|r|stoj|c|','Wspięcia na palce siedząc||siedz|m|p','Wspięcia na palce siedząc z hantlami||siedz|h|','Odwrotne wspięcia (piszczele)||piszcz|c|']},
+ {k:'dom',l:'W domu (bez sprzętu)',ex:['Przysiady bez obciążenia|r|nogi|c|cp','Wykroki bez obciążenia|r|nogi|c|cp','Przysiad bułgarski bez obciążenia|r|nogi|c|c','Unoszenie bioder leżąc (mostek)|r|nogi|c|c','Wspięcia na palce|r|nogi|c|p','Pompki klasyczne|r|push|c|cp','Pompki na krzesłach|r|push|c|c','Pompki w podporze tyłem|r|push|c|c','Pompki pike (szczupak)|r|push|c|c','Pompki w staniu na rękach|r|push|c|c','Unoszenie tułowia leżąc przodem|r|pull|c|p','Rozciąganie ekspandera przed sobą|r|pull|g|p','Uginanie ramienia z ekspanderem|r|pull|g|p','Wiosłowanie z gumą oporową|r|pull|g|c','Wiosłowanie odwrotne pod stołem|r|pull|c|c','Brzuszki|r|core|c|p','Plank|t|core|c|p','Nożyce leżąc|r|core|c|']},
  {k:'inne',l:'Inne / własne',ex:[]}
 ];
 const exName=s=>s.split('|')[0],exUnit=s=>({r:'reps',t:'time'})[s.split('|')[1]]||'kg';
+/* katalog: 'Nazwa|jednostka|ruch|sprzęt|flagi' – c: wielostawowe, p: podstawowe (do losowania planu) */
+const exF=s=>String(s).split('|'),exMv=s=>exF(s)[2]||'',exEq=s=>exF(s)[3]||'',exFl=s=>exF(s)[4]||'';
+const exComp=s=>exFl(s).includes('c'),exPop=s=>exFl(s).includes('p');
+const EQ={s:'Sztanga',h:'Hantle',m:'Maszyna',w:'Wyciąg',k:'Kettlebell',g:'Guma',d:'Drążek, poręcze',c:'Bez sprzętu'};
+const EXMV={barki:[['wycisk','Wyciskanie nad głowę'],['bok','Wznosy bokiem'],['przod','Wznosy w przód'],['tyl','Tył barków'],['pion','Podciąganie wzdłuż tułowia']],klatka:[['plasko','Wyciskanie płasko'],['skos','Na skosie w górę'],['dol','Na skosie w dół'],['rozp','Rozpiętki i krzyżowanie'],['pomp','Pompki i dipy']],plecy:[['pion','Przyciąganie z góry'],['wios','Wiosłowanie'],['mc','Martwy ciąg i prostowniki'],['prost','Pullover i proste ramiona'],['kapt','Kaptury (szrugsy)']],biceps:[['klas','Klasyczne uginanie'],['mlot','Chwyt młotkowy'],['izol','Modlitewnik i w podporze'],['skos','Ramię za tułowiem']],triceps:[['wyc','Prostowanie w dół'],['nad','Nad głową'],['fr','Francuskie leżąc'],['wycisk','Wąsko, dipy i pompki']],przedr:[['zgin','Nadgarstki'],['nach','Uginanie nachwytem'],['chwyt','Chwyt i noszenie']],brzuch:[['zgiecie','Spięcia i skłony'],['nogi','Unoszenie nóg'],['stab','Plank i stabilizacja'],['rot','Skręty i boki']],nogi:[['przys','Przysiady i prasa'],['jedn','Wykroki i jednonóż'],['zaw','Martwy ciąg i zawias'],['pos','Pośladki'],['izol','Maszyny izolowane']],lydki:[['stoj','Stojąc'],['siedz','Siedząc'],['piszcz','Piszczele']],dom:[['nogi','Nogi i pośladki'],['push','Pchanie'],['pull','Przyciąganie'],['core','Brzuch']]};
 const partOf=k=>PARTS.find(p=>p.k===k);
 const DEFAULT_PART={a1:'plecy',a2:'klatka',a3:'nogi',a4:'plecy',a5:'barki',a6:'brzuch',b1:'plecy',b2:'barki',b3:'nogi',b4:'nogi',b5:'barki',b6:'brzuch',c1:'plecy',c2:'klatka',c3:'plecy',c4:'plecy',c5:'plecy',c6:'biceps',c7:'triceps'};
 function guessPart(e){
@@ -860,7 +901,7 @@ function stepW(i,d){const x=db.active.ex[i],dn=x.sets.filter(s=>s.done),und=x.se
 /* dodatkowe ćwiczenie tylko na dzisiejszy trening (nie trafia do planu) */
 let xf=null;
 function extraForm(){
- if(!xf||xf.swap!=null)return`<button class="btn sec" style="margin-top:14px" onclick="xf={part:'',name:'',own:false,sets:3};render();setTimeout(()=>{const e=$('#xfP');if(e){e.scrollIntoView({block:'center'});e.focus()}},30)">+ Dodaj ćwiczenie (tylko na dziś)</button>`;
+ if(!xf||xf.swap!=null)return`<button class="btn sec" style="margin-top:14px" onclick="xf={part:'',name:'',own:false,sets:3};render();setTimeout(()=>{const e=$('#xfP');if(e){e.scrollIntoView({block:'center'})}xfPick()},30)">+ Dodaj ćwiczenie (tylko na dziś)</button>`;
  return xForm()}
 const XR={time:[30,45],reps:[10,15],kg:[8,12]};
 /* jednostka wybranego ćwiczenia; zakres ustawiony dla innej jednostki wraca do domyślnego (albo do celu zamienianego) */
@@ -871,12 +912,11 @@ function xfRange(sw){const u=xfUnit();if(xf.mu===u)return u;xf.mu=u;
 function xForm(){
  const L=exList(xf.part).map(exName),P=partOf(xf.part),sw=xf.swap!=null?db.active.ex[xf.swap]:null,u=xfRange(sw);
  return`<div class="card xform" id="xform"><div class="ex-h">${sw?'Zamień: '+esc(sw.name):'Dodatkowe ćwiczenie'}</div><div class="mut" style="font-size:13px">${sw?'Zamiana tylko w dzisiejszym treningu – plan zostaje bez zmian.':'Zapisze się tylko w dzisiejszym treningu – plan zostaje bez zmian.'}</div>
- <div class="expick" style="margin-top:8px"><label>Partia<select id="xfP" onchange="xf.part=this.value;const L=exList(this.value);xf.own=!L.length;xf.name=L.length?exName(L[0]):'';render()">${P?'':'<option value="" selected disabled>Wybierz partię…</option>'}${PARTS.map(p=>`<option value="${p.k}" ${p.k===xf.part?'selected':''}>${p.l}</option>`).join('')}</select></label>
- <label>Ćwiczenie<select id="xfE" ${P?'':'disabled'} onchange="if(this.value==='__own'){xf.own=true;xf.name=''}else{xf.own=false;xf.name=this.value}render()">${P?L.map(n=>`<option value="${esc(n)}" ${!xf.own&&n===xf.name?'selected':''}>${esc(n)}</option>`).join('')+`<option value="__own" ${xf.own?'selected':''}>✎ Wpisz własne…</option>`:'<option>Najpierw wybierz partię</option>'}</select></label></div>
- ${xf.own?`<input class="ex-own" id="xfN" value="${esc(xf.name)}" placeholder="Nazwa ćwiczenia" oninput="xf.name=this.value">`:''}
+ <button class="exbtn" id="xfP" style="margin-top:8px" onclick="xfPick()"><span class="sp"><small>${P?esc(P.l):'Partia i ćwiczenie'}</small><b>${xf.name?esc(xf.name):'Wybierz ćwiczenie'}</b></span><span class="lk">Zmień ›</span></button>
  <div class="pgrid" style="grid-template-columns:1fr 1fr 1fr"><label>Serie<input id="xfS" inputmode="numeric" value="${xf.sets}" oninput="xf.sets=this.value"></label><label>${u==='time'?'Sekundy od':'Powt. od'}<input id="xfMin" inputmode="numeric" value="${xf.min}" oninput="xf.min=this.value"></label><label>do<input id="xfMax" inputmode="numeric" value="${xf.max}" oninput="xf.max=this.value"></label></div>
  <div class="row" style="margin-top:12px"><button class="btn sec" onclick="xf=null;render()">Anuluj</button><button class="btn" onclick="addExtra()">${sw?'Zamień':'Dodaj'}</button></div></div>`;
 }
+async function xfPick(){const r=await pickEx(xf.part,xf.name,xf.swap!=null?'Zamień: '+db.active.ex[xf.swap].name:'Dodatkowe ćwiczenie');if(!r||!xf)return;xf.part=r.part;xf.name=r.name;xf.own=r.own;render();setTimeout(()=>underBar($('#xform'),true),30)}
 function addExtra(){
  const a=db.active,n=(xf.name||'').trim(),sets=Math.min(10,Math.max(1,parseInt(xf.sets)||3));
  if(!xf.part){note('Wybierz partię.');return}if(!n){note('Wybierz albo wpisz nazwę ćwiczenia.');return}
@@ -897,10 +937,25 @@ function addExtra(){
 async function exMenu(i){const x=db.active.ex[i],{cur,T}=wProg(),later=cur===i&&T.length>1,now=!exFin(x)&&cur!==i;
  const k0=await sheet(x.name,[...(later?[{l:'Zrób później – maszyna zajęta'}]:now?[{l:'Zrób teraz'}]:[]),{l:'Zamień na inne ćwiczenie (tylko dziś)'},{l:'Usuń z dzisiejszego treningu',bad:true}]);
  if(k0==null||k0<0)return;if(later||now){if(k0===0){later?doLater(i):doNow(i);return}}const k=(later||now)?k0-1:k0;
- if(k===0){const pe=!x.extra&&findEx(x.id),part=x.part||(pe&&pe.part)||'',L=exList(part);
-  xf={part,name:L.length?exName(L[0]):'',own:part?!L.length:false,sets:x.sets.length,swap:i};render();
-  setTimeout(()=>underBar($('#xform'),true),30)}
+ if(k===0)swapMenu(i);
  else if(k===1)delWEx(i)}
+/* zamiana: 3–4 ćwiczenia z tym samym ruchem (najpierw robione wcześniej i inny sprzęt), potem cały katalog partii */
+function swapSugg(i){const a=db.active,x=a.ex[i],pe=!x.extra&&findEx(x.id),part=x.part||(pe&&pe.part)||guessPart(x),L=exList(part),raw=L.find(r=>exName(r)===x.name),mv=raw?exMv(raw):'',eq0=raw?exEq(raw):'';
+ const inW=new Set(a.ex.map(e=>exKey(e)));
+ const sc=r=>(lastFor(null,exName(r))?4:0)+(exPop(r)?2:0)+(exEq(r)!==eq0?1:0)+(exUnit(r)===x.unit?1:0);
+ const L2=L.filter(r=>(mv?exMv(r)===mv:exPop(r))&&!inW.has(exName(r).trim().toLowerCase())).sort((p,q)=>sc(q)-sc(p)).slice(0,4);return{part,L:L2,mv}}
+function swapTo(i,part,name,own){const x=db.active.ex[i];xf={part,name,own:!!own,sets:x.sets.length,swap:i};xfRange(x);addExtra()}
+function swapMenu(i){const x=db.active.ex[i],{part,L,mv}=swapSugg(i),P=partOf(part),g=mv&&(EXMV[part]||[]).find(m=>m[0]===mv);
+ const el=document.createElement('div');el.id='sheet';
+ el.innerHTML=`<div class="box"><div class="grp sw"><div class="t"><b>Zamiast: ${esc(x.name)}</b>${g?`<br>Ten sam ruch – ${esc(g[1].toLowerCase())}. Tylko dziś, plan bez zmian.`:'Tylko dziś, plan bez zmian.'}</div>
+ ${L.map((r,j)=>{const n=exName(r),last=exLast(n);return`<button class="sug" data-j="${j}"><span class="sp"><b>${esc(n)}</b><small>${EQ[exEq(r)]||''}${last?' · ostatnio '+esc(last):' · pierwszy raz'}</small></span><span class="lk">Wybierz</span></button>`}).join('')}
+ <button data-a="all">Wszystkie ćwiczenia – ${esc(P?P.l.toLowerCase():'katalog')}</button><button data-a="form">Zamień i ustaw serie lub powtórzenia</button></div><div class="grp"><button class="cx" data-a="x">Anuluj</button></div></div>`;
+ const done=()=>el.remove();
+ el.onclick=async e=>{const b=e.target.closest('button');if(!b){if(e.target===el)done();return}done();
+  if(b.dataset.j!=null){const r=L[+b.dataset.j];swapTo(i,part,exName(r),false)}
+  else if(b.dataset.a==='all'){const r=await pickEx(part,x.name,'Zamiast: '+x.name);if(r)swapTo(i,r.part,r.name,r.own)}
+  else if(b.dataset.a==='form'){xf={part,name:L.length?exName(L[0]):'',own:false,sets:x.sets.length,swap:i};render();setTimeout(()=>underBar($('#xform'),true),30)}};
+ document.body.appendChild(el)}
 async function delWEx(i){const x=db.active.ex[i],d=x.sets.filter(s=>s.done).length;
  if(await ask(`Usunąć „${x.name}” z dzisiejszego treningu?${d?` Zrobione serie (${d}) też nie zostaną zapisane.`:''} Plan zostaje bez zmian.`,'Usuń',true)){const a=db.active;if(i>0&&a.ex[i-1].ss)delete a.ex[i-1].ss;a.ex.splice(i,1);view.xo={};xf=null;save();render()}}
 function exCard(x,i){
@@ -1415,8 +1470,9 @@ const GEN={
 const rngOf=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 /* zamiennik dla miejsca w szablonie: ta sama partia i jednostka; ciężkie (pierwsze 3) z czołówki listy partii, lżejsze spoza niej */
 function swapEx(part,raw,heavy,used,taken,rnd){
- const P=partOf(part);if(!P)return raw;const u=exUnit(raw),L=P.ex.filter(r=>exUnit(r)===u);
- let pool=heavy?L.slice(0,5):(L.length>6?L.slice(3):L);if(!pool.some(r=>exName(r)===exName(raw)))pool=[...pool,raw];
+ const P=partOf(part);if(!P)return raw;raw=P.ex.find(r=>exName(r)===exName(raw))||raw;const u=exUnit(raw),mv=exMv(raw);
+ /* losowanie tylko w tym samym ruchu (np. wiosłowanie na inne wiosłowanie) i spośród podstawowych ćwiczeń */
+ let pool=P.ex.filter(r=>exUnit(r)===u&&exPop(r)&&(!mv||exMv(r)===mv)&&(!heavy||exComp(r)===exComp(raw)));if(!pool.some(r=>exName(r)===exName(raw)))pool=[...pool,raw];
  pool=pool.filter(r=>!used.has(exName(r)));if(!pool.length)return raw;
  const fresh=pool.filter(r=>!taken.has(exName(r)));const src=fresh.length?fresh:pool;return src[Math.floor(rnd()*src.length)]}
 function genPlan(days,place,goal,seed){
@@ -1572,7 +1628,7 @@ async function wPart(wi,k){const w=db.plan[wi],n=w.ex.filter(e=>e.part===k).leng
  else{L.push(k);view.wo=k}render()}
 function wOpen(k){view.wo=view.wo===k?null:k;render()}
 function wNewEx(w,k,r){const big=['klatka','plecy','barki','nogi'],e={id:'x'+Date.now()+'_'+w.ex.length,name:exName(r),part:k,unit:exUnit(r)};
- setReps(e,!w.ex.length,big.includes(k)&&e.unit==='kg'&&exList(k).slice(0,4).includes(r),(db.profile||{}).goal);autoVid(e);return e}
+ setReps(e,!w.ex.length,big.includes(k)&&e.unit==='kg'&&exComp(r),(db.profile||{}).goal);autoVid(e);return e}
 function wTog(wi,k,i){const w=db.plan[wi],r=exList(k)[i];if(!r)return;const n=exName(r),j=w.ex.findIndex(e=>e.part===k&&e.name===n);
  if(j>=0){w.ex.splice(j,1);if(view.pe&&!w.ex.some(e=>e.id===view.pe))view.pe=null}else w.ex.push(wNewEx(w,k,r));save();render()}
 function wAddOwn(wi,k){const w=db.plan[wi],el=$('#wown_'+k),n=(el&&el.value||'').trim();if(!n)return;if(!exList(k).map(exName).includes(n))addCustom(k,n,'kg');
@@ -1584,10 +1640,16 @@ function wPartsCard(wi){const w=db.plan[wi],sel=wParts(w),pos=(k,n)=>w.ex.findIn
  if(other)h+=`<div class="mut" style="font-size:13px;margin-top:6px">+ ${other} ${plf(other,'ćwiczenie','ćwiczenia','ćwiczeń')} z partii „Inne / własne” – znajdziesz ${other===1?'je':'je'} na liście poniżej.</div>`;
  if(sel.length)h+=sel.map(k=>{const L=exList(k),n=w.ex.filter(e=>e.part===k).length,op=view.wo===k;
   return`<div class="nw-part"><button class="nw-ph" onclick="wOpen('${k}')"><span class="sp">${esc(partOf(k).l)}</span><span class="mut">${n?n+' w treningu':'wybierz'}</span><span class="mut">${op?'▴':'▾'}</span></button>
-  ${op?`<div class="nw-list">${L.map((r,i)=>{const j=pos(k,exName(r));return`<button class="nw-ex ${j>=0?'on':''}" onclick="wTog(${wi},'${k}',${i})"><span class="nw-c">${j>=0?j+1:''}</span><span class="sp">${esc(exName(r))}${((db.custom||{})[k]||[]).includes(r)?' <small class="mut">★</small>':''}</span>${exUnit(r)!=='kg'?`<small class="mut">${exUnit(r)==='time'?'na czas':'bez ciężaru'}</small>`:''}</button>`}).join('')}
+  ${op?`<div class="nw-list">${mvList(k,r=>pos(k,exName(r)),i=>`wTog(${wi},'${k}',${i})`)}
    <div class="row" style="gap:8px;margin-top:8px"><input id="wown_${k}" class="sp" placeholder="Brakuje? Wpisz własne ćwiczenie" onkeydown="if(event.key==='Enter')wAddOwn(${wi},'${k}')"><button class="btn sec" style="width:auto;padding:10px 14px" onclick="wAddOwn(${wi},'${k}')">Dodaj</button></div></div>`:''}</div>`}).join('');
  else h+=`<div class="mut" style="font-size:13px;margin-top:8px">Zaznacz partie – pojawi się lista ćwiczeń do wyboru.</div>`;
  return h+`</div>`}
+/* lista ćwiczeń partii z zaznaczaniem: najpierw ruchy (zakładki z liczbą wybranych), pod spodem wersje wybranego ruchu */
+function mvPick(k,m){view.wmv=view.wmv||{};view.wmv[k]=m;render()}
+function mvList(k,posOf,call){const G=exGroups(k);view.wmv=view.wmv||{};
+ const cnt=g=>g.it.filter(x=>posOf(x.r)>=0).length,g=G.find(x=>x.m===view.wmv[k])||G.find(x=>cnt(x))||G[0];if(!g)return'';
+ const row=x=>{const r=x.r,j=posOf(r);return`<button class="nw-ex ${j>=0?'on':''}" onclick="${call(x.i)}"><span class="nw-c">${j>=0?j+1:''}</span><span class="sp">${esc(exName(r))}${((db.custom||{})[k]||[]).includes(r)?' <small class="mut">★</small>':''}</span><small class="mut">${exUnit(r)==='time'?'na czas':exEq(r)?EQ[exEq(r)]:exUnit(r)==='reps'?'bez ciężaru':''}</small></button>`};
+ return(G.length>1?`<div class="mvtabs">${G.map(x=>{const c=cnt(x);return`<button class="${x===g?'on':''}" onclick="mvPick('${k}','${x.m}')">${esc(x.l)}${c?` <i>${c}</i>`:''}</button>`}).join('')}</div>`:'')+g.it.map(row).join('')}
 /* ---- nowy trening: własny albo wygenerowany z wybranych partii ---- */
 const shortPart=k=>({klatka:'Klatka',nogi:'Nogi',dom:'W domu',inne:'Inne'})[k]||(partOf(k)||{l:''}).l;
 const NW_PARTS=['klatka','plecy','barki','biceps','triceps','nogi','lydki','brzuch','przedr','dom'];
@@ -1605,7 +1667,7 @@ function nwMv(i,d){const a=view.nw.sel,j=i+d;if(j<0||j>=a.length)return;[a[i],a[
 /* zmiany wpisane ręcznie (serie, powtórzenia, rodzaj…) trzymamy osobno, żeby przetrwały przestawianie i dodawanie kolejnych ćwiczeń */
 function nwOwnEx(){const s=view.nw,goal=(db.profile||{}).goal,t0=Date.now(),big=['klatka','plecy','barki','nogi'];s.ov=s.ov||{};
  return s.sel.map((x,i)=>{const key=x.part+'|'+exName(x.raw),e={id:'n'+t0+'_'+i,key,name:exName(x.raw),part:x.part,unit:exUnit(x.raw)};
-  setReps(e,i===0,big.includes(x.part)&&e.unit==='kg'&&exList(x.part).slice(0,4).includes(x.raw),goal);autoVid(e);return Object.assign(e,s.ov[key]||{})})}
+  setReps(e,i===0,big.includes(x.part)&&e.unit==='kg'&&exComp(x.raw),goal);autoVid(e);return Object.assign(e,s.ov[key]||{})})}
 const nwList=()=>view.nw.step==='own'?nwOwnEx():view.nw.ex;
 const nwKey=e=>e.key||e.id;
 function nwOpenEx(h){view.nw.pe=view.nw.pe===h?null:h;render()}
@@ -1655,7 +1717,7 @@ function nwCard(){const s=view.nw;
   if(!s.parts.length)h+=`<div class="mut" style="margin-top:12px">Zaznacz partie – pojawi się lista ćwiczeń do wyboru.</div><button class="link" style="margin-top:10px" onclick="nwEmpty()">albo utwórz pusty trening</button>`;
   else{h+=`<div class="ob-q" style="margin-top:14px">Zaznacz ćwiczenia</div>`+s.parts.map(k=>{const L=exList(k),n=s.sel.filter(x=>x.part===k).length,op=s.open===k;
     return`<div class="nw-part"><button class="nw-ph" onclick="nwOpen('${k}')"><span class="sp">${esc(partOf(k).l)}</span><span class="mut">${n?n+' '+plf(n,'wybrane','wybrane','wybranych'):'wybierz'}</span><span class="mut">${op?'▴':'▾'}</span></button>
-    ${op?`<div class="nw-list">${L.map((r,i)=>{const j=s.sel.findIndex(x=>x.part===k&&x.raw===r);return`<button class="nw-ex ${j>=0?'on':''}" onclick="nwTog('${k}',${i})"><span class="nw-c">${j>=0?j+1:''}</span><span class="sp">${esc(exName(r))}${(db.custom[k]||[]).includes(r)?' <small class="mut">★</small>':''}</span>${exUnit(r)!=='kg'?`<small class="mut">${exUnit(r)==='time'?'na czas':'bez ciężaru'}</small>`:''}</button>`}).join('')}
+    ${op?`<div class="nw-list">${mvList(k,r=>s.sel.findIndex(x=>x.part===k&&x.raw===r),i=>`nwTog('${k}',${i})`)}
      <div class="row" style="gap:8px;margin-top:8px"><input id="nwown_${k}" class="sp" placeholder="Brakuje? Wpisz własne ćwiczenie" onkeydown="if(event.key==='Enter')nwAddOwn('${k}')"><button class="btn sec" style="width:auto;padding:10px 14px" onclick="nwAddOwn('${k}')">Dodaj</button></div></div>`:''}</div>`}).join('');
    if(ex.length)h+=`<div class="ob-q" style="margin-top:16px">Twój trening · ${ex.length} ${plf(ex.length,'ćwiczenie','ćwiczenia','ćwiczeń')}</div>
     <div class="mut" style="font-size:13px;margin:-2px 0 6px">Dotknij ćwiczenia, żeby zmienić serie, powtórzenia, kolejność albo link do filmu.</div>${nwRows(ex)}
@@ -2018,7 +2080,40 @@ async function resetApp(){
 const unitSuf=u=>u==='reps'?'|r':u==='time'?'|t':'';
 function exList(k){const P=partOf(k);return P?[...P.ex,...((db.custom||{})[k]||[])]:[]}
 function addCustom(k,name,unit){db.custom=db.custom||{};const l=db.custom[k]=db.custom[k]||[];if(!exList(k).map(exName).includes(name))l.push(name+unitSuf(unit))}
-function exPicker(wi,ei,e){
+/* grupy ćwiczeń partii według ruchu; własne (bez ruchu) na końcu */
+function exGroups(k){const M=(EXMV[k]||[]).map(([m,l])=>({m,l,it:[]})),own={m:'own',l:'Własne i inne',it:[]};
+ exList(k).forEach((r,i)=>{(M.find(g=>g.m===exMv(r))||own).it.push({r,i})});M.forEach(g=>g.it.sort((a,b)=>exPop(b.r)-exPop(a.r)));return[...M,own].filter(g=>g.it.length)}
+const exLast=n=>{const l=lastFor(null,n);if(!l)return'';const q=bestSet(l.sets.map(x=>({w:x.w,r:x.r})),l.unit||'kg');return q?recTxt(q,l.unit||'kg'):''};
+/* okno wyboru: partia → ruch → wersja; zwraca {part,name,unit,own} albo null */
+let ep=null;
+function pickEx(part,cur,title){return new Promise(res=>{ep={part:part&&partOf(part)&&part!=='inne'?part:(part==='inne'?'inne':''),mv:null,q:'',cur:cur||'',title,res};
+ if(ep.part&&cur){const r=exList(ep.part).find(x=>exName(x)===cur);if(r)ep.mv=exMv(r)||'own'}
+ const el=document.createElement('div');el.id='epick';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');document.body.appendChild(el);document.body.classList.add('noscroll');epDraw()})}
+function epClose(v){const el=$('#epick');if(el)el.remove();document.body.classList.remove('noscroll');const r=ep&&ep.res;ep=null;if(r)r(v)}
+function epSet(k,v){ep[k]=v;if(k==='part'){ep.mv=null;ep.q=''}epDraw();const b=$('#epick .epb');if(b)b.scrollTop=0}
+function epGo(part,i){const r=exList(part)[i];epClose({part,name:exName(r),unit:exUnit(r),own:false})}
+function epOwn(){const n=($('#epOwn')||{}).value||'';if(!n.trim()){note('Wpisz nazwę ćwiczenia.');return}epClose({part:ep.part||'inne',name:n.trim(),unit:'kg',own:true})}
+function epItem(part,r,i){const n=exName(r),u=exUnit(r),eq=exEq(r),last=exLast(n),on=n===ep.cur;
+ return`<button class="epi ${on?'on':''}" onclick="epGo('${part}',${i})"><span class="sp"><b>${esc(n)}</b><small>${[last?`<span class="ok">ostatnio ${esc(last)}</span>`:u==='time'?'na czas':u==='reps'?'bez ciężaru':'',on?'wybrane teraz':''].filter(Boolean).join(' · ')}</small></span>${eq?`<span class="tg">${EQ[eq]}</span>`:''}</button>`}
+function epDraw(){const el=$('#epick');if(!el||!ep)return;const k=ep.part,P=partOf(k);let b='';
+ if(!P){b=`<div class="ept">Partia</div><div class="eptiles">${PARTS.filter(p=>p.k!=='inne'||exList('inne').length).map(p=>`<button onclick="epSet('part','${p.k}')"><b>${esc(p.l)}</b><small>${exList(p.k).length} ćwiczeń</small></button>`).join('')}</div>`}
+ else{const G=exGroups(k),q=ep.q.trim().toLowerCase();
+  b=`<div class="epparts">${PARTS.filter(p=>p.k!=='inne'||exList('inne').length).map(p=>`<button class="${p.k===k?'on':''}" onclick="epSet('part','${p.k}')">${esc(shortPart(p.k))}</button>`).join('')}</div>
+  <input class="eps" type="search" placeholder="Szukaj w: ${esc(P.l)}" value="${esc(ep.q)}" oninput="ep.q=this.value;epList()" aria-label="Szukaj ćwiczenia"><div id="epl"></div>`}
+ el.innerHTML=`<div class="epw"><div class="eph"><b>${esc(ep.title||'Wybierz ćwiczenie')}</b><button class="link" onclick="epClose(null)">Anuluj</button></div><div class="epb">${b}</div></div>`;
+ if(P){epList();const c=el.querySelector('.epparts .on');if(c)c.parentNode.scrollLeft=c.offsetLeft-c.parentNode.offsetWidth/2+c.offsetWidth/2}}
+function epList(){const l=$('#epl');if(!l||!ep)return;const k=ep.part,G=exGroups(k),q=ep.q.trim().toLowerCase();let h='';
+ if(q){const L=exList(k).map((r,i)=>({r,i})).filter(x=>exName(x.r).toLowerCase().includes(q));h=L.length?`<div class="eplst">${L.map(x=>epItem(k,x.r,x.i)).join('')}</div>`:`<div class="mut" style="margin:12px 2px">Nic nie znaleziono – możesz dodać własne ćwiczenie poniżej.</div>`}
+ else if(!ep.mv&&G.length>1){h=`<div class="ept">Jaki ruch?</div><div class="eptiles">${G.map(g=>{const has=g.it.some(x=>exName(x.r)===ep.cur);return`<button class="${has?'on':''}" onclick="epSet('mv','${g.m}')"><b>${esc(g.l)}</b><small>${g.it.length} ${plf(g.it.length,'wersja','wersje','wersji')}${has?' · teraz':''}</small></button>`}).join('')}</div>`}
+ else{const g=G.find(x=>x.m===ep.mv)||G[0];if(g)h=`${G.length>1?`<button class="epbc" onclick="epSet('mv',null)">‹ Ruchy</button><div class="ept" style="margin-top:2px">${esc(g.l)}</div>`:''}<div class="eplst">${g.it.map(x=>epItem(k,x.r,x.i)).join('')}</div>`}
+ h+=`<div class="epown"><input id="epOwn" placeholder="Brakuje? Wpisz własne ćwiczenie" onkeydown="if(event.key==='Enter')epOwn()"><button class="btn sec" onclick="epOwn()">Dodaj</button></div>`;
+ l.innerHTML=h}
+/* Plan: przycisk z obecnym ćwiczeniem otwiera wybór */
+async function planPick(wi,ei){const e=db.plan[wi].ex[ei];const r=await pickEx(e.part,e.name==='Nowe ćwiczenie'?'':e.name,'Ćwiczenie w treningu');if(!r)return;
+ const x=db.plan[wi]&&db.plan[wi].ex[ei];if(!x)return;if(r.own)addCustom(r.part,r.name,x.unit||'kg');else x.unit=r.unit;x.part=r.part;x.name=r.name;x.own=false;autoVid(x,true);save();render()}
+function exPicker(wi,ei,e){const P=partOf(e.part),raw=P?exList(e.part).find(r=>exName(r)===e.name):null,g=raw&&(EXMV[e.part]||[]).find(m=>m[0]===exMv(raw));
+ return`<button class="exbtn" onclick="planPick(${wi},${ei})"><span class="sp"><small>${P?esc(P.l)+(g?' · '+esc(g[1]):''):'Partia i ćwiczenie'}</small><b>${e.name&&e.name!=='Nowe ćwiczenie'?esc(e.name):'Wybierz ćwiczenie'}</b></span><span class="lk">Zmień ›</span></button>`}
+function exPickerOld(wi,ei,e){
  const P=partOf(e.part),list=exList(e.part).map(exName);const own=!!P&&(e.own||!list.includes(e.name));
  const id=`${wi}_${ei}`,mine=new Set(((db.custom||{})[e.part]||[]).map(exName));
  return`<div class="expick"><label>Partia<select id="ep_${id}" onchange="setPart(${wi},${ei},this.value)">${P?'':'<option value="" selected disabled>Wybierz partię…</option>'}${PARTS.map(p=>`<option value="${p.k}" ${p.k===e.part?'selected':''}>${p.l}</option>`).join('')}</select></label>
@@ -2047,7 +2142,7 @@ function mvW(wi,d){const a=db.plan,j=wi+d;if(j<0||j>=a.length)return;[a[wi],a[j]
 async function delW(wi){const w=db.plan[wi];
  if(db.active&&db.active.workout===w.id){note('Ten trening właśnie trwa. Najpierw go zakończ albo anuluj.');return}
  if(await ask(`Usunąć „${w.name}” z planu? Zrobione treningi zostaną w historii.`,'Usuń',true)){db.plan.splice(wi,1);cleanWeeks(db);save();render()}}
-function addEx(wi){const id='x'+Date.now();db.plan[wi].ex.push({id,name:'Nowe ćwiczenie',part:'',sets:3,min:8,max:12,unit:'kg'});view.pw=db.plan[wi].id;view.pe=id;save();render();
+function addEx(wi){const id='x'+Date.now();db.plan[wi].ex.push({id,name:'Nowe ćwiczenie',part:'',sets:3,min:8,max:12,unit:'kg'});view.pw=db.plan[wi].id;view.pe=id;save();render();setTimeout(()=>planPick(wi,db.plan[wi].ex.length-1),50);
  setTimeout(()=>{const el=$(`#ep_${wi}_${db.plan[wi].ex.length-1}`);if(el){el.scrollIntoView({block:'center'});el.focus()}},50)}
 async function exportD(){
  const name=`trening-kopia-${isoToday()}.json`;const file=new File([JSON.stringify(db)],name,{type:'application/json'});
@@ -2060,8 +2155,9 @@ async function importD(inp){const f=inp.files[0];inp.value='';if(!f)return;let d
 
 /* ---------- WERSJA I OKIENKO PO AKTUALIZACJI ----------
  Przy każdym wgraniu poprawek: podnieś APP_VERSION i dopisz zmiany na początku CHANGES. */
-const APP_VERSION='1.30';
+const APP_VERSION='1.31';
 const CHANGES=[
+ {v:'1.31',d:'2026-12-19',items:['Większy katalog: 252 ćwiczenia zamiast 116 – więcej wersji na hantle, maszyny, wyciągi, gumy i bez sprzętu.','Wybór ćwiczenia: najpierw ruch (np. wyciskanie na skosie, wiosłowanie), potem wersja ze sprzętem i Twoim ostatnim wynikiem. Jest też wyszukiwanie.','Zamiana w trakcie treningu: od razu 3–4 ćwiczenia z tym samym ruchem na innym sprzęcie – jedno dotknięcie, cel zostaje.','Losowany plan wymienia ćwiczenia tylko na ten sam ruch, więc trening zostaje zrównoważony.']},
  {v:'1.30',d:'2026-12-19',items:['Nowy rekord widać od razu: seria robi się złota z gwiazdką, a pod nią „Nowy rekord” z poprzednim wynikiem.','Po zapisaniu treningu: czas, serie, objętość wobec ostatniego razu, złota karta rekordów i przy każdym ćwiczeniu strzałka – lepiej, tak samo czy gorzej.','Postępy: rekord ćwiczenia, szacowane maksimum na 1 powtórzenie z wykresem i ostatnie treningi. W historii plakietki z liczbą rekordów.','Plan: własna przerwa dla ćwiczenia, superserie (dwa ćwiczenia na zmianę, przerwa po obu) i kafelki z czasem oraz datą ostatniego treningu.','Pomiary: zdjęcia sylwetki – pierwsze i ostatnie obok siebie. Zostają tylko w telefonie, kopię zrobisz w Ustawieniach.']},
  {v:'1.29',d:'2026-12-19',items:['Zamiana ćwiczenia w trakcie treningu przejmuje cel zamienianego (serie i zakres powtórzeń) – możesz go od razu zmienić w formularzu.','Zamienione i dodatkowe ćwiczenie pokazuje cel oraz wynik z ostatniego razu, także gdy robiłeś je w innym treningu z planu.']},
  {v:'1.28',d:'2026-12-19',items:['Trening: u góry ćwiczenie, które robisz teraz, pod nim krótka lista następnych, a zrobione spadają na dół w kolejności kończenia.','Maszyna zajęta? Dotknij „Zrób teraz” przy innym ćwiczeniu – wejdzie na górę, a zaczęte poczeka jako pierwsze następne. Plan zostaje bez zmian.','Pasek postępu wypełnia się od lewej, a pod nim widać nazwę bieżącego ćwiczenia i numer serii.','Ekranu nie da się już przypadkiem przybliżyć podwójnym dotknięciem ani szczypaniem.']},
