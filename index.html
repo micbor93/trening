@@ -631,8 +631,8 @@ const planW=id=>db.plan.find(w=>w.id===id);
 const findEx=id=>{for(const w of db.plan)for(const e of w.ex)if(e.id===id)return e;return null};
 
 /* ostatni zapisany trening z tym ćwiczeniem – zawsze najnowszy po dacie */
-function lastSess(id){let best=null,bx=null;for(const s of db.sessions){const x=s.ex.find(e=>e.id===id);if(x&&x.sets.length&&(!best||s.date>best.date)){best=s;bx=x}}return best?{s:best,x:bx}:null}
-function lastFor(id){const l=lastSess(id);return l?l.x:null}
+function lastSess(id,name){const nm=name&&name.trim().toLowerCase();let best=null,bx=null;for(const s of db.sessions){const x=s.ex.find(e=>e.id===id||(nm&&(e.name||'').trim().toLowerCase()===nm));if(x&&x.sets.length&&(!best||s.date>best.date)){best=s;bx=x}}return best?{s:best,x:bx}:null}
+function lastFor(id,name){const l=lastSess(id,name);return l?l.x:null}
 function setTxt(q,unit){if(!q)return'–';if(unit==='time')return(q.r??'–')+' s';if(unit==='reps')return String(q.r??'–');return`${fmt(q.w)||0} × ${q.r??'–'}`}
 function lastTxt(x,unit){const s=x.sets;if(unit==='time')return s.map(q=>(q.r??'–')+' s').join(', ');if(unit==='reps')return s.map(q=>q.r??'–').join(', ');
  const ws=[...new Set(s.map(q=>q.w))];if(ws.length===1)return `${fmt(ws[0])||0} kg × ${s.map(q=>q.r??'–').join(', ')}`;return s.map(q=>`${fmt(q.w)||0}×${q.r??'–'}`).join(', ')}
@@ -753,7 +753,7 @@ async function startW(id,slot){
  const w=planW(id);
  if(!w.ex.length){note(`${w.name} nie ma jeszcze ćwiczeń. Dodaj je w zakładce Plan.`);return}
  const wk=wkKey(mondayOf(Date.now()));if(typeof slot==='number')ensureWeek(wk);
- view.xo={};db.active={workout:id,slot:typeof slot==='number'?slot:null,week:wk,start:Date.now(),ex:w.ex.map(e=>{const last=lastFor(e.id);
+ view.xo={};db.active={workout:id,slot:typeof slot==='number'?slot:null,week:wk,start:Date.now(),ex:w.ex.map(e=>{const last=lastFor(e.id,e.name);
   return{id:e.id,name:e.name,unit:e.unit,sets:Array.from({length:e.sets},(_,i)=>{const ls=last?(last.sets[i]||last.sets[last.sets.length-1]):null;
    return{w:ls&&ls.w!=null?fmt(ls.w):'',r:'',pw:ls?ls.w:null,pr:ls?ls.r:null,done:false}})}})};
  save();go('workout');
@@ -806,13 +806,19 @@ let xf=null;
 function extraForm(){
  if(!xf||xf.swap!=null)return`<button class="btn sec" style="margin-top:14px" onclick="xf={part:'',name:'',own:false,sets:3};render();setTimeout(()=>{const e=$('#xfP');if(e){e.scrollIntoView({block:'center'});e.focus()}},30)">+ Dodaj ćwiczenie (tylko na dziś)</button>`;
  return xForm()}
+const XR={time:[30,45],reps:[10,15],kg:[8,12]};
+/* jednostka wybranego ćwiczenia; zakres ustawiony dla innej jednostki wraca do domyślnego (albo do celu zamienianego) */
+function xfUnit(){const raw=xf.part?exList(xf.part).find(x=>exName(x)===xf.name):null;return raw?exUnit(raw):'kg'}
+function xfRange(sw){const u=xfUnit();if(xf.mu===u)return u;xf.mu=u;
+ const o=sw&&((!sw.extra&&findEx(sw.id))||sw),ou=o&&(o.unit||'kg');
+ if(o&&ou===u&&o.min&&o.max){xf.min=o.min;xf.max=o.max}else{xf.min=XR[u][0];xf.max=XR[u][1]}return u}
 function xForm(){
- const L=exList(xf.part).map(exName),P=partOf(xf.part),sw=xf.swap!=null?db.active.ex[xf.swap]:null;
+ const L=exList(xf.part).map(exName),P=partOf(xf.part),sw=xf.swap!=null?db.active.ex[xf.swap]:null,u=xfRange(sw);
  return`<div class="card xform" id="xform"><div class="ex-h">${sw?'Zamień: '+esc(sw.name):'Dodatkowe ćwiczenie'}</div><div class="mut" style="font-size:13px">${sw?'Zamiana tylko w dzisiejszym treningu – plan zostaje bez zmian.':'Zapisze się tylko w dzisiejszym treningu – plan zostaje bez zmian.'}</div>
  <div class="expick" style="margin-top:8px"><label>Partia<select id="xfP" onchange="xf.part=this.value;const L=exList(this.value);xf.own=!L.length;xf.name=L.length?exName(L[0]):'';render()">${P?'':'<option value="" selected disabled>Wybierz partię…</option>'}${PARTS.map(p=>`<option value="${p.k}" ${p.k===xf.part?'selected':''}>${p.l}</option>`).join('')}</select></label>
  <label>Ćwiczenie<select id="xfE" ${P?'':'disabled'} onchange="if(this.value==='__own'){xf.own=true;xf.name=''}else{xf.own=false;xf.name=this.value}render()">${P?L.map(n=>`<option value="${esc(n)}" ${!xf.own&&n===xf.name?'selected':''}>${esc(n)}</option>`).join('')+`<option value="__own" ${xf.own?'selected':''}>✎ Wpisz własne…</option>`:'<option>Najpierw wybierz partię</option>'}</select></label></div>
  ${xf.own?`<input class="ex-own" id="xfN" value="${esc(xf.name)}" placeholder="Nazwa ćwiczenia" oninput="xf.name=this.value">`:''}
- <div class="pgrid" style="grid-template-columns:1fr 2fr"><label>Serie<input id="xfS" inputmode="numeric" value="${xf.sets}" oninput="xf.sets=this.value"></label></div>
+ <div class="pgrid" style="grid-template-columns:1fr 1fr 1fr"><label>Serie<input id="xfS" inputmode="numeric" value="${xf.sets}" oninput="xf.sets=this.value"></label><label>${u==='time'?'Sekundy od':'Powt. od'}<input id="xfMin" inputmode="numeric" value="${xf.min}" oninput="xf.min=this.value"></label><label>do<input id="xfMax" inputmode="numeric" value="${xf.max}" oninput="xf.max=this.value"></label></div>
  <div class="row" style="margin-top:12px"><button class="btn sec" onclick="xf=null;render()">Anuluj</button><button class="btn" onclick="addExtra()">${sw?'Zamień':'Dodaj'}</button></div></div>`;
 }
 function addExtra(){
@@ -824,7 +830,9 @@ function addExtra(){
  const id='extra:'+xf.part+':'+n.toLowerCase();
  const si=xf.swap!=null?xf.swap:-1;
  if(a.ex.some((x,k)=>x.id===id&&k!==si)){note('To ćwiczenie jest już w dzisiejszym treningu.');return}
- const last=lastFor(id),rng=unit==='time'?[30,45]:unit==='reps'?[10,15]:[8,12];
+ const last=lastFor(id,n),mn=parseInt(xf.min),mx=parseInt(xf.max);
+ if(!(mn>0&&mx>=mn)){note(unit==='time'?'Podaj zakres sekund, np. 30–45.':'Podaj zakres powtórzeń, np. 8–12.');return}
+ const rng=[Math.min(mn,999),Math.min(mx,999)];
  const nx={id,name:n,unit,part:xf.part,extra:true,min:rng[0],max:rng[1],sets:Array.from({length:sets},(_,i)=>{const ls=last?(last.sets[i]||last.sets[last.sets.length-1]):null;
   return{w:ls&&ls.w!=null?fmt(ls.w):'',r:'',pw:ls?ls.w:null,pr:ls?ls.r:null,done:false}})};
  if(si>=0){const o=a.ex[si];nx.was=o.was||o.name;if(o.pri)nx.pri=o.pri;a.ex[si]=nx;if(view.xo)delete view.xo[si]}else a.ex.push(nx);
@@ -840,7 +848,7 @@ async function exMenu(i){const x=db.active.ex[i],{cur,T}=wProg(),later=cur===i&&
 async function delWEx(i){const x=db.active.ex[i],d=x.sets.filter(s=>s.done).length;
  if(await ask(`Usunąć „${x.name}” z dzisiejszego treningu?${d?` Zrobione serie (${d}) też nie zostaną zapisane.`:''} Plan zostaje bez zmian.`,'Usuń',true)){db.active.ex.splice(i,1);view.xo={};xf=null;save();render()}}
 function exCard(x,i){
- const pe=(!x.extra&&findEx(x.id))||{...x,sets:x.sets.length,min:x.min||0,max:x.max||0};const ls=lastSess(x.id),last=ls?ls.x:null;
+ const pe=(!x.extra&&findEx(x.id))||{...x,sets:x.sets.length,min:x.min||0,max:x.max||0};const ls=lastSess(x.id,x.name),last=ls?ls.x:null;
  const kg=x.unit==='kg';const done=x.sets.length&&x.sets.every(s=>s.done);const isCur=wProg().cur===i,ci=isCur?x.sets.findIndex(s=>!s.done):-1;
  /* następne w kolejce – krótki wiersz z „Zrób teraz”; dotknięcie nazwy rozwija serie */
  if(!done&&!isCur&&!(view.xo||{})[i]){const d=x.sets.filter(s=>s.done).length,n=x.sets.length;
@@ -848,7 +856,7 @@ function exCard(x,i){
  /* zrobione ćwiczenie zwija się do jednego wiersza; dotknięcie rozwija */
  if(done&&!(view.xo||{})[i]){const sm=lastTxt({sets:x.sets.map(s=>({w:num(s.w),r:num(s.r)}))},x.unit);
   return`<button class="card exdone ${x.extra?'extra':''}" id="ex${i}" onclick="xOpen(${i},1)" aria-label="${esc(x.name)} – zrobione, rozwiń"><span class="ck">✓</span><span class="sp"><b>${esc(x.name)}</b><small>${esc(sm)}${x.unit==='time'?'':x.unit==='reps'?' powt.':''}</small></span><span class="chev">▾</span></button>`}
- let h=`<div class="card ${x.extra?'extra':''}" id="ex${i}"><div class="row"><div class="sp"><div class="ex-h">${esc(x.name)}</div><div class="mut">${x.was?'Zamiast: '+esc(x.was)+' – tylko dziś':x.extra?'Dodatkowe – tylko dziś':'Cel: '+target(pe)}</div></div>${done||!isCur?`<button class="link" onclick="xOpen(${i},0)">Zwiń ▴</button>`:''}${vIcon(x,pe)}<button class="link exm" onclick="exMenu(${i})" aria-label="Zamień lub usuń ćwiczenie">⋯</button></div>`;
+ let h=`<div class="card ${x.extra?'extra':''}" id="ex${i}"><div class="row"><div class="sp"><div class="ex-h">${esc(x.name)}</div><div class="mut">Cel: ${target(pe)}</div>${x.was||x.extra?`<div class="mut" style="font-size:13px;margin-top:2px">${x.was?'Zamiast: '+esc(x.was)+' – tylko dziś':'Dodatkowe – tylko dziś'}</div>`:''}</div>${done||!isCur?`<button class="link" onclick="xOpen(${i},0)">Zwiń ▴</button>`:''}${vIcon(x,pe)}<button class="link exm" onclick="exMenu(${i})" aria-label="Zamień lub usuń ćwiczenie">⋯</button></div>`;
  h+=last?`<div class="prev"><span>Ostatni trening · ${dfmt(ls.s.date)}</span><b>${esc(lastTxt(last,x.unit))}</b></div>`:`<div class="prev"><span>Pierwszy raz – brak poprzedniego wyniku</span></div>`;
  if(canIncrease(pe,last))h+=`<div class="up"><i>+2,5 kg</i><span>Ostatnio górny zakres we wszystkich seriach – dołóż ciężar</span></div>`;
  if(pe.note)h+=`<div class="mut" style="margin-top:4px">${esc(pe.note)}</div>`;
@@ -1881,8 +1889,9 @@ async function importD(inp){const f=inp.files[0];inp.value='';if(!f)return;let d
 
 /* ---------- WERSJA I OKIENKO PO AKTUALIZACJI ----------
  Przy każdym wgraniu poprawek: podnieś APP_VERSION i dopisz zmiany na początku CHANGES. */
-const APP_VERSION='1.28';
+const APP_VERSION='1.29';
 const CHANGES=[
+ {v:'1.29',d:'2026-12-19',items:['Zamiana ćwiczenia w trakcie treningu przejmuje cel zamienianego (serie i zakres powtórzeń) – możesz go od razu zmienić w formularzu.','Zamienione i dodatkowe ćwiczenie pokazuje cel oraz wynik z ostatniego razu, także gdy robiłeś je w innym treningu z planu.']},
  {v:'1.28',d:'2026-12-19',items:['Trening: u góry ćwiczenie, które robisz teraz, pod nim krótka lista następnych, a zrobione spadają na dół w kolejności kończenia.','Maszyna zajęta? Dotknij „Zrób teraz” przy innym ćwiczeniu – wejdzie na górę, a zaczęte poczeka jako pierwsze następne. Plan zostaje bez zmian.','Pasek postępu wypełnia się od lewej, a pod nim widać nazwę bieżącego ćwiczenia i numer serii.','Ekranu nie da się już przypadkiem przybliżyć podwójnym dotknięciem ani szczypaniem.']},
  {v:'1.27',d:'2026-12-18',items:['Ekran Trening: dotknij dnia tygodnia, żeby zobaczyć treningi z tego dnia. Dziś i dni przed Tobą pokazują też plan do zrobienia.','Podsumowanie tygodnia jest zaraz pod dniami i wypełnia się od lewej, a kafelki dni są większe i czytelniejsze.']},
  {v:'1.26',d:'2026-12-18',items:['Spotify: Play otwiera Spotify na ostatnim utworze, który od razu zaczyna grać; po powrocie do Treningu dochodzi reszta playlisty.','Bez komunikatu „Spotify nadal nie widzi telefonu” przy wejściu w trening.']},
