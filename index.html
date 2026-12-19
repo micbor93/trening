@@ -469,6 +469,21 @@ svg.chart{color:var(--acc)}
 .trk .du{flex:none;color:var(--mut);font-size:13px;font-variant-numeric:tabular-nums}
 .trk.on .sp b,.trk.on .sp small{color:#1ed760}
 #spsheet .more{color:var(--mut);text-align:center;padding:14px;font-size:14px}
+/* ---------- 1.28: kolejność ćwiczeń w trakcie treningu ---------- */
+.wgh{display:flex;justify-content:space-between;align-items:baseline;margin:18px 4px 6px;font-size:15px;font-weight:600;color:var(--mut)}
+.wst .sp{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.card.nxr{display:flex;align-items:center;gap:10px;padding:8px 8px 8px 14px;min-height:60px}
+.nxr .sp{min-width:0;border:0;background:none;color:var(--text);font:inherit;text-align:left;padding:6px 0;cursor:pointer}
+.nxr .sp b{display:block;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nxr .sp small{display:block;color:var(--mut);font-size:13px;margin-top:2px}
+.nxr .sp small.pt{color:var(--acc)}
+.nxr .now{flex:none;min-height:40px;padding:0 14px;border:0;border-radius:20px;background:rgba(10,132,255,.15);color:var(--acc);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+:root[data-light] .nxr .now{background:rgba(0,122,255,.1)}
+.card.just{animation:just 1.8s ease-out}
+@keyframes just{0%,40%{box-shadow:inset 0 0 0 2px var(--ok)}100%{box-shadow:inset 0 0 0 2px transparent}}
+.card.justnow{animation:justnow 1.4s ease-out}
+@keyframes justnow{0%,40%{box-shadow:inset 0 0 0 2px var(--acc)}100%{box-shadow:inset 0 0 0 2px transparent}}
+@media (prefers-reduced-motion:reduce){.card.just,.card.justnow{animation:none}}
 </style>
 </head>
 <body>
@@ -749,17 +764,30 @@ function vWorkout(){
  const w=planW(a.workout);
  let h=wbarHtml();
  h+=notesCard(w);
- a.ex.forEach((x,i)=>h+=xf&&xf.swap===i?xForm():exCard(x,i));
+ const{T,D}=wOrd(),card=i=>xf&&xf.swap===i?xForm():exCard(a.ex[i],i);
+ if(T.length)h+=card(T[0]);
+ if(T.length>1)h+=`<div class="wgh">Następne<span>${T.length-1}</span></div>`+T.slice(1).map(card).join('');
+ if(D.length)h+=`<div class="wgh">Zrobione<span>${D.length}</span></div>`+D.map(card).join('');
  h+=extraForm();
  h+=`<button class="btn" id="wfin" style="margin-top:18px" onclick="finishW()">Zakończ i zapisz</button><button class="btn bad" onclick="cancelW()">Anuluj trening</button>`;
  return h;
 }
 /* pasek postępu przyklejony u góry: które ćwiczenie i seria teraz, ile serii zrobione; dotknięcie przewija do bieżącego ćwiczenia */
-function wProg(){const a=db.active;let tot=0,dn=0,cur=-1;a.ex.forEach((x,i)=>{const d=x.sets.filter(s=>s.done).length;tot+=x.sets.length;dn+=d;if(cur<0&&d<x.sets.length)cur=i});return{tot,dn,cur}}
-function wbarHtml(){const a=db.active;if(!a)return'';const w=planW(a.workout),{tot,dn,cur}=wProg(),all=a.ex.length&&cur<0,x=cur<0?null:a.ex[cur],sd=x?x.sets.filter(s=>s.done).length:0;
- return`<div class="wbar ${all?'all':''}" id="wbar"><div class="wh"><button class="wx" onclick="go('home')" aria-label="Wróć do ekranu Trening – trening trwa dalej">‹</button><div class="sp"><b>${esc(w?w.name:'Trening')}</b><small><span class="elapsed">${elTxt()}</span> · start ${hm(a.start)}</small></div><button class="link" onclick="finishW()">Zakończ</button></div>
- ${a.ex.length?`<div class="segs" onclick="wbarGo()" aria-hidden="true">${a.ex.map(e=>{const d=e.sets.filter(s=>s.done).length,p=e.sets.length?d/e.sets.length:0;return`<i class="${p>=1?'f':''}"><b style="width:${Math.round(p*100)}%"></b></i>`}).join('')}</div>
- <div class="row wst" onclick="wbarGo()"><span class="sp">${all?'✓ Wszystko zrobione – zakończ i zapisz':`Ćwiczenie ${cur+1} z ${a.ex.length}, seria ${Math.min(sd+1,x.sets.length)} z ${x.sets.length}`}</span><span class="mut">${dn}/${tot} ${plf(tot,'seria','serie','serii')}</span></div>`:''}<div class="spbox">${spHtml()}</div></div>`}
+/* kolejność na ekranie: do zrobienia (najpierw wzięte „Zrób teraz”, potem kolejność planu), zrobione – w kolejności kończenia */
+const exFin=x=>x.sets.length>0&&x.sets.every(s=>s.done);
+function wOrd(){const a=db.active,T=[],D=[];a.ex.forEach((x,i)=>(exFin(x)?D:T).push(i));
+ T.sort((p,q)=>((a.ex[q].pri||0)-(a.ex[p].pri||0))||p-q);D.sort((p,q)=>((a.ex[p].fin||0)-(a.ex[q].fin||0))||p-q);return{T,D}}
+function wProg(){const a=db.active,{T,D}=wOrd();let tot=0,dn=0;a.ex.forEach(x=>{tot+=x.sets.length;dn+=x.sets.filter(s=>s.done).length});
+ const cur=T.find(i=>a.ex[i].sets.length)??-1;return{tot,dn,cur,T,D}}
+/* „Zrób teraz”: ćwiczenie idzie na górę, a dotychczasowe bieżące – na początek kolejki */
+function doNow(i){const a=db.active,{cur}=wProg();const t=Date.now();if(cur>=0&&cur!==i)a.ex[cur].pri=t-1;a.ex[i].pri=t;view.xo={};save();render();
+ setTimeout(()=>{const el=$('#ex'+i);if(el)el.classList.add('justnow');wbarGo()},30)}
+function doLater(i){const a=db.active,{T}=wProg(),n=T.find(k=>k!==i);if(n==null)return;const t=Date.now();a.ex[n].pri=t;a.ex[i].pri=t-1;view.xo={};save();render();setTimeout(wbarGo,30)}
+function wbarHtml(){const a=db.active;if(!a)return'';const w=planW(a.workout),{cur,D}=wProg(),n=a.ex.length,all=n&&cur<0,x=cur<0?null:a.ex[cur],sd=x?x.sets.filter(s=>s.done).length:0;
+ /* odcinki wypełniają się od lewej: zrobione ćwiczenia na zielono, bieżące – niebieska część */
+ return`<div class="wbar ${all?'all':''}" id="wbar"><div class="wh"><button class="wx" onclick="go('home')" aria-label="Wróć do ekranu Trening – trening trwa dalej">‹</button><div class="sp"><b>${esc(w?w.name:'Trening')}</b><small><span class="elapsed">${elTxt()}</span>${n?` · ${D.length} z ${n} ${n===1?'ćwiczenia':'ćwiczeń'}`:''}</small></div><button class="link" onclick="finishW()">Zakończ</button></div>
+ ${n?`<div class="segs" onclick="wbarGo()" aria-hidden="true">${a.ex.map((_,k)=>k<D.length?'<i class="f"><b style="width:100%"></b></i>':k===D.length&&x?`<i><b style="width:${Math.round(sd/x.sets.length*100)}%"></b></i>`:'<i></i>').join('')}</div>
+ <div class="row wst" onclick="wbarGo()"><span class="sp">${all?'✓ Wszystko zrobione – zakończ i zapisz':esc(x.name)}</span>${x?`<span class="mut">seria ${Math.min(sd+1,x.sets.length)} z ${x.sets.length}</span>`:''}</div>`:''}<div class="spbox">${spHtml()}</div></div>`}
 function wbarUp(){const b=$('#wbar');if(b)b.outerHTML=wbarHtml()}
 function wbarGo(){const{cur}=wProg();underBar(cur<0?$('#wfin'):$('#ex'+cur))}
 /* przewija tak, żeby górna krawędź elementu była tuż pod paskiem postępu */
@@ -798,11 +826,12 @@ function addExtra(){
  const last=lastFor(id),rng=unit==='time'?[30,45]:unit==='reps'?[10,15]:[8,12];
  const nx={id,name:n,unit,part:xf.part,extra:true,min:rng[0],max:rng[1],sets:Array.from({length:sets},(_,i)=>{const ls=last?(last.sets[i]||last.sets[last.sets.length-1]):null;
   return{w:ls&&ls.w!=null?fmt(ls.w):'',r:'',pw:ls?ls.w:null,pr:ls?ls.r:null,done:false}})};
- if(si>=0){const o=a.ex[si];nx.was=o.was||o.name;a.ex[si]=nx;if(view.xo)delete view.xo[si]}else a.ex.push(nx);
+ if(si>=0){const o=a.ex[si];nx.was=o.was||o.name;if(o.pri)nx.pri=o.pri;a.ex[si]=nx;if(view.xo)delete view.xo[si]}else a.ex.push(nx);
  const at=si>=0?si:a.ex.length-1;xf=null;save();render();setTimeout(()=>underBar($('#ex'+at),true),30);
 }
-async function exMenu(i){const x=db.active.ex[i];
- const k=await sheet(x.name,[{l:'Zamień na inne ćwiczenie (tylko dziś)'},{l:'Usuń z dzisiejszego treningu',bad:true}]);
+async function exMenu(i){const x=db.active.ex[i],{cur,T}=wProg(),later=cur===i&&T.length>1,now=!exFin(x)&&cur!==i;
+ const k0=await sheet(x.name,[...(later?[{l:'Zrób później – maszyna zajęta'}]:now?[{l:'Zrób teraz'}]:[]),{l:'Zamień na inne ćwiczenie (tylko dziś)'},{l:'Usuń z dzisiejszego treningu',bad:true}]);
+ if(k0==null||k0<0)return;if(later||now){if(k0===0){later?doLater(i):doNow(i);return}}const k=(later||now)?k0-1:k0;
  if(k===0){const pe=!x.extra&&findEx(x.id),part=x.part||(pe&&pe.part)||'',L=exList(part);
   xf={part,name:L.length?exName(L[0]):'',own:part?!L.length:false,sets:x.sets.length,swap:i};render();
   setTimeout(()=>underBar($('#xform'),true),30)}
@@ -811,11 +840,14 @@ async function delWEx(i){const x=db.active.ex[i],d=x.sets.filter(s=>s.done).leng
  if(await ask(`Usunąć „${x.name}” z dzisiejszego treningu?${d?` Zrobione serie (${d}) też nie zostaną zapisane.`:''} Plan zostaje bez zmian.`,'Usuń',true)){db.active.ex.splice(i,1);view.xo={};xf=null;save();render()}}
 function exCard(x,i){
  const pe=(!x.extra&&findEx(x.id))||{...x,sets:x.sets.length,min:x.min||0,max:x.max||0};const ls=lastSess(x.id),last=ls?ls.x:null;
- const kg=x.unit==='kg';const done=x.sets.length&&x.sets.every(s=>s.done);const ci=wProg().cur===i?x.sets.findIndex(s=>!s.done):-1;
+ const kg=x.unit==='kg';const done=x.sets.length&&x.sets.every(s=>s.done);const isCur=wProg().cur===i,ci=isCur?x.sets.findIndex(s=>!s.done):-1;
+ /* następne w kolejce – krótki wiersz z „Zrób teraz”; dotknięcie nazwy rozwija serie */
+ if(!done&&!isCur&&!(view.xo||{})[i]){const d=x.sets.filter(s=>s.done).length,n=x.sets.length;
+  return`<div class="card nxr ${x.extra?'extra':''}" id="ex${i}"><button class="sp" onclick="xOpen(${i},1)" aria-label="${esc(x.name)} – pokaż serie"><b>${esc(x.name)}</b><small class="${d?'pt':''}">${d?`Zaczęte – ${d} z ${n} serii`:`${n} ${plf(n,'seria','serie','serii')}`}${x.was?' · zamiast: '+esc(x.was):x.extra?' · tylko dziś':''}</small></button><button class="now" onclick="doNow(${i})">Zrób teraz</button></div>`}
  /* zrobione ćwiczenie zwija się do jednego wiersza; dotknięcie rozwija */
  if(done&&!(view.xo||{})[i]){const sm=lastTxt({sets:x.sets.map(s=>({w:num(s.w),r:num(s.r)}))},x.unit);
   return`<button class="card exdone ${x.extra?'extra':''}" id="ex${i}" onclick="xOpen(${i},1)" aria-label="${esc(x.name)} – zrobione, rozwiń"><span class="ck">✓</span><span class="sp"><b>${esc(x.name)}</b><small>${esc(sm)}${x.unit==='time'?'':x.unit==='reps'?' powt.':''}</small></span><span class="chev">▾</span></button>`}
- let h=`<div class="card ${x.extra?'extra':''}" id="ex${i}"><div class="row"><div class="sp"><div class="ex-h">${esc(x.name)}</div><div class="mut">${x.was?'Zamiast: '+esc(x.was)+' – tylko dziś':x.extra?'Dodatkowe – tylko dziś':'Cel: '+target(pe)}</div></div>${done?`<button class="link" onclick="xOpen(${i},0)">Zwiń ▴</button>`:''}${vIcon(x,pe)}<button class="link exm" onclick="exMenu(${i})" aria-label="Zamień lub usuń ćwiczenie">⋯</button></div>`;
+ let h=`<div class="card ${x.extra?'extra':''}" id="ex${i}"><div class="row"><div class="sp"><div class="ex-h">${esc(x.name)}</div><div class="mut">${x.was?'Zamiast: '+esc(x.was)+' – tylko dziś':x.extra?'Dodatkowe – tylko dziś':'Cel: '+target(pe)}</div></div>${done||!isCur?`<button class="link" onclick="xOpen(${i},0)">Zwiń ▴</button>`:''}${vIcon(x,pe)}<button class="link exm" onclick="exMenu(${i})" aria-label="Zamień lub usuń ćwiczenie">⋯</button></div>`;
  h+=last?`<div class="prev"><span>Ostatni trening · ${dfmt(ls.s.date)}</span><b>${esc(lastTxt(last,x.unit))}</b></div>`:`<div class="prev"><span>Pierwszy raz – brak poprzedniego wyniku</span></div>`;
  if(canIncrease(pe,last))h+=`<div class="up"><i>+2,5 kg</i><span>Ostatnio górny zakres we wszystkich seriach – dołóż ciężar</span></div>`;
  if(pe.note)h+=`<div class="mut" style="margin-top:4px">${esc(pe.note)}</div>`;
@@ -840,8 +872,10 @@ function tog(i,j){
   if(s.r===''){if(s.pr!=null)s.r=String(s.pr);else if(x.unit==='time'){const pe=findEx(x.id);if(pe)s.r=String(pe.max)}}
   if(x.unit==='kg'&&s.w===''&&s.pw!=null)s.w=fmt(s.pw);
   startTimer();
-  if(x.sets.every(q=>q.done)){if(view.xo)delete view.xo[i];setTimeout(wbarGo,80)}
- }
+  db.active.lx=i;
+  if(x.sets.every(q=>q.done)){if(view.xo)delete view.xo[i];x.fin=Date.now();save();render();
+   setTimeout(()=>{const el=$('#ex'+i);if(el)el.classList.add('just');wbarGo()},30);return}
+ }else if(x.fin){delete x.fin;save();render();return}
  save();reCard(i);
  /* bieżąca seria mogła przejść do innego ćwiczenia – odśwież pozostałe karty */
  db.active.ex.forEach((_,k)=>{if(k!==i)reCard(k)});
@@ -916,7 +950,7 @@ function tick(){
 function nextTxt(){const a=db.active;if(!a)return'';const{cur}=wProg();if(cur<0)return'Wszystkie serie zrobione';const x=a.ex[cur],j=x.sets.findIndex(s=>!s.done),q=x.sets[j];
  const w=q.w!==''?q.w:fmt(q.pw),r=q.r!==''?q.r:(q.pr!=null?String(q.pr):'');
  const val=x.unit==='kg'&&w?`${esc(w)} kg${r?' × '+esc(r):''}`:r?esc(r)+(x.unit==='time'?' s':' powt.'):'';
- return`Następna: ${j===0?esc(x.name)+', ':''}seria ${j+1}${val?`, <b>${val}</b>`:''}`}
+ return`Następna: ${j===0||cur!==a.lx?esc(x.name)+', ':''}seria ${j+1}${val?`, <b>${val}</b>`:''}`}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){spPoll();spResume();try{if(actx&&actx.state!=='running')actx.resume()}catch(e){}tick()}});
 setInterval(tick,500);
 /* przerwa przetrwa zamknięcie aplikacji przez system */
@@ -1844,8 +1878,9 @@ async function importD(inp){const f=inp.files[0];inp.value='';if(!f)return;let d
 
 /* ---------- WERSJA I OKIENKO PO AKTUALIZACJI ----------
  Przy każdym wgraniu poprawek: podnieś APP_VERSION i dopisz zmiany na początku CHANGES. */
-const APP_VERSION='1.27';
+const APP_VERSION='1.28';
 const CHANGES=[
+ {v:'1.28',d:'2026-12-19',items:['Trening: u góry ćwiczenie, które robisz teraz, pod nim krótka lista następnych, a zrobione spadają na dół w kolejności kończenia.','Maszyna zajęta? Dotknij „Zrób teraz” przy innym ćwiczeniu – wejdzie na górę, a zaczęte poczeka jako pierwsze następne. Plan zostaje bez zmian.','Pasek postępu wypełnia się od lewej, a pod nim widać nazwę bieżącego ćwiczenia i numer serii.']},
  {v:'1.27',d:'2026-12-18',items:['Ekran Trening: dotknij dnia tygodnia, żeby zobaczyć treningi z tego dnia. Dziś i dni przed Tobą pokazują też plan do zrobienia.','Podsumowanie tygodnia jest zaraz pod dniami i wypełnia się od lewej, a kafelki dni są większe i czytelniejsze.']},
  {v:'1.26',d:'2026-12-18',items:['Spotify: Play otwiera Spotify na ostatnim utworze, który od razu zaczyna grać; po powrocie do Treningu dochodzi reszta playlisty.','Bez komunikatu „Spotify nadal nie widzi telefonu” przy wejściu w trening.']},
  {v:'1.25',d:'2026-12-18',items:['Spotify: po otwarciu z Treningu Spotify pokazuje ostatnią playlistę, a muzyka próbuje włączyć się od razu – bez powrotu do Treningu.']},
