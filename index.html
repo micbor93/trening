@@ -2,7 +2,7 @@
 <html lang="pl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -24,7 +24,8 @@
 :root[data-light]{--bg:#f2f2f7;--card:#fff;--card2:#e9e9ee;--line:#d1d1d6;--text:#000;--mut:#636366;--acc:#007aff;--ok:#248a3d;--warn:#c93400;--bad:#d70015;--nav:rgba(249,249,249,.94);--ph:#8e8e93}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 /* bez przybliżania ekranu przy szybkim, podwójnym stuknięciu (np. kilka razy +2,5) */
-html,body,button,a,input,select,label,svg{touch-action:manipulation}
+/* bez przybliżania podwójnym dotknięciem na całej stronie (wykresy niżej mają własne ustawienie) */
+*{touch-action:manipulation}
 html,body{margin:0;background:var(--bg);color:var(--text);font:16px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif}
 body{padding:env(safe-area-inset-top) 0 calc(170px + env(safe-area-inset-bottom))}
 /* iOS (aplikacja z ekranu głównego, przezroczysty pasek statusu): gdy strona jest krótsza niż ekran, elementy przypięte do dołu
@@ -951,6 +952,8 @@ function nextTxt(){const a=db.active;if(!a)return'';const{cur}=wProg();if(cur<0)
  const w=q.w!==''?q.w:fmt(q.pw),r=q.r!==''?q.r:(q.pr!=null?String(q.pr):'');
  const val=x.unit==='kg'&&w?`${esc(w)} kg${r?' × '+esc(r):''}`:r?esc(r)+(x.unit==='time'?' s':' powt.'):'';
  return`Następna: ${j===0||cur!==a.lx?esc(x.name)+', ':''}seria ${j+1}${val?`, <b>${val}</b>`:''}`}
+/* bez przybliżania szczypaniem (iPhone) */
+['gesturestart','gesturechange'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){spPoll();spResume();try{if(actx&&actx.state!=='running')actx.resume()}catch(e){}tick()}});
 setInterval(tick,500);
 /* przerwa przetrwa zamknięcie aplikacji przez system */
@@ -1880,7 +1883,7 @@ async function importD(inp){const f=inp.files[0];inp.value='';if(!f)return;let d
  Przy każdym wgraniu poprawek: podnieś APP_VERSION i dopisz zmiany na początku CHANGES. */
 const APP_VERSION='1.28';
 const CHANGES=[
- {v:'1.28',d:'2026-12-19',items:['Trening: u góry ćwiczenie, które robisz teraz, pod nim krótka lista następnych, a zrobione spadają na dół w kolejności kończenia.','Maszyna zajęta? Dotknij „Zrób teraz” przy innym ćwiczeniu – wejdzie na górę, a zaczęte poczeka jako pierwsze następne. Plan zostaje bez zmian.','Pasek postępu wypełnia się od lewej, a pod nim widać nazwę bieżącego ćwiczenia i numer serii.']},
+ {v:'1.28',d:'2026-12-19',items:['Trening: u góry ćwiczenie, które robisz teraz, pod nim krótka lista następnych, a zrobione spadają na dół w kolejności kończenia.','Maszyna zajęta? Dotknij „Zrób teraz” przy innym ćwiczeniu – wejdzie na górę, a zaczęte poczeka jako pierwsze następne. Plan zostaje bez zmian.','Pasek postępu wypełnia się od lewej, a pod nim widać nazwę bieżącego ćwiczenia i numer serii.','Ekranu nie da się już przypadkiem przybliżyć podwójnym dotknięciem ani szczypaniem.']},
  {v:'1.27',d:'2026-12-18',items:['Ekran Trening: dotknij dnia tygodnia, żeby zobaczyć treningi z tego dnia. Dziś i dni przed Tobą pokazują też plan do zrobienia.','Podsumowanie tygodnia jest zaraz pod dniami i wypełnia się od lewej, a kafelki dni są większe i czytelniejsze.']},
  {v:'1.26',d:'2026-12-18',items:['Spotify: Play otwiera Spotify na ostatnim utworze, który od razu zaczyna grać; po powrocie do Treningu dochodzi reszta playlisty.','Bez komunikatu „Spotify nadal nie widzi telefonu” przy wejściu w trening.']},
  {v:'1.25',d:'2026-12-18',items:['Spotify: po otwarciu z Treningu Spotify pokazuje ostatnią playlistę, a muzyka próbuje włączyć się od razu – bez powrotu do Treningu.']},
