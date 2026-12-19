@@ -846,7 +846,7 @@ function wbarHtml(){const a=db.active;if(!a)return'';const w=planW(a.workout),{c
  ${n?`<div class="segs" onclick="wbarGo()" aria-hidden="true">${a.ex.map((_,k)=>k<D.length?'<i class="f"><b style="width:100%"></b></i>':k===D.length&&x?`<i><b style="width:${Math.round(sd/x.sets.length*100)}%"></b></i>`:'<i></i>').join('')}</div>
  <div class="row wst" onclick="wbarGo()"><span class="sp">${all?'✓ Wszystko zrobione – zakończ i zapisz':esc(x.name)}</span>${x?`<span class="mut">seria ${Math.min(sd+1,x.sets.length)} z ${x.sets.length}</span>`:''}</div>`:''}<div class="spbox">${spHtml()}</div></div>`}
 function wbarUp(){const b=$('#wbar');if(b)b.outerHTML=wbarHtml()}
-function wbarGo(){const{cur}=wProg();underBar(cur<0?$('#wfin'):$('#ex'+cur))}
+function wbarGo(){if(!db.active)return;const{cur}=wProg();underBar(cur<0?$('#wfin'):$('#ex'+cur))}
 /* przewija tak, żeby górna krawędź elementu była tuż pod paskiem postępu */
 function underBar(el,instant){if(!el)return;const b=$('#wbar');
  const top=el.getBoundingClientRect().top+scrollY-(b?b.offsetHeight:0)-(parseFloat(getComputedStyle(document.body).paddingTop)||0)-24-8;scrollTo({top:Math.max(0,top),behavior:instant?'auto':'smooth'})}
