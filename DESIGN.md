@@ -1,0 +1,35 @@
+# Trening – zasady wyglądu
+
+Obowiązują od wersji 1.32. Nowe elementy korzystają z tych wartości, bez własnych rozmiarów i kolorów.
+
+## Tekst: 7 rozmiarów
+| Zmienna | Zwykły | Większy | Gdzie |
+|---|---|---|---|
+| `--f-xs` | 12 | 13,5 | podpisy, nagłówki tabeli serii |
+| `--f-s` | 14 | 16 | opisy, tekst pomocniczy |
+| `--f-m` | 16 | 18 | tekst podstawowy, przyciski, pola |
+| `--f-l` | 18 | 20 | nazwa ćwiczenia, liczby w seriach |
+| `--f-xl` | 21 | 23 | nagłówki sekcji |
+| `--f-xxl` | 28 | 31 | duże liczby, następna seria |
+| `--f-h` | 32 | 35 | tytuł ekranu |
+
+„Większy tekst” (Ustawienia → Wygląd) ustawia `data-big` na `<html>` i podmienia tylko te zmienne. Wyjątki ze stałym rozmiarem: opisy wykresów (SVG) i dolny pasek.
+
+## Zaokrąglenia: 4 stopnie
+`--r-xs` 8 etykieta, `--r-s` 12 pole i przełącznik, `--r-m` 16 karta i przycisk, `--r-l` 24 panel i okno. Poza skalą: `999px` (pigułka), `50%` (koło), 2–3 px (cienkie paski) i 10 px w środku przełącznika (12 minus margines).
+
+## Kolor
+- `--btn` – tło pod białym tekstem (kontrast co najmniej 4,5:1). Nie używać `--acc` jako tła pod tekstem.
+- `--acc` – linki, ramki, wykresy i paski postępu.
+- `--ok` zrobione, `--bad` usuwanie i spadek, `--warn` ostrzeżenie, `--prs` tylko rekord.
+- `--mut` tekst pomocniczy, `--ph` podpowiedź w polu, `--edge` obrys pustego przycisku.
+- Każdy tekst co najmniej 4,5:1 w obu motywach.
+
+## Elementy
+- Cel dotyku co najmniej 44 px (przyciski wewnątrz przełącznika 42 px).
+- Wybór jednej z kilku opcji: `.per` lub `.mchips`, zaznaczenie `--seg`. Jeden styl w całej aplikacji.
+- Lista dotykalna: `<button class="li">`, nigdy klikany `div`.
+- Przycisk z samą ikoną i pole bez podpisu muszą mieć `aria-label`.
+- Ustawienia: wiersz `sRow()` z nazwą i bieżącą wartością, szczegóły po dotknięciu.
+- Usuwanie zapisanych danych zawsze pyta (`ask`).
+- Sprawdzać przy szerokości 320 px, także z większym tekstem.
