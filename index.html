@@ -1660,22 +1660,22 @@ function vWelcome(){
 }
 
 /* ---------- PLAN ---------- */
-/* gotowe treningi do dodania (tymczasowe): karta pokazuje się po 5 stuknięciach w tytuł „Plan” i znika po dodaniu.
+/* gotowe treningi do dodania (tymczasowe): karta pokazuje się po 5 stuknięciach w tytuł „Plan” albo w wiersz Ustawienia → Wersja i znika po dodaniu.
  Usunięcie z kodu nie rusza treningów już dodanych w telefonie. */
 const RDY=[['RDYA','Trening A',[['klatka','Wyciskanie hantli na ławce płaskiej',3,8,12,120],['plecy','Przyciąganie linki wyciągu dolnego siedząc',3,8,12,90],['barki','Wyciskanie na maszynie nad głowę',3,8,12,90],['nogi','Uginanie nóg siedząc na maszynie',3,10,15,90],['nogi','Prostowanie nóg na maszynie',2,12,15,90],['biceps','Uginanie ramion z hantlami z supinacją',2,10,12,60,1],['triceps','Prostowanie ramion na wyciągu z liną',2,10,12,60],['brzuch','Plank',2,30,45,60]]],
  ['RDYB','Trening B',[['klatka','Wyciskanie na maszynie skośnej',3,8,12,120],['plecy','Ściąganie drążka neutralnym chwytem',3,8,12,90],['nogi','Martwy ciąg rumuński z hantlami',3,10,12,120],['klatka','Rozpiętki na maszynie',2,12,15,60],['nogi','Prostowanie nóg na maszynie',2,12,15,90],['barki','Wznosy bokiem',3,12,15,60],['biceps','Uginanie młotkowe z hantlami',2,10,12,60,1],['triceps','Prostowanie ramion nad głową z liną na wyciągu',2,10,12,60]]],
  ['RDYC','Trening C',[['klatka','Wyciskanie na maszynie siedząc',3,10,12,90],['plecy','Wiosłowanie na maszynie z podparciem klatki',3,10,12,90],['klatka','Krzyżowanie linek wyciągu',2,12,15,60],['barki','Unoszenie ramion bokiem na wyciągu',3,12,15,60],['barki','Face pull',2,12,15,60],['biceps','Uginanie ramion na wyciągu dolnym',3,10,12,60],['triceps','Prostowanie ramion na wyciągu górnym',3,10,12,60],['brzuch','Martwy robak (dead bug)',2,8,12,60]]]];
 let rdyT=[];
-function rdyTap(){const n=Date.now();rdyT=[...rdyT.filter(t=>n-t<3000),n];if(rdyT.length>=5){rdyT=[];view.rdy=1;render()}}
+function rdyTap(){const n=Date.now();rdyT=[...rdyT.filter(t=>n-t<5000),n];if(rdyT.length>=5){rdyT=[];view.rdy=1;view.so=null;go('plan');setTimeout(()=>{const c=$('#rdyC');if(c)c.scrollIntoView({block:'center'});else note('Gotowe treningi są już w planie.')},50)}}
 function rdyCard(){if(!view.rdy)return'';const L=RDY.filter(r=>!planW(r[0]));if(!L.length)return'';
- return`<div class="card" style="margin-top:12px"><div class="ex-h">Gotowe treningi</div>${L.map(r=>`<div class="mut" style="margin-top:6px"><b style="color:var(--text)">${r[1]}</b>: ${esc(r[2].map(e=>e[1]).join(', '))}</div>`).join('')}<button class="btn" style="margin-top:12px" onclick="rdyAdd()">Dodaj do mojego planu</button></div>`}
+ return`<div class="card" id="rdyC" style="margin-top:12px"><div class="ex-h">Gotowe treningi</div>${L.map(r=>`<div class="mut" style="margin-top:6px"><b style="color:var(--text)">${r[1]}</b>: ${esc(r[2].map(e=>e[1]).join(', '))}</div>`).join('')}<button class="btn" style="margin-top:12px" onclick="rdyAdd()">Dodaj do mojego planu</button></div>`}
 async function rdyAdd(){const L=RDY.filter(r=>!planW(r[0]));if(!L.length)return;
  if(!await ask('Dodać gotowe treningi do planu?\nObecne treningi zostaną. Od przyszłego tygodnia zaplanuję treningi A i B, a C dodasz, gdy masz czas.','Dodaj'))return;
  L.forEach(([id,name,ex])=>db.plan.push({id,name,notes:'Kończ serie z 2–3 powtórzeniami w zapasie\nDołóż ciężar, gdy wszystkie serie mają górną liczbę powtórzeń',ex:ex.map(([part,n,sets,min,max,rest,ss],i)=>{const raw=exList(part).find(x=>exName(x)===n)||n,e={id:id+i,name:n,part,unit:exUnit(raw),sets,min,max,rest};if(ss)e.ss=true;autoVid(e);return e})}));
  db.weeks[wkKey(mondayOff(1))]=['RDYA','RDYB'].filter(planW);view.rdy=0;save();render()}
 function vPlan(){
  /* kafelki: wszystkie treningi na jednym ekranie; dotknięcie otwiera edycję jednego treningu */
- let h=`<h1 onclick="rdyTap()">Plan</h1><div class="mut">${db.plan.length?'Dotknij kafelka, aby edytować trening. Zmiany działają od następnego treningu, historia zostaje.':'Tu układasz własne treningi. Utwórz trening, nadaj mu nazwę (np. „Góra”, „Nogi”, „FBW 1”) i dodaj ćwiczenia: najpierw partia, potem ćwiczenie z listy.'}</div>`;
+ let h=`<h1 onclick="rdyTap()" style="cursor:pointer;-webkit-user-select:none;user-select:none">Plan</h1><div class="mut">${db.plan.length?'Dotknij kafelka, aby edytować trening. Zmiany działają od następnego treningu, historia zostaje.':'Tu układasz własne treningi. Utwórz trening, nadaj mu nazwę (np. „Góra”, „Nogi”, „FBW 1”) i dodaj ćwiczenia: najpierw partia, potem ćwiczenie z listy.'}</div>`;
  if(view.pw&&!planW(view.pw))view.pw=null;
  h+=`<div class="tiles">${db.plan.map(w=>{const parts=[...new Set(w.ex.map(e=>e.part).filter(Boolean))].map(shortPart);
   const dd=db.sessions.filter(s=>s.workout===w.id&&s.dur).slice(-5),avg=dd.length?Math.round(dd.reduce((a,s)=>a+s.dur,0)/dd.length/60000):0;
@@ -2130,7 +2130,7 @@ function vImport(){
 
 /* ---------- USTAWIENIA ---------- */
 /* wiersz ustawień: nazwa i bieżąca wartość; dotknięcie rozwija szczegóły pod spodem */
-function setOpen(k){view.so=view.so===k?null:k;render()}
+function setOpen(k){if(k==='ver')rdyTap();if(view.v!=='settings')return;view.so=view.so===k?null:k;render()}
 function sRow(k,l,v,body,cls){const o=view.so===k;return`<div class="srow ${o?'open':''} ${cls||''}"><button class="srh" aria-expanded="${o}" onclick="setOpen('${k}')"><span class="sp">${l}</span><span class="sv">${v||''}</span><span class="chev">${o?'▴':'›'}</span></button>${o?`<div class="srb">${body}</div>`:''}</div>`}
 const segBtns=(opts,cur,call)=>`<div class="per" role="group">${opts.map(([v,l])=>`<button class="${cur===v?'on':''}" aria-pressed="${cur===v}" onclick="${call}('${v}')">${l}</button>`).join('')}</div>`;
 /* większy tekst: podmienia skalę rozmiarów (zmienne --f-…) */
@@ -2154,7 +2154,7 @@ function vSettings(){
   sRow('phbk','Kopia zdjęć sylwetki',phList&&phList.length?`${phList.length} ${plf(phList.length,'zdjęcie','zdjęcia','zdjęć')}`:'',`<div class="mut">Zdjęcia mają osobną kopię, bo są za duże na zwykłą.</div><button class="btn sec" onclick="phExport()">Zrób kopię zdjęć</button><label class="btn sec">Wczytaj kopię zdjęć<input type="file" accept=".json,application/json" class="vh" onchange="phImport(this)"></label>`),
   sRow('imp','Import treningów','',`<div class="mut">Wczytaj treningi z Excela, CSV albo wklejonego tekstu, np. ze zdjęcia notatek. Powstanie z nich historia i plan, a obecne dane zostają.</div><button class="btn sec" onclick="startImport()">Importuj z pliku lub tekstu</button>${localStorage.getItem('trening-przed-importem')?`<button class="link" onclick="impUndo()">Cofnij ostatni import</button>`:''}`)])}
  ${sec('Aplikacja',[
-  sRow('ver','Wersja',APP_VERSION,`<div class="mut">Zapisane dane: ${S} ${plf(S,'trening','treningi','treningów')}, ${M} ${plf(M,'pomiar','pomiary','pomiarów')}.</div><button class="btn sec" onclick="showUpdate(null,true)">Co nowego w tej wersji</button>`),
+  sRow('ver','Wersja',APP_VERSION,`<div class="mut">Zapisane dane: ${S} ${plf(S,'trening','treningi','treningów')}, ${M} ${plf(M,'pomiar','pomiary','pomiarów')}. Kompilacja 36.</div><button class="btn sec" onclick="showUpdate(null,true)">Co nowego w tej wersji</button>`),
   sRow('vid','Filmy z ćwiczeniami',dead?`<span style="color:var(--warn)">niedostępne: ${dead}</span>`:db.vchkAt?'działają':'',`<div class="mut">Raz dziennie aplikacja sprawdza w tle, czy filmy z YouTube w Twoim planie nadal istnieją.${db.vchkAt?` Ostatnio: ${dN(db.vchkAt)}.`:''}${dead?' Niedostępne są oznaczone w Planie znakiem ⚠︎.':''}</div><button class="btn sec" id="vchkBtn" onclick="vchkNow()">Sprawdź linki teraz</button>`),
   sRow('reset','Zresetuj aplikację','',`<div class="mut">Usuwa z tego telefonu wszystkie dane: treningi, historię, pomiary, zdjęcia sylwetki, plan, cele i ustawienia. Po ponownym uruchomieniu zobaczysz ekran startowy jak przy pierwszej instalacji.</div><button class="btn red" onclick="resetApp()">Zresetuj aplikację</button>`,'red')])}`;
 }
