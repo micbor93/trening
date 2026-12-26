@@ -1660,16 +1660,29 @@ function vWelcome(){
 }
 
 /* ---------- PLAN ---------- */
+/* gotowe treningi do dodania (tymczasowe): karta pokazuje się po 5 stuknięciach w tytuł „Plan” i znika po dodaniu.
+ Usunięcie z kodu nie rusza treningów już dodanych w telefonie. */
+const RDY=[['RDYA','Trening A',[['klatka','Wyciskanie hantli na ławce płaskiej',3,8,12,120],['plecy','Przyciąganie linki wyciągu dolnego siedząc',3,8,12,90],['barki','Wyciskanie na maszynie nad głowę',3,8,12,90],['nogi','Uginanie nóg siedząc na maszynie',3,10,15,90],['nogi','Prostowanie nóg na maszynie',2,12,15,90],['biceps','Uginanie ramion z hantlami z supinacją',2,10,12,60,1],['triceps','Prostowanie ramion na wyciągu z liną',2,10,12,60],['brzuch','Plank',2,30,45,60]]],
+ ['RDYB','Trening B',[['klatka','Wyciskanie na maszynie skośnej',3,8,12,120],['plecy','Ściąganie drążka neutralnym chwytem',3,8,12,90],['nogi','Martwy ciąg rumuński z hantlami',3,10,12,120],['klatka','Rozpiętki na maszynie',2,12,15,60],['nogi','Prostowanie nóg na maszynie',2,12,15,90],['barki','Wznosy bokiem',3,12,15,60],['biceps','Uginanie młotkowe z hantlami',2,10,12,60,1],['triceps','Prostowanie ramion nad głową z liną na wyciągu',2,10,12,60]]],
+ ['RDYC','Trening C',[['klatka','Wyciskanie na maszynie siedząc',3,10,12,90],['plecy','Wiosłowanie na maszynie z podparciem klatki',3,10,12,90],['klatka','Krzyżowanie linek wyciągu',2,12,15,60],['barki','Unoszenie ramion bokiem na wyciągu',3,12,15,60],['barki','Face pull',2,12,15,60],['biceps','Uginanie ramion na wyciągu dolnym',3,10,12,60],['triceps','Prostowanie ramion na wyciągu górnym',3,10,12,60],['brzuch','Martwy robak (dead bug)',2,8,12,60]]]];
+let rdyT=[];
+function rdyTap(){const n=Date.now();rdyT=[...rdyT.filter(t=>n-t<3000),n];if(rdyT.length>=5){rdyT=[];view.rdy=1;render()}}
+function rdyCard(){if(!view.rdy)return'';const L=RDY.filter(r=>!planW(r[0]));if(!L.length)return'';
+ return`<div class="card" style="margin-top:12px"><div class="ex-h">Gotowe treningi</div>${L.map(r=>`<div class="mut" style="margin-top:6px"><b style="color:var(--text)">${r[1]}</b>: ${esc(r[2].map(e=>e[1]).join(', '))}</div>`).join('')}<button class="btn" style="margin-top:12px" onclick="rdyAdd()">Dodaj do mojego planu</button></div>`}
+async function rdyAdd(){const L=RDY.filter(r=>!planW(r[0]));if(!L.length)return;
+ if(!await ask('Dodać gotowe treningi do planu?\nObecne treningi zostaną. Od przyszłego tygodnia zaplanuję treningi A i B, a C dodasz, gdy masz czas.','Dodaj'))return;
+ L.forEach(([id,name,ex])=>db.plan.push({id,name,notes:'Kończ serie z 2–3 powtórzeniami w zapasie\nDołóż ciężar, gdy wszystkie serie mają górną liczbę powtórzeń',ex:ex.map(([part,n,sets,min,max,rest,ss],i)=>{const raw=exList(part).find(x=>exName(x)===n)||n,e={id:id+i,name:n,part,unit:exUnit(raw),sets,min,max,rest};if(ss)e.ss=true;autoVid(e);return e})}));
+ db.weeks[wkKey(mondayOff(1))]=['RDYA','RDYB'].filter(planW);view.rdy=0;save();render()}
 function vPlan(){
  /* kafelki: wszystkie treningi na jednym ekranie; dotknięcie otwiera edycję jednego treningu */
- let h=`<h1>Plan</h1><div class="mut">${db.plan.length?'Dotknij kafelka, aby edytować trening. Zmiany działają od następnego treningu, historia zostaje.':'Tu układasz własne treningi. Utwórz trening, nadaj mu nazwę (np. „Góra”, „Nogi”, „FBW 1”) i dodaj ćwiczenia: najpierw partia, potem ćwiczenie z listy.'}</div>`;
+ let h=`<h1 onclick="rdyTap()">Plan</h1><div class="mut">${db.plan.length?'Dotknij kafelka, aby edytować trening. Zmiany działają od następnego treningu, historia zostaje.':'Tu układasz własne treningi. Utwórz trening, nadaj mu nazwę (np. „Góra”, „Nogi”, „FBW 1”) i dodaj ćwiczenia: najpierw partia, potem ćwiczenie z listy.'}</div>`;
  if(view.pw&&!planW(view.pw))view.pw=null;
  h+=`<div class="tiles">${db.plan.map(w=>{const parts=[...new Set(w.ex.map(e=>e.part).filter(Boolean))].map(shortPart);
   const dd=db.sessions.filter(s=>s.workout===w.id&&s.dur).slice(-5),avg=dd.length?Math.round(dd.reduce((a,s)=>a+s.dur,0)/dd.length/60000):0;
   const lt=db.sessions.reduce((t,s)=>s.workout===w.id&&s.date>t?s.date:t,0),wk=lt>=mondayOf(Date.now()).getTime();
   const pt=parts.map((x,k)=>k?x.toLowerCase():x).join(', ');
   return`<button class="tile ${view.pw===w.id?'on':''}" onclick="openW('${w.id}')"><b>${esc(w.name)}</b><span>${w.ex.length} ${plf(w.ex.length,'ćwiczenie','ćwiczenia','ćwiczeń')}${avg?`, ok. ${avg} min`:''}</span>${pt?`<span class="tpl">${esc(pt)}</span>`:''}<span class="tlast ${wk?'ok':''}">${lt?(wk?'✓ ':'Ostatnio ')+dfmt(lt):'Jeszcze nie robiony'}</span></button>`}).join('')}
-  <button class="tile add ${view.nw?'on':''}" onclick="newW()"><b>+</b><span>${db.plan.length?'Nowy trening':'Utwórz pierwszy trening'}</span></button></div>`;
+  <button class="tile add ${view.nw?'on':''}" onclick="newW()"><b>+</b><span>${db.plan.length?'Nowy trening':'Utwórz pierwszy trening'}</span></button></div>`+rdyCard();
  if(view.nw){h+=nwCard();return h}
  const wi=db.plan.findIndex(w=>w.id===view.pw);
  if(wi>=0){const w=db.plan[wi];
@@ -2250,9 +2263,8 @@ async function importD(inp){const f=inp.files[0];inp.value='';if(!f)return;let d
 
 /* ---------- WERSJA I OKIENKO PO AKTUALIZACJI ----------
  Przy każdym wgraniu poprawek: podnieś APP_VERSION i dopisz zmiany na początku CHANGES. */
-const APP_VERSION='1.33';
+const APP_VERSION='1.32';
 const CHANGES=[
- {v:'1.33',d:'2026-12-26',items:['Filmy do 10 kolejnych ćwiczeń, m.in. martwy ciąg rumuński z hantlami, face pull, plank i uginanie nóg siedząc. Znajdziesz je pod przyciskiem ▶.']},
  {v:'1.32',d:'2026-12-22',items:['Przerwa: następna seria jest duża, a jej ciężar poprawisz od razu w panelu przerwy.','Karta ćwiczenia jest krótsza, a nazwy na liście „Następne” widać w całości. Strzałka przenosi ćwiczenie na teraz.','Przyciski ciężaru zależą od sprzętu: hantle co 2 kg, maszyna i wyciąg co 5 kg, sztanga co 2,5 kg. Własny krok ustawisz w Planie.','Przy zakończeniu widać, ile serii zostało. Zrobionej serii nie usuniesz już przypadkiem.','Ekran Trening: przycisk startu jest wyżej, a tygodnie przełączysz na dole. Postępy pokazują najpierw dwa ostatnie tygodnie.','Ustawienia są krótsze i mają nową opcję: większy tekst.','Lepszy kontrast napisów i większe przyciski. Na wąskim ekranie ciężar nie jest już ucięty.']},
  {v:'1.31',d:'2026-12-19',items:['Większy katalog: 252 ćwiczenia zamiast 116 – więcej wersji na hantle, maszyny, wyciągi, gumy i bez sprzętu.','Wybór ćwiczenia: najpierw ruch (np. wyciskanie na skosie, wiosłowanie), potem wersja ze sprzętem i Twoim ostatnim wynikiem. Jest też wyszukiwanie.','Zamiana w trakcie treningu: od razu 3–4 ćwiczenia z tym samym ruchem na innym sprzęcie – jedno dotknięcie, cel zostaje.','Losowany plan wymienia ćwiczenia tylko na ten sam ruch, więc trening zostaje zrównoważony.']},
  {v:'1.30',d:'2026-12-19',items:['Nowy rekord widać od razu: seria robi się złota z gwiazdką, a pod nią „Nowy rekord” z poprzednim wynikiem.','Po zapisaniu treningu: czas, serie, objętość wobec ostatniego razu, złota karta rekordów i przy każdym ćwiczeniu strzałka – lepiej, tak samo czy gorzej.','Postępy: rekord ćwiczenia, szacowane maksimum na 1 powtórzenie z wykresem i ostatnie treningi. W historii plakietki z liczbą rekordów.','Plan: własna przerwa dla ćwiczenia, superserie (dwa ćwiczenia na zmianę, przerwa po obu) i kafelki z czasem oraz datą ostatniego treningu.','Pomiary: zdjęcia sylwetki – pierwsze i ostatnie obok siebie. Zostają tylko w telefonie, kopię zrobisz w Ustawieniach.']},
