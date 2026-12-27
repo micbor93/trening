@@ -36,3 +36,4 @@ Obowiązują od wersji 1.32. Nowe elementy korzystają z tych wartości, bez wł
 - `--ok` pod ptaszkiem: czarny znak w ciemnym motywie, biały w jasnym.
 - Dolne menu jest prawie kryjące, a `#fade` wygasza treść tuż nad nim.
 - Nazwa bieżącego ćwiczenia jest na karcie; pasek u góry pokazuje ją tylko po przewinięciu (`wstUp`).
+- Partie mięśni: `pTiles()` – nazwa i podpis, wybór tylko tłem `--sel`, bez ptaszków, liczników i ramek.
