@@ -865,6 +865,8 @@ const dfmt=t=>new Date(t).toLocaleDateString('pl-PL',{weekday:'short',day:'numer
 const chv=k=>`<svg class="chv ${k}" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>`;
 const ICO={file:'M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6',text:'M9 4h6v3H9zM9 5H6v16h12V5h-3M9 12h6M9 16h6',pen:'M4 20l1-4L16 5l3 3L8 19z',bolt:'M13 3L5 14h6l-1 7 8-11h-6z',link:'M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1',roll:'M20 12a8 8 0 1 1-2.5-5.8M20 3v5h-5'};
 const ico=k=>`<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICO[k]}"/></svg>`;
+/* jedyny warunek zależny od telefonu: przycisk Wstecz, dźwięk i kilka podpowiedzi na Androidzie */
+const AND=/Android/i.test(navigator.userAgent);
 const plf=(n,a,b,c)=>n===1?a:(n%10>=2&&n%10<=4&&(n%100<12||n%100>14))?b:c;
 const hm=t=>new Date(t).toLocaleTimeString('pl-PL',{hour:'2-digit',minute:'2-digit'});
 const sEnd=s=>s.end||(s.dur?s.date+s.dur:null); /* starsze treningi: koniec = start + czas trwania */
@@ -1203,7 +1205,7 @@ function beep(d){if(!actx)return;try{const c=actx.createDynamicsCompressor();c.t
 let alarmT=0;
 /* muzyka cichnie tylko na czas sygnału (ok. 1 s) i wraca do normalnej głośności */
 /* ściszenie muzyki: iPhone ścisza inne aplikacje na czas mowy – niema wypowiedź (głośność 0) trwa ok. 1,5 s i nic nie słychać */
-function duck(){try{if(!window.speechSynthesis)return;if(speechSynthesis.speaking||speechSynthesis.pending)speechSynthesis.cancel();
+function duck(){if(AND)return;try{if(!window.speechSynthesis)return;if(speechSynthesis.speaking||speechSynthesis.pending)speechSynthesis.cancel();
  const u=new SpeechSynthesisUtterance('mmm');u.lang='pl-PL';u.volume=0;u.rate=.3;speechSynthesis.speak(u)}catch(e){}}
 /* zmiana trybu dźwięku na chwilę wstrzymuje dźwięk aplikacji na iPhonie – sygnał gra dopiero, gdy dźwięk znów działa */
 function restAlarm(){clearTimeout(alarmT);aSess('transient');
@@ -2180,9 +2182,9 @@ function vImport(){
  if(imp.step==='busy')return back+`<h1>Import treningów</h1><div class="card" style="text-align:center;padding:30px"><span class="spin" style="display:inline-block;width:28px;height:28px;border-width:3px"></span><div class="mut" style="margin-top:12px">Czytam plik…</div></div>`;
  if(imp.step==='pick'){return back+`<h1>Import treningów</h1><p class="mut">Wczytaj treningi zapisane w Excelu albo w notatkach. Aplikacja zbuduje z nich historię (wykresy postępów) i plan treningów. Wszystko dzieje się na tym telefonie.</p>
   ${imp.err?`<div class="ob-err">${esc(imp.err)}</div>`:''}
-  <div class="card"><div class="ex-h">${ico('file')} Plik Excel lub CSV</div><div class="mut" style="margin:4px 0 10px">Z aplikacji Pliki, iCloud Drive albo z załącznika maila (.xlsx, .csv).</div>
+  <div class="card"><div class="ex-h">${ico('file')} Plik Excel lub CSV</div><div class="mut" style="margin:4px 0 10px">${AND?'Z pamięci telefonu, Dysku Google':'Z aplikacji Pliki, iCloud Drive'} albo z załącznika maila (.xlsx, .csv).</div>
   <label class="btn" style="text-align:center">Wybierz plik<input type="file" accept=".xlsx,.csv,.txt,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" style="display:none" onchange="impFile(this)"></label></div>
-  <div class="card"><div class="ex-h">${ico('text')} Wklej tekst (np. ze zdjęcia notatek)</div><div class="mut" style="margin:4px 0 8px">Na iPhonie otwórz zdjęcie w Zdjęciach, przytrzymaj palec na tekście → Zaznacz wszystko → Kopiuj, i wklej tutaj.</div>
+  <div class="card"><div class="ex-h">${ico('text')} Wklej tekst (np. ze zdjęcia notatek)</div><div class="mut" style="margin:4px 0 8px">${AND?'Otwórz zdjęcie w Zdjęciach Google, wybierz Obiektyw → Zaznacz tekst → Kopiuj':'Na iPhonie otwórz zdjęcie w Zdjęciach, przytrzymaj palec na tekście → Zaznacz wszystko → Kopiuj'}, i wklej tutaj.</div>
   <textarea id="impTa" rows="6" placeholder="12.03.2025 Góra&#10;Wyciskanie leżąc 80x8, 80x8, 85x6&#10;Wiosłowanie 4x10 60kg&#10;Podciąganie 8, 7, 6&#10;Plank 45s"></textarea>
   <button class="btn sec" style="margin-top:8px" onclick="impText()">Rozpoznaj tekst</button></div>
   <details class="card imp-help"><summary class="ex-h row"><span class="sp">Jakie układy pliku rozumie aplikacja?</span>${chv('d')}</summary><ul class="rules">
@@ -2243,7 +2245,7 @@ function vSettings(){
   sRow('big','Wielkość tekstu',db.big?'większa':'zwykła',segBtns([['0','Zwykła'],['1','Większa']],db.big?'1':'0','setBig'))])}
  ${sec('Dane',[
   sRow('goal','Dane i cele',db.profile?'ustawione':'uzupełnij',`<div class="mut">${db.profile?'Twoje dane, kalorie i makro zmienisz w zakładce Pomiary.':'Nie masz jeszcze ustawionych celów.'}</div><button class="btn sec" onclick="startOnboarding()">${db.profile?'Ustaw cele od nowa (przewodnik)':'Uzupełnij dane i cele'}</button>`),
-  sRow('bk','Kopia zapasowa',db.bkAt?dN(db.bkAt):'zrób kopię',`<div class="mut">Dane są tylko na tym telefonie. Co jakiś czas zrób kopię i zapisz ją w Plikach lub na iCloud Drive. Z kopii odtworzysz wszystko, także na nowym telefonie.</div><button class="btn sec" onclick="exportD()">Zrób kopię zapasową</button><label class="btn sec">Wczytaj kopię<input type="file" accept=".json,application/json" class="vh" onchange="importD(this)"></label>${localStorage.getItem(KEY_PREV)?`<button class="link" style="display:block" onclick="prevUndo()">Przywróć dane sprzed wczytania kopii</button>`:''}${localStorage.getItem(KEY_BAD)?`<button class="link" style="display:block" onclick="badGet()">Pobierz uszkodzone dane</button>`:''}`),
+  sRow('bk','Kopia zapasowa',db.bkAt?dN(db.bkAt):'zrób kopię',`<div class="mut">Dane są tylko na tym telefonie. Co jakiś czas zrób kopię i ${AND?'przenieś ją na Dysk Google. Plik zwykle trafia do folderu Pobrane.':'zapisz ją w Plikach lub na iCloud Drive.'} Z kopii odtworzysz wszystko, także na nowym telefonie.</div><button class="btn sec" onclick="exportD()">Zrób kopię zapasową</button><label class="btn sec">Wczytaj kopię<input type="file" accept=".json,application/json" class="vh" onchange="importD(this)"></label>${localStorage.getItem(KEY_PREV)?`<button class="link" style="display:block" onclick="prevUndo()">Przywróć dane sprzed wczytania kopii</button>`:''}${localStorage.getItem(KEY_BAD)?`<button class="link" style="display:block" onclick="badGet()">Pobierz uszkodzone dane</button>`:''}`),
   sRow('phbk','Kopia zdjęć sylwetki',phList&&phList.length?`${phList.length} ${plf(phList.length,'zdjęcie','zdjęcia','zdjęć')}`:'',`<div class="mut">Zdjęcia mają osobną kopię, bo są za duże na zwykłą.</div><button class="btn sec" onclick="phExport()">Zrób kopię zdjęć</button><label class="btn sec">Wczytaj kopię zdjęć<input type="file" accept=".json,application/json" class="vh" onchange="phImport(this)"></label>`),
   sRow('imp','Import treningów','',`<div class="mut">Wczytaj treningi z Excela, CSV albo wklejonego tekstu, np. ze zdjęcia notatek. Powstanie z nich historia i plan, a obecne dane zostają.</div><button class="btn sec" onclick="startImport()">Importuj z pliku lub tekstu</button>${localStorage.getItem('trening-przed-importem')?`<button class="link" onclick="impUndo()">Cofnij ostatni import</button>`:''}`)])}
  ${sec('Aplikacja',[
@@ -2370,8 +2372,9 @@ async function prevUndo(){let b,d;try{b=JSON.parse(localStorage.getItem(KEY_PREV
 
 /* ---------- WERSJA I OKIENKO PO AKTUALIZACJI ----------
  Przy każdym wgraniu poprawek: podnieś APP_VERSION i dopisz zmiany na początku CHANGES. */
-const APP_VERSION='1.33';
+const APP_VERSION='1.34';
 const CHANGES=[
+ {v:'1.34',d:'2026-12-27',items:['Aplikacja jest dostosowana także do telefonów z Androidem: przycisk Wstecz cofa ekran, a podpowiedzi i ikona pasują do tego systemu.']},
  {v:'1.33',d:'2026-12-27',items:['Popraw zapisany trening: ciężar, powtórzenia, serie i datę. Przycisk „Popraw” jest przy seriach w szczegółach treningu.','Bezpieczniejsze dane: uszkodzony wpis nie kasuje już historii, a przed wczytaniem kopii widać, co w niej jest. Poprzednie dane można przywrócić.','Trening jest oznaczony jako zapisany dopiero wtedy, gdy telefon naprawdę go zapisał.','Po 4 tygodniach bez kopii zapasowej podsumowanie treningu o niej przypomni.','Przy słabym zasięgu aplikacja otwiera się z pamięci telefonu po najwyżej kilku sekundach.','Trening: nazwa ćwiczenia jest raz, na karcie. U góry pojawia się dopiero po przewinięciu. Przy nowym ćwiczeniu pole powtórzeń podpowiada cel.','Ekran Trening pokazuje skrót ostatniego treningu.','Treść nie prześwituje pod dolnym menu, a jasny motyw ma wyraźniejsze ptaszki i karty.','Spójny wygląd: takie same przyciski, zaznaczenia, strzałki i podtytuły na każdym ekranie.','Plan: spokojniejsze kafelki partii mięśni. Dotknij kafelka, a od razu zobaczysz ćwiczenia tej partii.']},
  {v:'1.32',d:'2026-12-22',items:['Przerwa: następna seria jest duża, a jej ciężar poprawisz od razu w panelu przerwy.','Karta ćwiczenia jest krótsza, a nazwy na liście „Następne” widać w całości. Strzałka przenosi ćwiczenie na teraz.','Przyciski ciężaru zależą od sprzętu: hantle co 2 kg, maszyna i wyciąg co 5 kg, sztanga co 2,5 kg. Własny krok ustawisz w Planie.','Przy zakończeniu widać, ile serii zostało. Zrobionej serii nie usuniesz już przypadkiem.','Ekran Trening: przycisk startu jest wyżej, a tygodnie przełączysz na dole. Postępy pokazują najpierw dwa ostatnie tygodnie.','Ustawienia są krótsze i mają nową opcję: większy tekst.','Lepszy kontrast napisów i większe przyciski. Na wąskim ekranie ciężar nie jest już ucięty.']},
  {v:'1.31',d:'2026-12-19',items:['Większy katalog: 252 ćwiczenia zamiast 116 – więcej wersji na hantle, maszyny, wyciągi, gumy i bez sprzętu.','Wybór ćwiczenia: najpierw ruch (np. wyciskanie na skosie, wiosłowanie), potem wersja ze sprzętem i Twoim ostatnim wynikiem. Jest też wyszukiwanie.','Zamiana w trakcie treningu: od razu 3–4 ćwiczenia z tym samym ruchem na innym sprzęcie – jedno dotknięcie, cel zostaje.','Losowany plan wymienia ćwiczenia tylko na ten sam ruch, więc trening zostaje zrównoważony.']},
@@ -2546,7 +2549,7 @@ async function spPick(){if(spBusy)return;let L=[];
  spBusy=true;try{const q=await spDev();await spApi('PUT','/me/player/play'+q,spBody(pend))}catch(e){spFail(e,pend)}finally{spBusy=false;setTimeout(spPoll,900)}}
 /* Spotify nie działa na telefonie: otwieramy aplikację Spotify, a po powrocie do Treningu sami włączamy muzykę */
 async function spOpen(pend){
- if(!await ask('Spotify nie odpowiada – iPhone uśpił aplikację Spotify w tle. Otworzę ją, a Ty wróć do Treningu (strzałka „‹ Trening” w lewym górnym rogu ekranu) – muzyka włączy się sama.','Otwórz Spotify'))return;
+ if(!await ask(`Spotify nie odpowiada – ${AND?'telefon':'iPhone'} uśpił aplikację Spotify w tle. Otworzę ją, a Ty wróć do Treningu (${AND?'przyciskiem lub gestem Wstecz':'strzałka „‹ Trening” w lewym górnym rogu ekranu'}) – muzyka włączy się sama.`,'Otwórz Spotify'))return;
  sp.pend=pend;sp.pendAt=Date.now();spSave();location.href=spUri(pend);spBg()}
 let spRes=false;
 async function spResume(bg){const p=sp.pend;if(!p||!spOn()||spRes||(document.hidden&&!bg))return;
@@ -2593,6 +2596,35 @@ if(loadMsg)note(loadMsg);
 setTimeout(dailyVids,2500);
 /* aplikacja z tła następnego dnia też sprawdzi */
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(dailyVids,1500)});
+/* Android: przycisk i gest Wstecz. bkList – co można teraz cofnąć, od najwyższej warstwy; każda warstwa ma swój wpis
+ w historii przeglądarki, a gdy nie ma żadnej (ekran Trening), Wstecz zamyka aplikację. Na iPhonie nic z tego nie działa. */
+function bkList(){const L=[],q=x=>$(x),cl=x=>()=>{const b=q(x);if(b)b.click()};
+ const drop=f=>async()=>{if(await ask('Odrzucić niezapisane zmiany?','Odrzuć',true))f()};
+ if(!q('#dlg').hidden)L.push(()=>{const n=q('#dlgNo');(n.style.display==='none'?q('#dlgYes'):n).click()});
+ if(q('#upd'))L.push(cl('#updBtn'));
+ if(q('#sheet'))L.push(cl('#sheet .cx'));
+ if(q('#spsheet')){if(q('#spsheet [data-b]'))L.push(cl('#spsheet [data-b]'));L.push(cl('#spsheet [data-x]'))}
+ if(ep){if(q('#epick .epbc'))L.push(cl('#epick .epbc'));L.push(()=>epClose(null))}
+ const v=view.v,w=view.nw;
+ if(v==='workout'){if(tEnd&&!tMin&&!q('#timer').hidden)L.push(()=>{tMin=1;tick()});if(xf)L.push(()=>{xf=null;render()})}
+ if(v==='plan'){
+  if(w){if(w.pe)L.push(()=>nwOpenEx(w.pe));if(w.open)L.push(()=>nwOpen(w.open));L.push((w.sel&&w.sel.length)||(w.parts&&w.parts.length)?drop(()=>newW()):()=>newW())}
+  else if(view.pw){if(view.pe)L.push(()=>openEx(view.pe));if(view.wo)L.push(()=>wOpen(view.wo));L.push(()=>openW(null))}}
+ if(v==='measures'&&editProfile&&db.profile)L.push(()=>profEdit(false));
+ if(v==='session'){if(view.ed)L.push(drop(edCancel));if(!view.fresh)L.push(()=>go('history'))}
+ if(v==='import'){if(imp&&imp.step!=='pick')L.push(cl('#app .back'));L.push(cl('#app .back'))}
+ if(v==='welcome'){for(let i=ob?ob.step:0;i>0;i--)L.push(()=>obGo(-1));if(db.onboarded||db.profile)L.push(obSkip)}
+ else if(v!=='home')L.push(()=>go('home'));
+ return L}
+if(AND){let t=0,wait=0;
+ const at=()=>(history.state&&history.state.bk)||0,later=()=>{clearTimeout(t);t=setTimeout(sync,60)};
+ function sync(){if(wait)return;const want=bkList().length,have=at();
+  if(want>have)for(let i=have+1;i<=want;i++)history.pushState({bk:i},'');
+  else if(want<have){wait=1;setTimeout(()=>{if(wait){wait=0;later()}},1000);history.go(want-have)}}
+ addEventListener('popstate',()=>{if(wait){wait=0;later();return}const L=bkList();if(L.length>at())L[0]();later()});
+ const mo=new MutationObserver(later);mo.observe(document.body,{childList:true});mo.observe($('#app'),{childList:true});
+ ['#dlg','#timer'].forEach(x=>mo.observe($(x),{attributes:true,attributeFilter:['hidden','class']}));
+ document.addEventListener('click',later,true);later()}
 if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
 /* iPhone wznawia aplikację z pamięci bez wczytania od nowa – po powrocie sprawdzamy, czy na serwerze jest nowsza wersja */
 let updT=0;async function chkUpd(){if(location.protocol==='file:'||!navigator.onLine||Date.now()-updT<60000)return;updT=Date.now();
