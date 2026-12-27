@@ -657,6 +657,25 @@ nav#tabs button{letter-spacing:-.1px}
 @media (max-width:359px){.macro{gap:6px}.macro>div{padding:10px 6px}.macro .pin{gap:2px}}
 :root[data-light] .play{color:#b3261e}
 .li>.link[aria-label]{min-width:44px;min-height:44px;text-align:center}
+/* 1.33 */
+#fade{position:fixed;left:0;right:0;bottom:0;height:calc(116px + env(safe-area-inset-bottom));z-index:4;pointer-events:none;background:linear-gradient(to top,var(--bg) 58%,transparent)}
+#fade[hidden]{display:none}
+nav#tabs{background:rgba(36,36,39,.97)}
+:root[data-light] nav#tabs{background:rgba(255,255,255,.97)}
+:root[data-light] .chk.on:not(.rec),:root[data-light] .sets .chk.on:not(.rec),:root[data-light] .upd-ic,:root[data-light] .exdone .ck:not(.rec),:root[data-light] .card.dn .ck{color:#fff}
+:root[data-light] .card:not(.hero):not(.weditor){box-shadow:0 0 0 1px var(--line)}
+.wbar .wst{position:absolute;left:0;right:0;top:100%;margin:0;padding:0 16px;width:auto;background:var(--bg);border-bottom:1px solid var(--line)}
+.wbar .wst[hidden]{display:none}
+.wbar.all .wst{position:static;padding:0;border:0;width:100%}
+.wkadd .btn{white-space:nowrap;min-height:48px;padding:10px 6px}
+.card.dn.lnk .chev{color:var(--mut);font-size:var(--f-xl);line-height:1}
+.bkc{display:flex;align-items:center;gap:12px}.bkc b,.bkc small{display:block}.bkc small{color:var(--mut);font-size:var(--f-s);margin-top:2px}.bkc .btn{width:auto;flex:none;margin:0;padding:10px 14px;min-height:44px}
+.serh h2{margin-bottom:6px}.serh .link{align-self:flex-end;min-width:64px;text-align:right;font-weight:600}
+.eds{display:grid;grid-template-columns:20px minmax(0,1fr) minmax(0,1fr) 44px;gap:8px;align-items:center;margin-top:10px;color:var(--mut);font-size:var(--f-s);text-align:center}
+.eds.one{grid-template-columns:20px minmax(0,1fr) 44px}
+.eds input{margin:0;min-width:0;width:100%;min-height:46px;text-align:center;font-size:var(--f-l);font-weight:600}
+.eds button{min-height:44px;border:0;background:none;color:var(--mut);font-size:var(--f-m);cursor:pointer}
+@media (max-width:359px){.wbar .wst{padding:0 10px}}
 </style>
 </head>
 <body>
@@ -669,6 +688,7 @@ nav#tabs button{letter-spacing:-.1px}
 <button class="tpill" onclick="tMin=0;tick()"><span id="tLabel2">Przerwa</span><b id="tTime2">0:00</b><span class="sp"></span><small>Pokaż</small></button></div>
 <button id="mini" hidden onclick="go('workout')"><span class="sp" id="miniT"></span><b id="miniV"></b><i>›</i></button>
 <div id="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="dlgMsg"><div class="box"><div class="msg" id="dlgMsg"></div><div class="row"><button class="btn sec" id="dlgNo">Wróć</button><button class="btn" id="dlgYes">OK</button></div></div></div>
+<div id="fade"></div>
 <nav id="tabs">
 <button data-t="home" onclick="go('home')"><svg viewBox="0 0 24 24"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg>Trening</button>
 <button data-t="history" onclick="go('history')"><svg viewBox="0 0 24 24"><path d="M4 19V5M4 19h16M8 15l4-4 3 3 5-6"/></svg>Postępy</button>
@@ -761,7 +781,8 @@ function guessPart(e){
  const kw=[['biceps','biceps'],['triceps','triceps'],['francusk','triceps'],['łydk','lydki'],['wspięcia','lydki'],['brzuch','brzuch'],['plank','brzuch'],['klatk','klatka'],['rozpiętki','klatka'],['bark','barki'],['wznosy bok','barki'],['przysiad','nogi'],['wykrok','nogi'],['nóg','nogi'],['pośladk','nogi'],['podciąg','plecy'],['wiosł','plecy'],['ściąg','plecy'],['martwy','plecy'],['nadgarst','przedr'],['wyciskanie','klatka']];
  for(const[k,p]of kw)if(n.includes(k))return p;return'inne'}
 const DEFAULT_RULES=['Kończ serie z 1–2 powtórzeniami w zapasie.','Gdy zrobisz górny zakres powtórzeń we wszystkich seriach, dołóż ciężar. Aplikacja podpowie to na pomarańczowo.','Jeśli ćwiczenie na nogi boli w kolanie, pomiń je i skonsultuj się z fizjoterapeutą.'];
-const KEY='trening-fbw-v1';
+const KEY='trening-fbw-v1',KEY_BAD=KEY+'-uszkodzone',KEY_PREV='trening-przed-kopia';
+var loadMsg='',loadLock=false; /* var: używane w load() i save() przed resztą kodu */
 const clone=o=>JSON.parse(JSON.stringify(o));
 let db=load();
 function fix(d){delete d.hap;delete d.voice;d.sessions=d.sessions||[];d.measures=d.measures||[];d.rest=d.rest||90;d.goal=d.goal||3;delete d.next;if(!Array.isArray(d.home))d.home=d.plan.map(w=>w.id);d.weeks=d.weeks||{};cleanWeeks(d);if(!Array.isArray(d.rules))d.rules=clone(DEFAULT_RULES);
@@ -773,8 +794,27 @@ function fix(d){delete d.hap;delete d.voice;d.sessions=d.sessions||[];d.measures
   const l=d.custom[e.part]=d.custom[e.part]||[];if(![...P.ex,...l].map(exName).includes(e.name))l.push(e.name+(e.unit==='reps'?'|r':e.unit==='time'?'|t':''))}));
  return d}
 function cleanWeeks(d){const ok=new Set(d.plan.map(w=>w.id));d.home=d.home.filter(id=>ok.has(id));if(!d.home.length)d.home=d.plan.map(w=>w.id);for(const k in d.weeks)d.weeks[k]=d.weeks[k].filter(id=>ok.has(id))}
-function load(){try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&d.plan)return fix(d)}catch(e){}return fix({plan:clone(DEFAULT_PLAN),active:null})}
-function save(){if(wiped)return;try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){note('Nie udało się zapisać danych.')}}
+/* usuwa z danych tylko uszkodzone wpisy (reszta zostaje); zwraca, ile ich było */
+function sane(d){let bad=0;const ob=x=>!!x&&typeof x==='object'&&!Array.isArray(x),arr=(a,ok)=>{if(!Array.isArray(a)){if(a!=null)bad++;return[]}return a.filter(x=>{const k=ok(x);if(!k)bad++;return k})};
+ d.plan=arr(d.plan,w=>ob(w)&&w.id!=null);d.plan.forEach(w=>{if(!Array.isArray(w.ex))bad++;w.ex=arr(w.ex,e=>ob(e)&&e.id!=null)});
+ const sets=x=>{x.sets=x.sets.filter(q=>{if(ob(q))return true;bad++;return false});return true};
+ d.sessions=arr(d.sessions,s=>ob(s)&&Number.isFinite(s.date)&&Array.isArray(s.ex));d.sessions.forEach(s=>{if(s.id==null)s.id=s.date;s.ex=arr(s.ex,x=>ob(x)&&Array.isArray(x.sets)&&sets(x))});
+ d.measures=arr(d.measures,m=>ob(m)&&typeof m.d==='string'&&/^\d{4}-\d\d-\d\d/.test(m.d));
+ for(const k of['weeks','custom'])if(d[k]!=null){if(!ob(d[k])){bad++;delete d[k]}else for(const q in d[k])if(!Array.isArray(d[k][q])){bad++;delete d[k][q]}}
+ if(d.custom)for(const q in d.custom)d.custom[q]=arr(d.custom[q],x=>typeof x==='string');
+ if(d.active!=null&&!(ob(d.active)&&Number.isFinite(d.active.start)&&Array.isArray(d.active.ex)&&d.active.ex.every(x=>ob(x)&&Array.isArray(x.sets)&&x.sets.every(ob)))){bad++;d.active=null}
+ if(d.profile!=null&&!ob(d.profile)){bad++;delete d.profile}
+ return bad}
+/* uszkodzone dane: oryginał odkładamy na bok, zanim cokolwiek go nadpisze; gdy się nie da, zapis jest zablokowany */
+function load(){let t=null;try{t=localStorage.getItem(KEY)}catch(e){}
+ const empty=()=>fix({plan:clone(DEFAULT_PLAN),active:null}),keep=()=>{try{localStorage.setItem(KEY_BAD,t);return true}catch(e){return false}};
+ if(!t)return empty();
+ try{const d=JSON.parse(t);if(!d||typeof d!=='object'||Array.isArray(d))throw 0;const n=sane(d),r=fix(d);
+  if(n){const k=keep();loadMsg=`${n===1?'Jeden wpis w danych był uszkodzony i został pominięty':`Uszkodzone wpisy w danych: ${n}. Zostały pominięte`}. Reszta danych jest zachowana.${k?'\nOryginał pobierzesz w Ustawieniach → Kopia zapasowa.':''}`}
+  return r}
+ catch(e){const k=keep();loadLock=!k;loadMsg='Nie udało się odczytać zapisanych danych.\n'+(k?'Oryginał jest zachowany – pobierzesz go w Ustawieniach → Kopia zapasowa. Tam też wczytasz ostatnią kopię.':'Nowe zmiany nie będą zapisywane, żeby nie nadpisać oryginału. Wczytaj ostatnią kopię w Ustawieniach.');return empty()}}
+/* zwraca true, gdy dane naprawdę zostały zapisane; quiet – bez komunikatu (obsługuje go wywołujący) */
+function save(quiet){if(wiped)return false;try{if(loadLock)throw 0;localStorage.setItem(KEY,JSON.stringify(db));return true}catch(e){if(quiet!==true)note('Nie udało się zapisać danych.');return false}}
 
 /* własne okienka – systemowe confirm()/alert() bywają blokowane */
 function ask(msg,yes='OK',danger=false,no='Wróć'){return new Promise(res=>{
@@ -804,6 +844,7 @@ const durTxt=ms=>{const m=Math.round(ms/60000);return m>=60?`${Math.floor(m/60)}
 function spanTxt(s){if(s.imp)return'z importu';const e=sEnd(s);return e?`${hm(s.date)}–${hm(e)} · ${durTxt(e-s.date)}`:hm(s.date)}
 const isoOf=t=>{const d=new Date(t);d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,10)};
 const isoToday=()=>isoOf(Date.now());
+const rngTxt=e=>e.min===e.max?String(e.max):e.min+'–'+e.max;
 const target=e=>e.unit==='time'?`${e.sets} × ${e.min===e.max?e.max:e.min+'–'+e.max} s`:`${e.sets} × ${e.min===e.max?e.max:e.min+'–'+e.max}`;
 const planW=id=>db.plan.find(w=>w.id===id);
 const findEx=id=>{for(const w of db.plan)for(const e of w.ex)if(e.id===id)return e;return null};
@@ -821,10 +862,10 @@ const EQ_STEP={h:2,m:5,w:5,k:4};let eqIdx=null;
 function eqStep(name){if(!eqIdx){eqIdx={};PARTS.forEach(p=>p.ex.forEach(r=>{const k=exName(r).toLowerCase();if(!eqIdx[k])eqIdx[k]=exEq(r)}))}return EQ_STEP[eqIdx[String(name||'').trim().toLowerCase()]]||2.5}
 function stepOf(x){const pe=!x.extra&&findEx(x.id);return(pe&&pe.step)||x.step||eqStep(x.name)}
 let view={v:'home',p:null,ex:null};
-function go(v,p){if(v!=='session')view.fresh=null;editRules=false;editProfile=false;xf=null;if(v!=='plan')view.nw=null;view.v=v;view.p=p??null;render();window.scrollTo(0,0)}
+function go(v,p){if(v!=='session')view.fresh=null;view.ed=null;editRules=false;editProfile=false;xf=null;if(v!=='plan')view.nw=null;view.v=v;view.p=p??null;render();window.scrollTo(0,0)}
 function render(){
  CH={};chN=0;const v=views[view.v]||views.home;$('#app').innerHTML=v();
- $('#tabs').style.display=view.v==='welcome'||view.v==='workout'?'none':'';miniUp();if(tEnd)tick();spLoop();
+ $('#tabs').style.display=view.v==='welcome'||view.v==='workout'?'none':'';$('#fade').hidden=view.v==='welcome'||view.v==='workout';miniUp();if(tEnd)tick();spLoop();wstUp();
  const tab={workout:'home',session:'history',import:'settings'}[view.v]||view.v;
  document.querySelectorAll('#tabs button').forEach(b=>{const on=b.dataset.t===tab;b.classList.toggle('on',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
 }
@@ -864,11 +905,11 @@ async function slotMenu(si){const l=getWeek(curKey()),w=planW(l[si]);
 function copyPrevWeek(){const key=curKey();const pk=wkKey(mondayOff((view.wk||0)-1));db.weeks[key]=clone(getWeek(pk));save();render()}
 function vHome(){
  let h='',cta='';
- if(!db.profile)cta=`<div class="card ob-cta"><div class="ex-h">Ustaw swoje cele</div><div class="mut">Podaj kilka danych o sobie, a aplikacja wyliczy kalorie i makroskładniki.</div><button class="btn" style="margin-top:10px" onclick="startOnboarding()">Uzupełnij dane</button></div>`;
+ if(!db.profile)cta=`<button class="card dn lnk" onclick="startOnboarding()"><span class="sp"><b>Cele i kalorie</b><small>Opcjonalnie. Podaj kilka danych, a aplikacja wyliczy kalorie i makroskładniki.</small></span><span class="chev">›</span></button>`;
  if(!db.plan.length){
-  h+=`<h1 style="margin-top:16px">Trening</h1>${cta}`;h+=`<div class="card" style="text-align:center;padding:28px 18px"><div style="font-size:var(--f-h);line-height:1">🏋️</div><div class="ex-h" style="margin-top:10px">Nie masz jeszcze treningów</div>
-  <div class="mut" style="margin:6px 0 16px">Utwórz pierwszy trening i dodaj do niego ćwiczenia. Potem zaplanujesz go na kolejne tygodnie.</div>
-  <button class="btn" onclick="go('plan');newW(true)">+ Utwórz pierwszy trening</button></div>`;return h;
+  h+=`<h1 style="margin-top:16px">Trening</h1><div class="card hero"><div class="ex-h">Zacznij od treningu</div>
+  <div class="mut" style="margin:4px 0 14px">Wybierz ćwiczenia albo wygeneruj plan. Potem zaplanujesz go na kolejne tygodnie.</div>
+  <button class="btn" onclick="go('plan');newW(true)">+ Utwórz pierwszy trening</button></div>${cta}`;return h;
  }
  const off=view.wk||0,mon=mondayOff(off),key=wkKey(mon),sun=new Date(mon.getTime()+6*DAY);
  cleanWeeks(db);
@@ -913,7 +954,9 @@ function vHome(){
   else if(all&&!dss.length)h+=`<div class="card empty">${sel===T0?'Dziś':'Tego dnia'} bez treningu – plan na ten tydzień jest już zrobiony.</div>`;
   if(bi>=0)h+=slot(bi);
   list.forEach((_,si)=>{if(si!==bi&&!m[si])h+=slot(si)});
-  h+=`<div class="row wkadd" style="gap:8px"><button class="btn sec" onclick="addSlot()">+ Dodaj trening</button><button class="btn sec" onclick="copyPrevWeek()">${off===0?'Skopiuj zeszły tydzień':'Skopiuj poprzedni'}</button></div>`;
+  if(off===0&&sel===T0&&!dss.length&&db.sessions.length){const l=db.sessions.reduce((p,q)=>q.date>p.date?q:p),r=(sessRecs()[l.id]||[]).length,w=planW(l.workout);
+   h+=`<button class="card dn lnk" onclick="go('session',${l.id})"><span class="sp"><small>Ostatni trening, ${dfmt(l.date)}</small><b>${esc((w&&w.name)||l.name||'Trening')}${r?`, ${r} ${plf(r,'rekord','rekordy','rekordów')}`:''}</b></span><span class="chev">›</span></button>`}
+  h+=`<div class="row wkadd" style="gap:8px"><button class="btn sec" onclick="addSlot()" aria-label="Dodaj trening do tygodnia">+ Dodaj</button><button class="btn sec" onclick="copyPrevWeek()" aria-label="Skopiuj plan z ${off===0?'zeszłego':'poprzedniego'} tygodnia">${off===0?'Jak tydzień temu':'Jak tydzień wcześniej'}</button></div>`;
  }else if(!dss.length)h+=`<div class="card empty">${sel>T0?'Ten dzień jeszcze przed Tobą.':'Tego dnia nie było treningu.'}</div>`;
  h+=cta;if(!off)h+=wnav;
  return h;
@@ -972,8 +1015,12 @@ function wbarHtml(){const a=db.active;if(!a)return'';const w=planW(a.workout),{c
  /* odcinki wypełniają się od lewej: zrobione ćwiczenia na zielono, bieżące – niebieska część */
  return`<div class="wbar ${all?'all':''}" id="wbar"><div class="wh"><button class="wx" onclick="go('home')" aria-label="Wróć do ekranu Trening – trening trwa dalej">‹</button><div class="sp"><b>${esc(w?w.name:'Trening')}</b><small><span class="elapsed">${elTxt()}</span>${n?` · ${D.length} z ${n} ${n===1?'ćwiczenia':'ćwiczeń'}`:''}</small></div><button class="link" onclick="finishW()">Zakończ</button></div>
  ${n?`<div class="segs" onclick="wbarGo()" aria-hidden="true">${a.ex.map((_,k)=>k<D.length?'<i class="f"><b style="width:100%"></b></i>':k===D.length&&x?`<i><b style="width:${Math.round(sd/x.sets.length*100)}%"></b></i>`:'<i></i>').join('')}</div>
- <button class="row wst" onclick="wbarGo()"><span class="sp">${all?'✓ Wszystko zrobione – zakończ i zapisz':esc(x.name)}</span>${x?`<span class="mut">seria ${Math.min(sd+1,x.sets.length)} z ${x.sets.length}</span>`:''}</button>`:''}<div class="spbox">${spHtml()}</div></div>`}
-function wbarUp(){const b=$('#wbar');if(b)b.outerHTML=wbarHtml()}
+ <button class="row wst" onclick="wbarGo()" ${all?'':'hidden'}><span class="sp">${all?'✓ Wszystko zrobione – zakończ i zapisz':esc(x.name)}</span>${x?`<span class="mut">seria ${Math.min(sd+1,x.sets.length)} z ${x.sets.length}</span>`:''}</button>`:''}<div class="spbox">${spHtml()}</div></div>`}
+function wbarUp(){const b=$('#wbar');if(b)b.outerHTML=wbarHtml();wstUp()}
+/* nazwa ćwiczenia pod paskiem tylko wtedy, gdy nie widać jej na karcie; wiersz leży nad treścią, więc nic nie przeskakuje */
+function wstUp(){if(view.v!=='workout'||!db.active)return;const b=$('#wbar'),r=b&&b.querySelector('.wst');if(!r)return;const{cur}=wProg();if(cur<0){r.hidden=false;return}
+ const t=$('#ex'+cur+' .ex-h');if(!t){r.hidden=true;return}const c=t.getBoundingClientRect();r.hidden=c.bottom>b.getBoundingClientRect().bottom&&c.top<innerHeight}
+addEventListener('scroll',wstUp,{passive:true});addEventListener('resize',wstUp);
 function wbarGo(){if(!db.active)return;const{cur}=wProg();underBar(cur<0?$('#wfin'):$('#ex'+cur))}
 /* przewija tak, żeby górna krawędź elementu była tuż pod paskiem postępu */
 function underBar(el,instant){if(!el)return;const b=$('#wbar');
@@ -1054,7 +1101,7 @@ function exCard(x,i){
  /* zrobione ćwiczenie zwija się do jednego wiersza; dotknięcie rozwija */
  if(done&&!(view.xo||{})[i]){const sm=lastTxt({sets:x.sets.map(s=>({w:num(s.w),r:num(s.r)}))},x.unit);
   return`<button class="card exdone ${x.extra?'extra':''}" id="ex${i}" onclick="xOpen(${i},1)" aria-label="${esc(x.name)} – zrobione, rozwiń"><span class="ck ${x.sets.some(s=>s.rec)?'rec':''}">${x.sets.some(s=>s.rec)?'★':'✓'}</span><span class="sp"><b>${esc(x.name)}</b><small>${esc(sm)}${x.unit==='time'?'':x.unit==='reps'?' powt.':''}</small></span><span class="chev">▾</span></button>`}
- let h=`<div class="card ${x.extra?'extra':''}" id="ex${i}"><div class="row"><div class="sp"><div class="ex-h">${esc(x.name)}</div><div class="mut">Cel: ${target(pe)}${ls?`, ostatnio ${dS(ls.s.date).replace(' ','&nbsp;')}`:', pierwszy raz'}</div>${x.was||x.extra?`<div class="mut" style="font-size:var(--f-s);margin-top:2px">${x.was?'Zamiast: '+esc(x.was)+' – tylko dziś':'Dodatkowe – tylko dziś'}</div>`:''}</div>${done||(!isCur&&!pair)?`<button class="link" onclick="xOpen(${i},0)">Zwiń ▴</button>`:''}${vIcon(x,pe)}<button class="link exm" onclick="exMenu(${i})" aria-label="Zamień lub usuń ćwiczenie">⋯</button></div>`;
+ let h=`<div class="card ${x.extra?'extra':''}" id="ex${i}"><div class="row"><div class="sp"><div class="ex-h">${esc(x.name)}</div><div class="mut">${isCur&&!done&&pe.max?`Seria ${x.sets.filter(q=>q.done).length+1} z ${x.sets.length}, cel ${rngTxt(pe)}${x.unit==='time'?' s':''}`:'Cel: '+target(pe)}${ls?`, ostatnio ${dS(ls.s.date).replace(' ','&nbsp;')}`:', pierwszy raz'}</div>${x.was||x.extra?`<div class="mut" style="font-size:var(--f-s);margin-top:2px">${x.was?'Zamiast: '+esc(x.was)+' – tylko dziś':'Dodatkowe – tylko dziś'}</div>`:''}</div>${done||(!isCur&&!pair)?`<button class="link" onclick="xOpen(${i},0)">Zwiń ▴</button>`:''}${vIcon(x,pe)}<button class="link exm" onclick="exMenu(${i})" aria-label="Zamień lub usuń ćwiczenie">⋯</button></div>`;
  if(canIncrease(pe,last))h+=`<div class="up"><i>+${fmt(stepOf(x))} kg</i><span>Ostatnio górny zakres we wszystkich seriach – dołóż ciężar</span></div>`;
  if(pe.note)h+=`<div class="mut" style="margin-top:4px">${esc(pe.note)}</div>`;
  h+=`<div class="sets ${kg?'':'one'} ${last?'wp':''}"><div class="h">#</div>${last?'<div class="h">ostatnio</div>':''}${kg?'<div class="h">kg</div>':''}<div class="h">${x.unit==='time'?'sekundy':'powt.'}</div><div></div>`;
@@ -1062,7 +1109,7 @@ function exCard(x,i){
   const a=!s.done&&j===ci?'a':'',dc=s.done?(s.rec?'d rec':'d'):a;h+=`<div class="h ${dc}">${s.done?(s.rec?'★':'✓'):j+1}</div>`;
   if(last)h+=`<div class="pv ${s.done?'d':''}">${esc(setTxt(last.sets[j],x.unit))}</div>`;
   if(kg)h+=`<input inputmode="decimal" value="${esc(s.w)}" placeholder="${fmt(s.pw)||'kg'}" aria-label="Seria ${j+1}, ciężar w kg" class="${dc}" oninput="setV(${i},${j},'w',this.value)">`;
-  h+=`<input inputmode="numeric" value="${esc(s.r)}" placeholder="${s.pr??(x.unit==='time'?pe.max||'':'')}" aria-label="Seria ${j+1}, ${x.unit==='time'?'sekundy':'powtórzenia'}" class="${dc}" oninput="setV(${i},${j},'r',this.value)">`;
+  h+=`<input inputmode="numeric" value="${esc(s.r)}" placeholder="${s.pr??(s.done?'–':x.unit==='time'?pe.max||'':pe.max?rngTxt(pe):'')}" aria-label="Seria ${j+1}, ${x.unit==='time'?'sekundy':'powtórzenia'}" class="${dc}" oninput="setV(${i},${j},'r',this.value)">`;
   h+=`<button class="chk ${s.done?(s.rec?'on rec':'on'):a}" onclick="tog(${i},${j})" aria-label="Seria ${j+1} zrobiona${s.rec?', nowy rekord':''}">${s.rec?'★':'✓'}</button>`;
  });
  h+=`</div>`;
@@ -1104,7 +1151,11 @@ async function finishW(){
  if(!await ask(left?`${plf(left,'Została','Zostały','Zostało')} ${left} ${plf(left,'seria','serie','serii')} w ${lx.length} ${lx.length===1?'ćwiczeniu':'ćwiczeniach'}.\nZapiszę to, co jest zrobione.`:'Zakończyć i zapisać trening?','Zapisz',false,left?'Ćwiczę dalej':'Wróć'))return;
  const w=planW(a.workout);const end=Date.now();const s={id:end,workout:a.workout,name:w?w.name:a.workout,date:a.start,end,dur:end-a.start,ex};if(left){s.left=left;s.exn=a.ex.length}
  if(typeof a.slot==='number'){s.slot=a.slot;s.week=a.week}
- db.sessions.push(s);db.active=null;save();stopTimer();view.fresh=s.id;go('session',s.id);
+ /* „zapisany” dopiero po udanym zapisie; do tego czasu trening zostaje otwarty */
+ for(;;){db.sessions.push(s);db.active=null;if(save(true))break;
+  db.sessions.pop();db.active=a;
+  if(!await ask('Nie udało się zapisać treningu.\nPrawdopodobnie brakuje miejsca w telefonie. Trening jest nadal otwarty. Nie zamykaj aplikacji, zwolnij miejsce i spróbuj ponownie albo zrób kopię.','Spróbuj ponownie',false,'Zrób kopię')){await exportD();return}}
+ stopTimer();view.fresh=s.id;go('session',s.id);
 }
 async function cancelW(){if(await ask('Anulować trening? Wpisane serie nie zostaną zapisane.','Anuluj trening',true)){db.active=null;save();stopTimer();go('home')}}
 
@@ -1266,8 +1317,41 @@ function vHistory(){
   h+=`<button class="li" onclick="go('session',${s.id})"><span class="sp"><span class="ex-h">${esc(s.name)}</span><span class="mut">${dfmt(s.date)}${s.imp?', z importu':e?', '+durTxt(e-s.date):''}, ${n} ${plf(n,'seria','serie','serii')}${vol?', '+tons(vol):''}</span></span>${rc?`<span class="recb">★ ${rc} ${plf(rc,'rekord','rekordy','rekordów')}</span>`:''}<span class="chev" style="font-size:var(--f-l);margin-left:6px">›</span></button>`});h+=`</div>`;if(more)h+=`<button class="btn sec" onclick="view.hall=1;render()">Pokaż starsze treningi (${more})</button>`}
  return h;
 }
+/* przypomnienie o kopii: tylko na podsumowaniu, gdy od ostatniej kopii (albo pierwszego treningu) minęły 4 tygodnie */
+function bkCard(){const L=db.sessions.filter(s=>!s.imp&&(sEnd(s)||s.date)>(db.bkAt||0));if(!L.length)return'';
+ const from=db.bkAt||Math.min(...L.map(s=>s.date));if(Date.now()-from<28*DAY)return'';if(phList===null)phLoad();
+ return`<div class="card bkc"><div class="sp"><b>${L.length} ${plf(L.length,'trening','treningi','treningów')} bez kopii</b><small>${db.bkAt?'Ostatnia kopia: '+new Date(db.bkAt).toLocaleDateString('pl-PL',{day:'numeric',month:'long'}):'Dane są tylko w tym telefonie'}.${phList&&phList.length?' Zdjęcia mają osobną kopię w Ustawieniach.':''}</small></div><button class="btn sec" onclick="exportD()">Zrób kopię</button></div>`}
+/* ---- poprawianie zapisanego treningu ---- */
+function edStart(id){const s=db.sessions.find(x=>x.id===id);if(!s)return;
+ view.ed={id,d:isoOf(s.date),ex:s.ex.map(x=>({name:x.name,unit:x.unit,sets:x.sets.map(q=>({w:q.w!=null?fmt(q.w):'',r:q.r!=null?String(q.r):''}))}))};render();scrollTo(0,0)}
+function edAdd(i){const S=view.ed.ex[i].sets,l=S[S.length-1]||{w:'',r:''};S.push({...l});render()}
+function edDel(i,j){view.ed.ex[i].sets.splice(j,1);render()}
+function edCancel(){view.ed=null;render();scrollTo(0,0)}
+function vSesEdit(s){const E=view.ed;
+ return`<div class="row"><button class="back" onclick="edCancel()">‹ Anuluj</button><span class="sp"></span></div><h1>Popraw trening</h1><div class="mut">${esc(s.name)}</div>
+ <div class="card"><label class="mut">Data treningu<input type="date" value="${E.d}" max="${isoToday()}" onchange="view.ed.d=this.value"></label></div>
+ ${E.ex.map((x,i)=>`<div class="card"><div class="ex-h">${esc(x.name)}</div>${x.sets.length?`<div class="eds ${x.unit==='kg'?'':'one'}"><span></span>${x.unit==='kg'?'<span>kg</span>':''}<span>${x.unit==='time'?'sekundy':'powt.'}</span><span></span>${x.sets.map((q,j)=>`<span>${j+1}</span>${x.unit==='kg'?`<input inputmode="decimal" value="${esc(q.w)}" aria-label="${esc(x.name)}, seria ${j+1}, ciężar w kg" oninput="view.ed.ex[${i}].sets[${j}].w=this.value">`:''}<input inputmode="numeric" value="${esc(q.r)}" aria-label="${esc(x.name)}, seria ${j+1}, ${x.unit==='time'?'sekundy':'powtórzenia'}" oninput="view.ed.ex[${i}].sets[${j}].r=this.value"><button onclick="edDel(${i},${j})" aria-label="Usuń serię ${j+1}: ${esc(x.name)}">✕</button>`).join('')}</div>`:'<div class="mut" style="margin-top:6px">Bez serii – to ćwiczenie zniknie po zapisaniu.</div>'}<button class="link" onclick="edAdd(${i})">+ Seria</button></div>`).join('')}
+ <button class="btn" onclick="edSave()">Zapisz zmiany</button><div class="mut" style="font-size:var(--f-s);margin:10px 2px">Rekordy, wykresy i podpowiedzi przeliczą się same.</div>`}
+async function edSave(){const E=view.ed,at=db.sessions.findIndex(x=>x.id===E.id);if(at<0){view.ed=null;go('history');return}
+ const o=db.sessions[at],ex=[];
+ for(let i=0;i<E.ex.length;i++){const x=E.ex[i],sets=[];
+  for(let j=0;j<x.sets.length;j++){const q=x.sets[j],r=num(q.r),w=x.unit==='kg'?(num(q.w)??0):null,was=o.ex[i].sets.length===x.sets.length?o.ex[i].sets[j]:null;
+   const keepR=r==null&&was&&was.r==null; /* seria zapisana kiedyś bez liczby może taka zostać */
+   if((!keepR&&!(r>0&&r<=9999))||(w!=null&&!(w>=0&&w<=1500))){note(`Sprawdź serię ${j+1}: ${x.name}.`);return}
+   sets.push({w,r:keepR?null:r})}
+  if(sets.length)ex.push({...o.ex[i],sets})}
+ if(!ex.length){note('Trening musi mieć przynajmniej jedną serię. Cały trening usuniesz przyciskiem „Usuń ten trening”.');return}
+ if(!/^\d{4}-\d\d-\d\d$/.test(E.d)||E.d>isoToday()){note('Sprawdź datę treningu.');return}
+ const n={...o,ex};
+ if(E.d!==isoOf(o.date)){const t=new Date(o.date),[Y,M,D]=E.d.split('-').map(Number);let d=+new Date(Y,M-1,D,t.getHours(),t.getMinutes(),t.getSeconds());
+  const len=(sEnd(o)||o.date)-o.date;d=Math.min(d,Date.now()-len);n.date=d;if(o.end)n.end=d+len;
+  if(wkKey(mondayOf(d))!==wkKey(mondayOf(o.date))){delete n.slot;delete n.week}}
+ const old=db.sessions;db.sessions=old.map((x,k)=>k===at?n:x).sort((a,b)=>a.date-b.date);
+ if(!save(true)){db.sessions=old;note('Nie udało się zapisać zmian, prawdopodobnie brakuje miejsca w telefonie. Trening został bez zmian.');return}
+ view.ed=null;render();scrollTo(0,0)}
 function vSession(){
  const s=db.sessions.find(x=>x.id===view.p);if(!s){view.v='history';return vHistory()}
+ if(view.ed&&view.ed.id===s.id)return vSesEdit(s);
  const fresh=view.fresh===s.id,R=sessRecs()[s.id]||[],n=s.ex.reduce((a,x)=>a+x.sets.length,0),vol=sVol(s),e=sEnd(s);
  const dl=new Date(s.date).toLocaleDateString('pl-PL',{weekday:'long',day:'numeric',month:'long',...(fresh?{}:{year:'numeric'})}),tm=!s.imp&&e?`, ${hm(s.date)}–${hm(e)}`:'';
  const prevS=db.sessions.filter(o=>o.workout===s.workout&&o.date<s.date&&!o.imp&&!o.left).sort((a,b)=>b.date-a.date)[0],pv=prevS&&!s.imp&&!s.left?sVol(prevS):0,pct=pv&&vol?Math.round((vol-pv)/pv*100):null;
@@ -1284,8 +1368,8 @@ function vSession(){
   else if((q.r||0)!==(p.r||0)){const d=(q.r||0)-(p.r||0);c=d>0?'good':'bad';t=`${d>0?'↑ +':'↓ −'}${Math.abs(d)} ${u}`}
   return`<button class="li" onclick="exOpen(${esc(JSON.stringify(x.name))})"><span class="sp">${esc(x.name)}</span><b class="${c}">${t}</b></button>`}).join('');
  if(cmp)h+=`<div class="card cmpl" style="padding:10px 14px 4px"><div class="ctitle">Względem ostatniego razu – najlepsza seria</div>${cmp}</div>`;
- if(fresh)h+=`<button class="btn" style="margin-top:12px" onclick="go('home')">Gotowe</button>`;
- h+=`<h2>Serie</h2>`;
+ if(fresh)h+=bkCard()+`<button class="btn" style="margin-top:12px" onclick="go('home')">Gotowe</button>`;
+ h+=`<div class="row serh"><h2 class="sp">Serie</h2><button class="link" onclick="edStart(${s.id})">Popraw</button></div>`;
  s.ex.forEach(x=>{h+=`<div class="card ${x.extra?'extra':''}"><div class="ex-h">${esc(x.name)}${x.extra?' <span class="mut" style="font-size:var(--f-s);font-weight:400">· dodatkowe</span>':''}</div>`;x.sets.forEach((q,i)=>{h+=`<div class="li"><span class="mut" style="width:22px">${i+1}</span><span class="sp">${x.unit==='kg'?`<b>${fmt(q.w)||0} kg</b> × ${q.r??'–'}`:x.unit==='time'?`${q.r??'–'} s`:`${q.r??'–'} powt.`}</span></div>`});h+=`</div>`});
  h+=`<button class="btn bad" onclick="delSession(${s.id})">Usuń ten trening</button>`;return h;
 }
@@ -2137,7 +2221,7 @@ function vSettings(){
   sRow('big','Wielkość tekstu',db.big?'większa':'zwykła',segBtns([['0','Zwykła'],['1','Większa']],db.big?'1':'0','setBig'))])}
  ${sec('Dane',[
   sRow('goal','Dane i cele',db.profile?'ustawione':'uzupełnij',`<div class="mut">${db.profile?'Twoje dane, kalorie i makro zmienisz w zakładce Pomiary.':'Nie masz jeszcze ustawionych celów.'}</div><button class="btn sec" onclick="startOnboarding()">${db.profile?'Ustaw cele od nowa (przewodnik)':'Uzupełnij dane i cele'}</button>`),
-  sRow('bk','Kopia zapasowa',db.bkAt?dN(db.bkAt):'zrób kopię',`<div class="mut">Dane są tylko na tym telefonie. Co jakiś czas zrób kopię i zapisz ją w Plikach lub na iCloud Drive. Z kopii odtworzysz wszystko, także na nowym telefonie.</div><button class="btn sec" onclick="exportD()">Zrób kopię zapasową</button><label class="btn sec">Wczytaj kopię<input type="file" accept=".json,application/json" class="vh" onchange="importD(this)"></label>`),
+  sRow('bk','Kopia zapasowa',db.bkAt?dN(db.bkAt):'zrób kopię',`<div class="mut">Dane są tylko na tym telefonie. Co jakiś czas zrób kopię i zapisz ją w Plikach lub na iCloud Drive. Z kopii odtworzysz wszystko, także na nowym telefonie.</div><button class="btn sec" onclick="exportD()">Zrób kopię zapasową</button><label class="btn sec">Wczytaj kopię<input type="file" accept=".json,application/json" class="vh" onchange="importD(this)"></label>${localStorage.getItem(KEY_PREV)?`<button class="link" style="display:block" onclick="prevUndo()">Przywróć dane sprzed wczytania kopii</button>`:''}${localStorage.getItem(KEY_BAD)?`<button class="link" style="display:block" onclick="badGet()">Pobierz uszkodzone dane</button>`:''}`),
   sRow('phbk','Kopia zdjęć sylwetki',phList&&phList.length?`${phList.length} ${plf(phList.length,'zdjęcie','zdjęcia','zdjęć')}`:'',`<div class="mut">Zdjęcia mają osobną kopię, bo są za duże na zwykłą.</div><button class="btn sec" onclick="phExport()">Zrób kopię zdjęć</button><label class="btn sec">Wczytaj kopię zdjęć<input type="file" accept=".json,application/json" class="vh" onchange="phImport(this)"></label>`),
   sRow('imp','Import treningów','',`<div class="mut">Wczytaj treningi z Excela, CSV albo wklejonego tekstu, np. ze zdjęcia notatek. Powstanie z nich historia i plan, a obecne dane zostają.</div><button class="btn sec" onclick="startImport()">Importuj z pliku lub tekstu</button>${localStorage.getItem('trening-przed-importem')?`<button class="link" onclick="impUndo()">Cofnij ostatni import</button>`:''}`)])}
  ${sec('Aplikacja',[
@@ -2162,7 +2246,7 @@ async function resetApp(){
  if(!await ask(`Restart usunie wszystkie dane z tego telefonu (${S} treningów, ${M} pomiarów, plan i cele). Tego nie da się cofnąć. Jeśli chcesz je zachować, najpierw zrób kopię zapasową.`,'Dalej',true,'Anuluj'))return;
  if(!await ask('Na pewno? Wszystkie dane zostaną trwale usunięte.','Usuń wszystko',true,'Anuluj'))return;
  wiped=true;stopTimer();
- try{localStorage.removeItem(KEY);localStorage.removeItem(VER_KEY)}catch(e){}try{indexedDB.deleteDatabase(PH_DB)}catch(e){}
+ try{[KEY,VER_KEY,KEY_BAD,KEY_PREV,'trening-przed-importem'].forEach(k=>localStorage.removeItem(k))}catch(e){}try{indexedDB.deleteDatabase(PH_DB)}catch(e){}
  $('#tabs').style.display='none';
  $('#app').innerHTML=`<div style="text-align:center;padding-top:60px"><div class="upd-ic" style="background:var(--card2);color:var(--text)">↻</div>
  <h1 style="margin-top:16px">Aplikacja zresetowana</h1><p class="mut ob-lead">Wszystkie dane zostały usunięte. Zamknij aplikację (przesuń palcem w górę od dołu ekranu) i otwórz ją ponownie – zobaczysz ekran startowy.</p>
@@ -2238,20 +2322,35 @@ async function delW(wi){const w=db.plan[wi];
  if(await ask(`Usunąć „${w.name}” z planu? Zrobione treningi zostaną w historii.`,'Usuń',true)){db.plan.splice(wi,1);cleanWeeks(db);save();render()}}
 function addEx(wi){const id='x'+Date.now();db.plan[wi].ex.push({id,name:'Nowe ćwiczenie',part:'',sets:3,min:8,max:12,unit:'kg'});view.pw=db.plan[wi].id;view.pe=id;save();render();setTimeout(()=>planPick(wi,db.plan[wi].ex.length-1),50);
  setTimeout(()=>{const el=$(`#ep_${wi}_${db.plan[wi].ex.length-1}`);if(el){el.scrollIntoView({block:'center'});el.focus()}},50)}
-function bkDone(){db.bkAt=Date.now();save();if(view.v==='settings')render()}
+function bkDone(){db.bkAt=Date.now();save(true);if(view.v==='settings'||(view.v==='session'&&!view.ed))render()}
+function dlFile(name,text){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'application/json'}));a.download=name;document.body.appendChild(a);a.click();a.remove()}
 async function exportD(){
- const name=`trening-kopia-${isoToday()}.json`;const file=new File([JSON.stringify(db)],name,{type:'application/json'});
+ const name=`trening-kopia-${isoToday()}.json`,text=JSON.stringify(db),file=new File([text],name,{type:'application/json'});
  if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:name});bkDone();return}catch(e){if(e.name==='AbortError')return}}
- const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;document.body.appendChild(a);a.click();a.remove();bkDone();
+ dlFile(name,text);bkDone();
 }
-async function importD(inp){const f=inp.files[0];inp.value='';if(!f)return;let d;
- try{d=JSON.parse(await f.text());if(!d.plan||!Array.isArray(d.sessions))throw 0}catch(e){note('To nie jest plik kopii z tej aplikacji.');return}
- if(await ask(`Wczytać kopię (${d.sessions.length} treningów)? Obecne dane zostaną zastąpione.`,'Wczytaj',true)){db=fix(d);save();go('home')}}
+function badGet(){const t=localStorage.getItem(KEY_BAD);if(t)dlFile(`trening-uszkodzone-${isoToday()}.json`,t)}
+const cntTxt=d=>`${d.sessions.length} ${plf(d.sessions.length,'trening','treningi','treningów')} i ${d.measures.length} ${plf(d.measures.length,'pomiar','pomiary','pomiarów')}`;
+/* podmiana wszystkich danych: gdy zapis się nie uda, wracają poprzednie */
+function swapDb(d){const old=db,lock=loadLock;db=d;loadLock=false;if(save(true))return true;db=old;loadLock=lock;note('Nie udało się zapisać danych, prawdopodobnie brakuje miejsca w telefonie. Obecne dane zostały bez zmian.');return false}
+async function importD(inp){const f=inp.files[0];inp.value='';if(!f)return;let d,bad=0;
+ try{d=JSON.parse(await f.text());if(!d||!Array.isArray(d.plan)||!Array.isArray(d.sessions))throw 0}catch(e){note('To nie jest plik kopii z tej aplikacji.');return}
+ try{bad=sane(d);d=fix(d)}catch(e){note('Ten plik jest uszkodzony. Obecne dane zostały bez zmian.');return}
+ if(!d.plan.length&&!d.sessions.length&&!d.measures.length){note(bad?'Ten plik jest uszkodzony. Obecne dane zostały bez zmian.':'Ta kopia jest pusta. Obecne dane zostały bez zmian.');return}
+ const last=d.sessions.reduce((m,s)=>Math.max(m,s.date),0);
+ if(!await ask(`W kopii: ${cntTxt(d)}${last?`, ostatni trening ${dfmt(last)}`:''}.\n${bad?`Uszkodzone wpisy, które pominę: ${bad}.\n`:''}Teraz masz: ${cntTxt(db)}.\nKopia zastąpi obecne dane. Potem możesz je przywrócić w Ustawieniach.`,'Wczytaj',true))return;
+ let undo=true;try{localStorage.setItem(KEY_PREV,JSON.stringify({at:Date.now(),db}))}catch(e){undo=false}
+ if(!undo&&!await ask('Brakuje miejsca, żeby zachować obecne dane. Po wczytaniu kopii nie da się ich przywrócić.','Wczytaj mimo to',true))return;
+ d.bkAt=Math.min(Date.now(),f.lastModified||Date.now());stopTimer();if(swapDb(d))go('home')}
+async function prevUndo(){let b,d;try{b=JSON.parse(localStorage.getItem(KEY_PREV));sane(b.db);d=fix(b.db)}catch(e){note('Nie udało się odczytać poprzednich danych.');return}
+ if(!await ask(`Przywrócić dane sprzed wczytania kopii (${cntTxt(d)})?\nZmiany zrobione od tamtej pory znikną.`,'Przywróć',true))return;
+ stopTimer();if(swapDb(d)){localStorage.removeItem(KEY_PREV);go('home')}}
 
 /* ---------- WERSJA I OKIENKO PO AKTUALIZACJI ----------
  Przy każdym wgraniu poprawek: podnieś APP_VERSION i dopisz zmiany na początku CHANGES. */
-const APP_VERSION='1.32';
+const APP_VERSION='1.33';
 const CHANGES=[
+ {v:'1.33',d:'2026-12-27',items:['Popraw zapisany trening: ciężar, powtórzenia, serie i datę. Przycisk „Popraw” jest przy seriach w szczegółach treningu.','Bezpieczniejsze dane: uszkodzony wpis nie kasuje już historii, a przed wczytaniem kopii widać, co w niej jest. Poprzednie dane można przywrócić.','Trening jest oznaczony jako zapisany dopiero wtedy, gdy telefon naprawdę go zapisał.','Po 4 tygodniach bez kopii zapasowej podsumowanie treningu o niej przypomni.','Przy słabym zasięgu aplikacja otwiera się z pamięci telefonu po najwyżej kilku sekundach.','Trening: nazwa ćwiczenia jest raz, na karcie. U góry pojawia się dopiero po przewinięciu. Przy nowym ćwiczeniu pole powtórzeń podpowiada cel.','Ekran Trening pokazuje skrót ostatniego treningu.','Treść nie prześwituje pod dolnym menu, a jasny motyw ma wyraźniejsze ptaszki i karty.']},
  {v:'1.32',d:'2026-12-22',items:['Przerwa: następna seria jest duża, a jej ciężar poprawisz od razu w panelu przerwy.','Karta ćwiczenia jest krótsza, a nazwy na liście „Następne” widać w całości. Strzałka przenosi ćwiczenie na teraz.','Przyciski ciężaru zależą od sprzętu: hantle co 2 kg, maszyna i wyciąg co 5 kg, sztanga co 2,5 kg. Własny krok ustawisz w Planie.','Przy zakończeniu widać, ile serii zostało. Zrobionej serii nie usuniesz już przypadkiem.','Ekran Trening: przycisk startu jest wyżej, a tygodnie przełączysz na dole. Postępy pokazują najpierw dwa ostatnie tygodnie.','Ustawienia są krótsze i mają nową opcję: większy tekst.','Lepszy kontrast napisów i większe przyciski. Na wąskim ekranie ciężar nie jest już ucięty.']},
  {v:'1.31',d:'2026-12-19',items:['Większy katalog: 252 ćwiczenia zamiast 116 – więcej wersji na hantle, maszyny, wyciągi, gumy i bez sprzętu.','Wybór ćwiczenia: najpierw ruch (np. wyciskanie na skosie, wiosłowanie), potem wersja ze sprzętem i Twoim ostatnim wynikiem. Jest też wyszukiwanie.','Zamiana w trakcie treningu: od razu 3–4 ćwiczenia z tym samym ruchem na innym sprzęcie – jedno dotknięcie, cel zostaje.','Losowany plan wymienia ćwiczenia tylko na ten sam ruch, więc trening zostaje zrównoważony.']},
  {v:'1.30',d:'2026-12-19',items:['Nowy rekord widać od razu: seria robi się złota z gwiazdką, a pod nią „Nowy rekord” z poprzednim wynikiem.','Po zapisaniu treningu: czas, serie, objętość wobec ostatniego razu, złota karta rekordów i przy każdym ćwiczeniu strzałka – lepiej, tak samo czy gorzej.','Postępy: rekord ćwiczenia, szacowane maksimum na 1 powtórzenie z wykresem i ostatnie treningi. W historii plakietki z liczbą rekordów.','Plan: własna przerwa dla ćwiczenia, superserie (dwa ćwiczenia na zmianę, przerwa po obu) i kafelki z czasem oraz datą ostatniego treningu.','Pomiary: zdjęcia sylwetki – pierwsze i ostatnie obok siebie. Zostają tylko w telefonie, kopię zrobisz w Ustawieniach.']},
@@ -2468,6 +2567,7 @@ async function dailyVids(){
  vbarT=setTimeout(()=>vbar(''),dead?9000:3500)}
 /* otwiera w Planie pierwszy trening z niedostępnym filmem */
 function openDeadVid(){for(const w of db.plan)for(const e of w.ex)if(isDead(e.video)){view.pw=w.id;view.pe=e.id;go('plan');view.pw=w.id;view.pe=e.id;render();setTimeout(()=>{const el=$('.vdead');if(el)el.scrollIntoView({block:'center'})},50);return}go('plan')}
+if(loadMsg)note(loadMsg);
 setTimeout(dailyVids,2500);
 /* aplikacja z tła następnego dnia też sprawdzi */
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(dailyVids,1500)});

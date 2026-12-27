@@ -33,3 +33,6 @@ Obowiązują od wersji 1.32. Nowe elementy korzystają z tych wartości, bez wł
 - Ustawienia: wiersz `sRow()` z nazwą i bieżącą wartością, szczegóły po dotknięciu.
 - Usuwanie zapisanych danych zawsze pyta (`ask`).
 - Sprawdzać przy szerokości 320 px, także z większym tekstem.
+- `--ok` pod ptaszkiem: czarny znak w ciemnym motywie, biały w jasnym.
+- Dolne menu jest prawie kryjące, a `#fade` wygasza treść tuż nad nim.
+- Nazwa bieżącego ćwiczenia jest na karcie; pasek u góry pokazuje ją tylko po przewinięciu (`wstUp`).
