@@ -37,3 +37,11 @@ Obowiązują od wersji 1.32. Nowe elementy korzystają z tych wartości, bez wł
 - Dolne menu jest prawie kryjące, a `#fade` wygasza treść tuż nad nim.
 - Nazwa bieżącego ćwiczenia jest na karcie; pasek u góry pokazuje ją tylko po przewinięciu (`wstUp`).
 - Partie mięśni: `pTiles()` – nazwa i podpis, wybór tylko tłem `--sel`, bez ptaszków, liczników i ramek.
+- Wybrana opcja (kafelek, cel, liczba): tło `--sel`, bez ramki. Przełącznik widoku: `--seg`.
+- Przycisk `.btn`: `--r-m`, 50 px; w wierszu karty 44 px.
+- Podtytuł (`.ob-q`, `.ctitle`, `.wgh`, `.hgrp`, `.ept`): 14 px, 600, `--mut`.
+- Strzałka `chv()`: `d` rozwija, `u` zwija, `r` otwiera ekran. Ikony: `ico()`, bez emoji.
+- Zamykanie: „Gotowe”, gdy zmiany są zapisane, „Anuluj”, gdy przepadną. Krzyżyk tylko usuwa.
+- Usuwanie całości na dole ekranu (`.btn.bad`). Film zawsze niebieski.
+- Kafelek z liczbą: liczba z jednostką, pod nią opis małą literą, na końcu zmiana.
+- Dane rozdziela „·”, a liczbę z jednostką łączy twarda spacja.
