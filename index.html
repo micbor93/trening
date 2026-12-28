@@ -432,6 +432,7 @@ svg.chart{color:var(--acc)}
 .spi small{display:block;font-size:var(--f-xs);color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .spw>button:not(.spi){flex:none;width:42px;height:42px;border:0;border-radius:50%;background:none;color:var(--text);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
 .spw>button svg{width:20px;height:20px;fill:currentColor}
+.priv{font-size:var(--f-s);color:var(--mut);line-height:1.5}.priv h3{margin:14px 0 4px;font-size:var(--f-s);font-weight:600;color:var(--text)}.priv h3:first-child{margin-top:0}.priv p{margin:0 0 8px}.priv ul{margin:0 0 8px;padding-left:18px}.priv li{margin-bottom:6px}.priv b{color:var(--text)}
 .spw>button.pp{background:var(--text);color:var(--bg)}
 .spm{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 6px;font-size:var(--f-s);color:var(--mut)}
 .spm button{flex:none;min-height:44px;padding:0 6px;border:0;background:none;color:var(--acc);font:inherit;font-weight:600;cursor:pointer}
@@ -2250,6 +2251,18 @@ function sRow(k,l,v,body,cls){const o=view.so===k;return`<div class="srow ${o?'o
 const segBtns=(opts,cur,call)=>`<div class="per" role="group">${opts.map(([v,l])=>`<button class="${cur===v?'on':''}" aria-pressed="${cur===v}" onclick="${call}('${v}')">${l}</button>`).join('')}</div>`;
 /* większy tekst: podmienia skalę rozmiarów (zmienne --f-…) */
 function setBig(v){db.big=v==='1';if(!db.big)delete db.big;document.documentElement.toggleAttribute('data-big',!!db.big);save();render()}
+/* tekst o prywatności – przy każdej nowej usłudze zewnętrznej lub nowym rodzaju danych trzeba go uzupełnić */
+const privHtml=()=>`<div class="priv">
+ <h3>Twoje dane</h3><p>Treningi, plan, pomiary, cele i zdjęcia sylwetki są zapisane tylko w tym telefonie. Autor aplikacji ich nie widzi i nigdzie nie są wysyłane. Kopię zapasową zapisujesz tam, gdzie chcesz.</p>
+ <h3>Bez śledzenia</h3><p>Aplikacja nie ma konta, reklam, statystyk odwiedzin ani plików cookie. W pamięci telefonu trzyma tylko to, czego potrzebuje do działania.</p>
+ <h3>Z czym się łączy</h3><ul>
+ <li><b>GitHub</b> – stąd pobiera się aplikacja i jej nowe wersje.</li>
+ <li><b>YouTube (Google)</b> – raz dziennie aplikacja sprawdza, czy filmy z Twojego planu nadal istnieją. YouTube dostaje wtedy numery tych filmów. Dotknięcie filmu otwiera YouTube.</li>
+ <li><b>Spotify</b> – tylko gdy połączysz konto. Aplikacja odczytuje, co gra i na jakim urządzeniu, oraz Twoje playlisty, i steruje muzyką. Klucz dostępu zostaje w telefonie. Rozłączysz konto w Ustawieniach, a zgodę cofniesz na stronie swojego konta Spotify.</li></ul>
+ <p>Te firmy, jak przy każdej stronie internetowej, widzą adres IP i podstawowe dane przeglądarki. Obowiązują u nich ich własne zasady prywatności.</p>
+ <h3>Usuwanie danych</h3><p>Pojedyncze wpisy usuniesz w aplikacji, a wszystko naraz przyciskiem „Zresetuj aplikację”. Kopie zapisane poza aplikacją usuń osobno.</p>
+ <h3>Zdrowie</h3><p>Kalorie, makro i szacowane maksimum to wyliczenia ze wzorów. Aplikacja nie zastępuje porady lekarza, dietetyka ani trenera. Przy bólu przerwij ćwiczenie.</p>
+ <p>Stan na 28 grudnia 2026.</p></div>`;
 function vSettings(){
  const S=db.sessions.length,M=db.measures.length,th=db.theme||'dark',cust=PARTS.flatMap(p=>((db.custom||{})[p.k]||[]).map((r,i)=>({p,r,i}))),dead=Object.keys(db.vdead||{}).length,dN=t=>new Date(t).toLocaleDateString('pl-PL',{day:'numeric',month:'short'});
  if(phList===null)phLoad().then(()=>{if(view.v==='settings')render()});
@@ -2271,7 +2284,8 @@ function vSettings(){
  ${sec('Aplikacja',[
   sRow('ver','Wersja',APP_VERSION,`<div class="mut">Zapisane dane: ${S} ${plf(S,'trening','treningi','treningów')}, ${M} ${plf(M,'pomiar','pomiary','pomiarów')}.</div><button class="btn sec" onclick="showUpdate(null,true)">Co nowego w tej wersji</button>`),
   sRow('vid','Filmy z ćwiczeniami',dead?`<span style="color:var(--warn)">niedostępne: ${dead}</span>`:db.vchkAt?'działają':'',`<div class="mut">Raz dziennie aplikacja sprawdza w tle, czy filmy z YouTube w Twoim planie nadal istnieją.${db.vchkAt?` Ostatnio: ${dN(db.vchkAt)}.`:''}${dead?' Niedostępne są oznaczone w Planie znakiem ⚠︎.':''}</div><button class="btn sec" id="vchkBtn" onclick="vchkNow()">Sprawdź linki teraz</button>`),
-  sRow('reset','Zresetuj aplikację','',`<div class="mut">Usuwa z tego telefonu wszystkie dane: treningi, historię, pomiary, zdjęcia sylwetki, plan, cele i ustawienia. Po ponownym uruchomieniu zobaczysz ekran startowy jak przy pierwszej instalacji.</div><button class="btn red" onclick="resetApp()">Zresetuj aplikację</button>`,'red')])}`;
+  sRow('priv','Prywatność','',privHtml()),
+  sRow('reset','Zresetuj aplikację','',`<div class="mut">Usuwa z tego telefonu wszystkie dane: treningi, historię, pomiary, zdjęcia sylwetki, plan, cele, ustawienia i połączenie ze Spotify. Po ponownym uruchomieniu zobaczysz ekran startowy jak przy pierwszej instalacji.</div><button class="btn red" onclick="resetApp()">Zresetuj aplikację</button>`,'red')])}`;
 }
 async function vchkNow(){
  if(!navigator.onLine){note('Brak internetu – połącz się i spróbuj ponownie.');return}
@@ -2290,7 +2304,8 @@ async function resetApp(){
  if(!await ask(`Restart usunie wszystkie dane z tego telefonu (${S} treningów, ${M} pomiarów, plan i cele). Tego nie da się cofnąć. Jeśli chcesz je zachować, najpierw zrób kopię zapasową.`,'Dalej',true,'Anuluj'))return;
  if(!await ask('Na pewno? Wszystkie dane zostaną trwale usunięte.','Usuń wszystko',true,'Anuluj'))return;
  wiped=true;stopTimer();
- try{[KEY,VER_KEY,KEY_BAD,KEY_PREV,'trening-przed-importem'].forEach(k=>localStorage.removeItem(k))}catch(e){}try{indexedDB.deleteDatabase(PH_DB)}catch(e){}
+ sp={};spSt=null;
+ try{[KEY,VER_KEY,KEY_BAD,KEY_PREV,SP_KEY,'trening-przed-importem'].forEach(k=>localStorage.removeItem(k))}catch(e){}try{indexedDB.deleteDatabase(PH_DB)}catch(e){}
  $('#tabs').style.display='none';
  $('#app').innerHTML=`<div style="text-align:center;padding-top:60px"><div class="upd-ic" style="background:var(--card2);color:var(--text)">${ico('roll')}</div>
  <h1 style="margin-top:16px">Aplikacja zresetowana</h1><p class="mut ob-lead">Wszystkie dane zostały usunięte. Zamknij aplikację (przesuń palcem w górę od dołu ekranu) i otwórz ją ponownie – zobaczysz ekran startowy.</p>
@@ -2392,8 +2407,9 @@ async function prevUndo(){let b,d;try{b=JSON.parse(localStorage.getItem(KEY_PREV
 
 /* ---------- WERSJA I OKIENKO PO AKTUALIZACJI ----------
  Przy każdym wgraniu poprawek: podnieś APP_VERSION i dopisz zmiany na początku CHANGES. */
-const APP_VERSION='1.38';
+const APP_VERSION='1.39';
 const CHANGES=[
+ {v:'1.39',d:'2026-12-28',items:['Ustawienia → Prywatność: gdzie są Twoje dane, z czym łączy się aplikacja i jak wszystko usunąć.','„Zresetuj aplikację” usuwa też połączenie ze Spotify.']},
  {v:'1.38',d:'2026-12-28',items:['Spotify: Play nie wychodzi z Treningu i nie pokazuje okienka. Aplikacja dłużej próbuje włączyć muzykę na telefonie, a Spotify otwiera tylko z osobnego przycisku.']},
  {v:'1.37',d:'2026-12-28',items:['Spotify: Play najpierw próbuje włączyć muzykę na telefonie bez wychodzenia z Treningu. Aplikację Spotify otwiera dopiero, gdy to się nie uda.']},
  {v:'1.36',d:'2026-12-28',items:['Spotify: muzyka włącza się na telefonie, a nie na głośniku lub telewizorze w domu, który jest podłączony do tego samego konta.']},
