@@ -2059,7 +2059,7 @@ function parseLog(v,w0){if(v==null||v==='')return null;if(typeof v==='number')re
  if(sc&&+sc[1]<=10)reps=Array(+sc[1]).fill(+sc[2]);
  else{const L=t.replace(/[^\d\/,;]+/g,' ').trim().split(/[,;]/).map(x=>(x.match(/\d+/g)||[]).map(Number)).filter(x=>x.length);
   if(L.length>1){reps=L.map(x=>x[0]);if(L.some(x=>x.length>1))n2=raw.replace(/[()]/g,'').replace(/\s*\/\s*/g,'/').trim()}else reps=L[0]||[]}
- return{raw,cut,note:n2||(note.length>2?note[0].toUpperCase()+note.slice(1):''),sets:reps.filter(r=>r>0&&r<=200).slice(0,10).map(r=>({w,r,...(k>1?{k}:{})}))}}
+ return{raw,cut,bad:reps.filter(r=>r>200),note:n2||(note.length>2?note[0].toUpperCase()+note.slice(1):''),sets:reps.filter(r=>r>0&&r<=200).slice(0,10).map(r=>({w,r,...(k>1?{k}:{})}))}}
 /* nagłówki kolumn (po polsku i angielsku) */
 const HDR=[['scheme',/^(serie ?x ?powt|serie i powt|schemat|s ?x ?p|sets ?x ?reps)/],['setcol',/^(seria|set|s)\s*\d+$|^\d$/],['dcol',/^data (i )?(ciezar|obciazenie|kg|wynik|serie|powt)/],['rir',/^(rir|rpe)$/],['rest',/^(odpoczynek|przerwa|rest)( |$)/],['date',/^(data|dzien|date|kiedy)$|^data /],
  ['workout',/^(trening|workout|plan|sesja|typ treningu|rodzaj treningu)$/],['ex',/^(cwiczenie|cwiczenia|exercise|nazwa|nazwa cwiczenia)$/],['set',/^(seria|set|nr serii|nr)$/],
@@ -2104,7 +2104,8 @@ function parseSheet(sh){
    const it={ex,sets:ns,min:rg&&rg.min,max:rg&&rg.max,rest:H.rest!=null?restOf(row[H.rest]):null,note:nt,link};
    H.dcols.forEach(j=>{const p=parseLog(row[j],w0);if(!p)return;const d=H.colD[j];if(!d){warn.push({i,ex,why:`„${p.raw}” – brak daty nad kolumną`});return}
     if(!p.sets.length){warn.push({i,ex,why:`„${p.raw}” – brak powtórzeń, pominięte`});return}
-    if(p.cut)warn.push({i,ex,why:`„${p.raw}” – zapis urwany, wczytano ${p.sets.length} ${plf(p.sets.length,'serię','serie','serii')}`});
+    if(p.bad.length)warn.push({i,ex,why:`„${p.raw}” – „${p.bad.join(', ')}” to nie liczba powtórzeń (brak ukośnika?), wczytano ${p.sets.length} ${plf(p.sets.length,'serię','serie','serii')}`});
+    else if(p.cut)warn.push({i,ex,why:`„${p.raw}” – zapis urwany, wczytano ${p.sets.length} ${plf(p.sets.length,'serię','serie','serii')}`});
     if(p.note&&!nt.includes(p.note))nt.push(p.note);if(p.sets.some(q=>q.k))it.k=1;
     recs.push({date:d,workout:wk,ex,sets:p.sets,link})});
    if(ns||rg){if(!bl){bl={name:wk,items:[]};plans.push(bl)}bl.items.push(it)}
