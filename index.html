@@ -433,6 +433,7 @@ svg.chart{color:var(--acc)}
 .spw>button:not(.spi){flex:none;width:42px;height:42px;border:0;border-radius:50%;background:none;color:var(--text);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
 .spw>button svg{width:20px;height:20px;fill:currentColor}
 .priv{font-size:var(--f-s);color:var(--mut);line-height:1.5}.priv h3{margin:14px 0 4px;font-size:var(--f-s);font-weight:600;color:var(--text)}.priv h3:first-child{margin-top:0}.priv p{margin:0 0 8px}.priv ul{margin:0 0 8px;padding-left:18px}.priv li{margin-bottom:6px}.priv b{color:var(--text)}
+.imp-warn{margin-top:10px;padding:10px 12px;border-radius:var(--r-s);background:var(--card2);font-size:var(--f-s)}.imp-warn span{display:block;margin-top:4px;color:var(--mut)}
 .spw>button.pp{background:var(--text);color:var(--bg)}
 .spm{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 6px;font-size:var(--f-s);color:var(--mut)}
 .spm button{flex:none;min-height:44px;padding:0 6px;border:0;background:none;color:var(--acc);font:inherit;font-weight:600;cursor:pointer}
@@ -823,7 +824,7 @@ const DEFAULT_PART={a1:'plecy',a2:'klatka',a3:'nogi',a4:'plecy',a5:'barki',a6:'b
 function guessPart(e){
  if(DEFAULT_PART[e.id])return DEFAULT_PART[e.id];
  const n=(e.name||'').toLowerCase();for(const p of PARTS)if(p.ex.some(x=>exName(x).toLowerCase()===n))return p.k;
- const kw=[['biceps','biceps'],['triceps','triceps'],['francusk','triceps'],['łydk','lydki'],['wspięcia','lydki'],['brzuch','brzuch'],['plank','brzuch'],['klatk','klatka'],['rozpiętki','klatka'],['bark','barki'],['wznosy bok','barki'],['przysiad','nogi'],['wykrok','nogi'],['nóg','nogi'],['pośladk','nogi'],['podciąg','plecy'],['wiosł','plecy'],['ściąg','plecy'],['martwy','plecy'],['nadgarst','przedr'],['wyciskanie','klatka']];
+ const kw=[['do łokcia','brzuch'],['biceps','biceps'],['triceps','triceps'],['francusk','triceps'],['łydk','lydki'],['wspięcia','lydki'],['brzuch','brzuch'],['plank','brzuch'],['klatk','klatka'],['rozpiętki','klatka'],['bark','barki'],['wznosy bok','barki'],['przysiad','nogi'],['wykrok','nogi'],['nóg','nogi'],['pośladk','nogi'],['podciąg','plecy'],['wiosł','plecy'],['ściąg','plecy'],['martwy','plecy'],['nadgarst','przedr'],['przyciąg','plecy'],['kickback','nogi'],['kicback','nogi'],['hip thrust','nogi'],['step down','nogi'],['step up','nogi'],['swing','nogi'],['rdl','nogi'],['wyciskanie','klatka']];
  for(const[k,p]of kw)if(n.includes(k))return p;return'inne'}
 const DEFAULT_RULES=['Kończ serie z 1–2 powtórzeniami w zapasie.','Gdy zrobisz górny zakres powtórzeń we wszystkich seriach, dołóż ciężar. Aplikacja podpowie to na pomarańczowo.','Jeśli ćwiczenie na nogi boli w kolanie, pomiń je i skonsultuj się z fizjoterapeutą.'];
 const KEY='trening-fbw-v1',KEY_BAD=KEY+'-uszkodzone',KEY_PREV='trening-przed-kopia';
@@ -1982,14 +1983,18 @@ async function unzip(buf){
   return new TextDecoder().decode(await new Response(new Blob([d]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer())}}
 const colIdx=ref=>{let n=0;for(const ch of ref.replace(/\d+/g,''))n=n*26+ch.charCodeAt(0)-64;return n-1};
 const excelDate=n=>{const d=new Date(Math.round((n-25569)*864e5));return new Date(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate(),12)};
+/* data z formatem samych liczb (m-d, mm.dd, yy/m/d) – dopisz .txt, czyli to, co widać w komórce; Excel robi takie daty z „8-12” i „10/10/10” */
+function dateCell(n,fm){const d=excelDate(n);fm=String(fm||'').replace(/\\/g,'').toLowerCase();
+ if(/^[dmy]+([-.\/ ][dmy]+)+$/.test(fm)&&!/mmm|ddd|yyy/.test(fm))d.txt=fm.replace(/[dmy]+/g,k=>{const v=k[0]==='d'?d.getDate():k[0]==='m'?d.getMonth()+1:d.getFullYear()%100;return k.length>1?String(v).padStart(2,'0'):v});
+ return d}
 async function readXlsx(buf){
  const get=await unzip(buf),P=new DOMParser(),X=t=>P.parseFromString(t,'application/xml'),tags=(x,t)=>[...x.getElementsByTagName(t)];
  const wbt=await get('xl/workbook.xml');if(!wbt)throw new Error('Nie znaleziono arkuszy w pliku.');
  const rel={};const rt=await get('xl/_rels/workbook.xml.rels');if(rt)tags(X(rt),'Relationship').forEach(r=>rel[r.getAttribute('Id')]=r.getAttribute('Target'));
  const ss=[];const st=await get('xl/sharedStrings.xml');if(st)tags(X(st),'si').forEach(si=>ss.push(tags(si,'t').map(t=>t.textContent).join('')));
  /* które style komórek to daty (żeby 45901 pokazać jako datę) */
- const ds=new Set();const sy=await get('xl/styles.xml');if(sy){const x=X(sy),cf={};tags(x,'numFmt').forEach(f=>cf[f.getAttribute('numFmtId')]=f.getAttribute('formatCode'));
-  const xfs=x.getElementsByTagName('cellXfs')[0];if(xfs)tags(xfs,'xf').forEach((xf,i)=>{const id=+xf.getAttribute('numFmtId'),c=(cf[id]||'').replace(/"[^"]*"|\[[^\]]*\]/g,'');if((id>=14&&id<=22)||(id>=45&&id<=47)||/[dy]/i.test(c))ds.add(i)})}
+ const ds=new Set(),dfm={};const sy=await get('xl/styles.xml');if(sy){const x=X(sy),cf={};tags(x,'numFmt').forEach(f=>cf[f.getAttribute('numFmtId')]=f.getAttribute('formatCode'));
+  const xfs=x.getElementsByTagName('cellXfs')[0];if(xfs)tags(xfs,'xf').forEach((xf,i)=>{const id=+xf.getAttribute('numFmtId'),c=(cf[id]||'').replace(/"[^"]*"|\[[^\]]*\]/g,'');if((id>=14&&id<=22)||(id>=45&&id<=47)||/[dy]/i.test(c)){ds.add(i);dfm[i]=c}})}
  const out=[];
  for(const s of tags(X(wbt),'sheet')){
   const rid=s.getAttribute('r:id')||s.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships','id');
@@ -1998,7 +2003,7 @@ async function readXlsx(buf){
    for(const c of tags(r,'c')){const t=c.getAttribute('t'),v=c.getElementsByTagName('v')[0];let val=null;
     const f=c.getElementsByTagName('f')[0],hm=f&&f.textContent.match(/HYPERLINK\(\s*"([^"]+)"/i);if(hm)(links[+r.getAttribute('r')-1]=links[+r.getAttribute('r')-1]||{})[colIdx(c.getAttribute('r'))]=hm[1];
     if(t==='s')val=v?ss[+v.textContent]:'';else if(t==='inlineStr')val=tags(c,'t').map(x=>x.textContent).join('');
-    else if(t==='str'||t==='e')val=v?v.textContent:'';else if(v){const n=+v.textContent;val=ds.has(+c.getAttribute('s')||0)&&n>20000&&n<80000?excelDate(n):n}
+    else if(t==='str'||t==='e')val=v?v.textContent:'';else if(v){const n=+v.textContent;val=ds.has(+c.getAttribute('s')||0)&&n>20000&&n<80000?dateCell(n,dfm[+c.getAttribute('s')]):n}
     row[colIdx(c.getAttribute('r'))]=val}}
   const hl=tags(SX,'hyperlink');if(hl.length){const rp=path.replace(/([^/]+)$/,'_rels/$1.rels'),rx=await get(rp),sr={};
    if(rx)tags(X(rx),'Relationship').forEach(r=>sr[r.getAttribute('Id')]=r.getAttribute('Target'));
@@ -2032,14 +2037,39 @@ function parseSet(v){if(v==null||v==='')return null;if(typeof v==='number')retur
  m=s.match(/^(\d+)\s*(powt|rep|razy)?\.?$/);if(m)return{r:+m[1]};return null}
 /* schemat: "4x8", "3 x 10-12" = serie × powtórzenia */
 function parseScheme(v){const m=String(v??'').toLowerCase().replace(',','.').match(/(\d+)\s*[x×*]\s*(\d+)(?:\s*[-–]\s*(\d+))?\s*(s\b|sek|sec)?/);return m?{sets:+m[1],r:+m[2],rmax:m[3]?+m[3]:+m[2],time:!!m[4]}:null}
+/* --- dziennik w kolumnach: ćwiczenia w wierszach, a każda kolumna to jeden trening (nagłówek „Data/ciężar” albo data) --- */
+/* dzień i miesiąc bez roku („23.11”) → ostatni taki dzień, który już był */
+function dayMonth(v){const t=isDate(v)?v.txt:String(v??'').trim(),m=/^(\d{1,2})[.\/-](\d{1,2})\.?$/.exec(t||'');if(!m)return null;
+ let d=+m[1],mo=+m[2];if(mo>12)[d,mo]=[mo,d];const now=new Date();let r=mkD(now.getFullYear(),mo,d);if(r&&r.getTime()>now.getTime()+432e5)r=mkD(now.getFullYear()-1,mo,d);return r}
+const colDate=v=>dayMonth(v)||toDate(v);
+/* zakres powtórzeń: „6–8”, „20”, a także „8-12” zamienione przez Excela na datę (12 sierpnia) */
+function rangeOf(v){if(v==null||v==='')return null;if(isDate(v)){const a=[v.getDate(),v.getMonth()+1].sort((x,y)=>x-y);return{min:a[0],max:a[1]}}
+ if(typeof v==='number')return{min:v,max:v};const m=String(v).match(/(\d+)(?:\s*[-–—]\s*(\d+))?/);return m?{min:+m[1],max:+(m[2]||m[1])}:null}
+/* przerwa: „90 s”, „2 min”, „2–3 min” (środek zakresu) → sekundy */
+function restOf(v){const s=String(v??'').toLowerCase().replace(/,/g,'.'),m=s.match(/(\d+(?:\.\d+)?)(?:\s*[-–—]\s*(\d+(?:\.\d+)?))?/);if(!m||isDate(v))return null;
+ const a=(+m[1]+ +(m[2]||m[1]))/2,q=Math.round(a*(/min|'/.test(s)||(a<10&&!/s/.test(s))?60:1));return q>=10&&q<=900?q:null}
+/* wpis z treningu: „60kg (8/8/8)”, „2x20kg (12/12/12)”, „20/20/20”, „(20/10, 20/10)”, „Sztanga na rakach 5/5/5”.
+ k = ile hantli lub stron (2x20kg → w 20, k 2); cut = zapis urwany; note = tekst, którego nie da się zapisać jako serie */
+function parseLog(v,w0){if(v==null||v==='')return null;if(typeof v==='number')return{sets:[],raw:String(v)};
+ let raw=isDate(v)?v.txt||[v.getDate(),v.getMonth()+1,v.getFullYear()%100].join('/'):String(v).trim();if(!raw||/^[-–—x]$/i.test(raw))return null;
+ let t=raw.toLowerCase().replace(/(\d),(\d+\s*kg)/g,'$1.$2').replace(/×/g,'x'),w=w0??null,k=1;
+ const m=t.match(/(?:(\d)\s*x\s*)?(\d+(?:\.\d+)?)\s*kg/);if(m){w=+m[2];k=+m[1]||1;t=t.replace(m[0],' ')}
+ const note=raw.replace(/\d+[.,]?\d*\s*kg/gi,' ').replace(/[^\p{L} ]/gu,' ').replace(/\b(x|powt|kg)\b/gi,' ').replace(/\s+/g,' ').trim(),cut=(raw.match(/\(/g)||[]).length>(raw.match(/\)/g)||[]).length||/\/\s*$/.test(raw);
+ const sc=t.match(/(\d+)\s*x\s*(\d+)/);let reps=[],n2='';
+ if(sc&&+sc[1]<=10)reps=Array(+sc[1]).fill(+sc[2]);
+ else{const L=t.replace(/[^\d\/,;]+/g,' ').trim().split(/[,;]/).map(x=>(x.match(/\d+/g)||[]).map(Number)).filter(x=>x.length);
+  if(L.length>1){reps=L.map(x=>x[0]);if(L.some(x=>x.length>1))n2=raw.replace(/[()]/g,'').replace(/\s*\/\s*/g,'/').trim()}else reps=L[0]||[]}
+ return{raw,cut,note:n2||(note.length>2?note[0].toUpperCase()+note.slice(1):''),sets:reps.filter(r=>r>0&&r<=200).slice(0,10).map(r=>({w,r,...(k>1?{k}:{})}))}}
 /* nagłówki kolumn (po polsku i angielsku) */
-const HDR=[['scheme',/^(serie ?x ?powt|serie i powt|schemat|s ?x ?p|sets ?x ?reps)/],['setcol',/^(seria|set|s)\s*\d+$|^\d$/],['date',/^(data|dzien|date|kiedy)$|^data /],
+const HDR=[['scheme',/^(serie ?x ?powt|serie i powt|schemat|s ?x ?p|sets ?x ?reps)/],['setcol',/^(seria|set|s)\s*\d+$|^\d$/],['dcol',/^data (i )?(ciezar|obciazenie|kg|wynik|serie|powt)/],['rir',/^(rir|rpe)$/],['rest',/^(odpoczynek|przerwa|rest)( |$)/],['date',/^(data|dzien|date|kiedy)$|^data /],
  ['workout',/^(trening|workout|plan|sesja|typ treningu|rodzaj treningu)$/],['ex',/^(cwiczenie|cwiczenia|exercise|nazwa|nazwa cwiczenia)$/],['set',/^(seria|set|nr serii|nr)$/],
  ['sets',/^(serie|ilosc serii|liczba serii|sets)$/],['w',/^(ciezar|obciazenie|kg|waga|weight|ciezar kg|obciazenie kg)/],['r',/^(powtorzenia|powt|reps|ilosc powt|liczba powt|powtorzen)/],
  ['time',/^(czas|sekundy|sek|time|czas s)$/],['link',/^(link|linki|film|filmik|wideo|video|url|youtube|instrukcja|link do (filmu|cwiczenia|wideo|video))$/],['note',/^(uwagi|notatki|notatka|komentarz|notes)$/]];
-function headerOf(cells){const H={setcols:[]};let n=0;
- cells.forEach((c,j)=>{if(c==null||isDate(c)||typeof c==='number'&&!(c>=1&&c<=9))return;const s=nrm(c);if(!s)return;
-  for(const[k,re]of HDR)if(re.test(s)){if(k==='setcol')H.setcols.push(j);else if(H[k]==null)H[k]=j;n++;break}});
+function headerOf(cells){const H={setcols:[],dcols:[],colD:{}};let n=0;const hd=[];
+ cells.forEach((c,j)=>{const cd=c!=null&&typeof c!=='number'&&(isDate(c)||/^\s*\d{1,2}[.\/-]\d{1,2}([.\/-]\d{2,4})?\s*$/.test(c))?colDate(c):null;if(cd){hd.push([j,cd]);return}
+  if(c==null||isDate(c)||typeof c==='number'&&!(c>=1&&c<=9))return;const s=nrm(c);if(!s)return;
+  for(const[k,re]of HDR)if(re.test(s)){if(k==='setcol')H.setcols.push(j);else if(k==='dcol')H.dcols.push(j);else if(H[k]==null)H[k]=j;n++;break}});
+ if(H.ex!=null&&hd.length)hd.forEach(([j,d])=>{H.dcols.push(j);H.colD[j]=d;n++});
  return H.ex!=null&&(n>=2)?H:null}
 const GENERIC_SHEET=/^(arkusz|sheet|treningi|trening|dane|data|log|historia|csv|zeszyt|dziennik|moje)/i;
 const WEEKDAYS=/(poniedzialek|wtorek|sroda|czwartek|piatek|sobota|niedziela|pon|wt|sr|czw|pt|sob|nd|ndz)\.?/g;
@@ -2056,11 +2086,29 @@ function rowLink(sh,H,row,i){const L=(sh.links||{})[i]||{};let u='';
  if(!u)u=urlLike(L[H.ex]);if(!u)for(const k in L){u=urlLike(L[k]);if(u)break}
  if(!u)for(const c of row){u=urlLike(c);if(u)break}return u}
 function parseSheet(sh){
- const recs=[],skip=[],vlinks=[];let H=null,ctxD=null,ctxW=null,lastD=null,lastW=null,fmtName='';
+ const recs=[],skip=[],vlinks=[],plans=[],warn=[];let H=null,bl=null,ctxD=null,ctxW=null,lastD=null,lastW=null,fmtName='';
  const shW=GENERIC_SHEET.test(sh.name.trim())||/\d{4}/.test(sh.name)?null:sh.name.trim();
  sh.rows.forEach((row,i)=>{
   const filled=row.map((c,j)=>[c,j]).filter(([c])=>c!=null&&(isDate(c)||String(c).trim()!==''));if(!filled.length)return;
-  const h=headerOf(row);if(h){H=h;fmtName=h.setcols.length?'serie w kolumnach':h.scheme!=null?'schemat serie × powtórzenia':h.sets!=null?'liczba serii i powtórzeń':'jedna seria w wierszu';return}
+  const h=headerOf(row);if(h){H=h;bl=null;fmtName=h.dcols.length?'treningi w kolumnach':h.setcols.length?'serie w kolumnach':h.scheme!=null?'schemat serie × powtórzenia':h.sets!=null?'liczba serii i powtórzeń':'jedna seria w wierszu';return}
+  if(H&&H.dcols.length){
+   const nm=String(row[H.ex]??'').trim(),dc=j=>H.dcols.includes(j);
+   /* „Trening 1 | 23.11 | 14.12” – początek bloku: nazwa treningu i daty nad kolumnami */
+   if(!nm){const t=filled.filter(([c,j])=>!dc(j)&&typeof c==='string'&&/\p{L}/u.test(c)).map(([c])=>c.trim())[0];
+    if(t){H.colD={};bl=null;ctxW=t;H.dcols.forEach(j=>{const d=colDate(row[j]);if(d)H.colD[j]=d})}
+    else if(filled.every(([c,j])=>dc(j)&&colDate(c)))filled.forEach(([c,j])=>H.colD[j]=colDate(c));else skip.push({i,why:'brak nazwy ćwiczenia'});return}
+   /* ciężar wpisany w nazwie („Russian Swing 10kg (20/20/20)”) */
+   const nw=nm.match(/\s*[-–(]?\s*(\d+(?:[.,]\d+)?)\s*kg\b.*$/i),ex=nw&&nw.index>2?nm.slice(0,nw.index).trim():nm,w0=nw&&nw.index>2?+nw[1].replace(',','.'):null;
+   const wk=ctxW||shW||'Trening',link=rowLink(sh,H,row,i),rg=H.r!=null?rangeOf(row[H.r]):null,ns=H.sets!=null?numv(row[H.sets]):null,nt=[];
+   if(H.rir!=null&&row[H.rir]!=null&&row[H.rir]!=='')nt.push('RIR '+String(row[H.rir]).trim());
+   const it={ex,sets:ns,min:rg&&rg.min,max:rg&&rg.max,rest:H.rest!=null?restOf(row[H.rest]):null,note:nt,link};
+   H.dcols.forEach(j=>{const p=parseLog(row[j],w0);if(!p)return;const d=H.colD[j];if(!d){warn.push({i,ex,why:`„${p.raw}” – brak daty nad kolumną`});return}
+    if(!p.sets.length){warn.push({i,ex,why:`„${p.raw}” – brak powtórzeń, pominięte`});return}
+    if(p.cut)warn.push({i,ex,why:`„${p.raw}” – zapis urwany, wczytano ${p.sets.length} ${plf(p.sets.length,'serię','serie','serii')}`});
+    if(p.note&&!nt.includes(p.note))nt.push(p.note);if(p.sets.some(q=>q.k))it.k=1;
+    recs.push({date:d,workout:wk,ex,sets:p.sets,link})});
+   if(ns||rg){if(!bl){bl={name:wk,items:[]};plans.push(bl)}bl.items.push(it)}
+   if(link)vlinks.push({ex,link});return}
   /* wiersz z samą datą (i nazwą treningu) – początek bloku, np. „Poniedziałek 01.09.2025 – FBW A” */
   if(filled.length<=2&&(!H||H.date==null)){const d=filled.map(([c])=>toDate(c)).find(Boolean);
    if(d&&!filled.some(([c])=>parseSet(c)&&!toDate(c))){ctxD=d;ctxW=filled.map(([c])=>isDate(c)?'':workoutFromText(c)).filter(Boolean).join(' ')||null;return}}
@@ -2071,7 +2119,7 @@ function parseSheet(sh){
   const w=H.w!=null?wOf(row[H.w]):null;let sets=[];
   if(H.setcols.length)sets=H.setcols.map(j=>parseSet(row[j])).filter(Boolean).map(s=>s.w==null&&w!=null&&s.r!=null?{...s,w}:s);
   else if(H.scheme!=null){const sc=parseScheme(row[H.scheme]);if(sc)sets=Array.from({length:sc.sets},()=>sc.time?{t:sc.r,rmax:sc.rmax}:{w,r:sc.r,rmax:sc.rmax})}
-  else if(H.sets!=null&&H.r!=null){const n=numv(row[H.sets])||1,r=numv(row[H.r]);if(r!=null)sets=Array.from({length:Math.min(n,10)},()=>({w,r}))}
+  else if(H.sets!=null&&H.r!=null){const n=numv(row[H.sets])||1,g=rangeOf(row[H.r]);if(g)sets=Array.from({length:Math.min(n,10)},()=>({w,r:g.min,rmax:g.max}))}
   else{const r=H.r!=null?parseSet(row[H.r]):null,t=H.time!=null?parseSet(row[H.time]):null;
    if(r||t)sets=[{w,r:r&&r.r!=null?r.r:null,t:t?(t.t??t.r):r&&r.t!=null?r.t:null}]}
   const link=rowLink(sh,H,row,i);
@@ -2080,7 +2128,7 @@ function parseSheet(sh){
   const one=H.setcols.length===0&&H.scheme==null&&H.sets==null,L=one&&date?recs.find(r=>r.ex===ex&&r.date&&dKey(r.date)===dKey(date)&&r.workout===(wk||null)):one?recs[recs.length-1]:null;
   if(L&&L.ex===ex&&dKey(L.date)===dKey(date)&&L.workout===(wk||null)){L.sets.push(...sets);if(link)L.link=link}
   else recs.push({date,workout:wk||null,ex,sets,link})});
- return{name:sh.name,fmt:fmtName,recs,skip,vlinks}}
+ return{name:sh.name,fmt:fmtName,recs,skip,vlinks,plans,warn}}
 /* wklejony tekst, np. z Tekstu na żywo w Zdjęciach: „Przysiad 4x8 100kg”, „Wyciskanie 80x8, 80x8, 85x6” */
 function parseText(text){const recs=[],skip=[];let d=null,wk=null;
  text.split(/\r?\n/).forEach((ln,i)=>{const s=ln.trim();if(!s)return;const dd=toDate(s);
@@ -2099,7 +2147,11 @@ function parseText(text){const recs=[],skip=[];let d=null,wk=null;
  return{name:'Wklejony tekst',fmt:'tekst',recs,skip}}
 
 /* --- dopasowanie nazw do katalogu --- */
-const ALIAS=[[/bench|^wyciskanie( sztangi)?( lezac| na lawce( plaskiej| poziomej)?| w lezeniu.*poziom.*)?$|^klata$/,'Wyciskanie sztangi na ławce płaskiej'],
+/* na początku: nazwy z siłowni, które mają odpowiednik w katalogu pod inną nazwą; 'chk' = pokaż do sprawdzenia */
+const ALIAS=[[/wyciskanie.*ham+er/,'Wyciskanie na maszynie Hammer','ok'],[/^wznosy (boczne|bokiem).*siedz/,'Wznosy bokiem siedząc','ok'],[/^wznosy boczne/,'Wznosy bokiem'],
+ [/butterfly|pec ?deck/,'Rozpiętki na maszynie','ok'],[/(spiecia|brzuszki).*(ham+er|maszyn)/,'Spięcia brzucha na maszynie','ok'],[/(russian|kettlebell|kb) swing|^swing/,'Swing kettlebell','ok'],
+ [/^(przy|s)ciaganie z gory.*maszyn/,'Ściąganie na maszynie (pulldown)','chk'],[/^pompki odwrotne/,'Pompki w podporze tyłem','ok'],[/kolan.* do klatki.*(stojak|podpor|poreczach)/,'Unoszenie nóg w podporze','chk'],
+ [/^(przy|s)ciaganie.*wyciag\w* doln/,'Przyciąganie linki wyciągu dolnego siedząc'],[/^hiperext|^hyperext|^hiperekst/,'Hiperekstensje na ławce 45°'],[/bench|^wyciskanie( sztangi)?( lezac| na lawce( plaskiej| poziomej)?| w lezeniu.*poziom.*)?$|^klata$/,'Wyciskanie sztangi na ławce płaskiej'],
  [/wyciskanie hantli.*(skos|skosnej)|incline dumbbell/,'Wyciskanie hantli na skosie 30°'],[/wyciskanie( sztangi)?.*(skos|skosnej)|incline/,'Wyciskanie sztangi na skosie (głową w górę)'],
  [/\bohp\b|zolniersk|overhead press|military|wyciskanie( sztangi)? nad glowe/,'Wyciskanie sztangi nad głowę (żołnierskie)'],[/rumunsk|\brdl\b|romanian/,'Martwy ciąg rumuński'],
  [/prostych nogach|stiff/,'Martwy ciąg na prostych nogach'],[/^martwy( ciag)?$|^deadlift$/,'Martwy ciąg'],[/^przysiad(y)?( ze sztanga)?( na barkach)?$|^(back )?squat$/,'Przysiady ze sztangą na barkach'],
@@ -2118,28 +2170,31 @@ const stems=s=>new Set(nrm(s).split(' ').filter(w=>w.length>2&&!['na','ze','do',
 const MOVES=['wycis','ugina','prost','wiosl','przys','martw','podci','sciag','wznos','pompk','wspie','rozpi','unosz','wykro','brzus','spiec','odwod','przyw','szrug'];
 const moveOf=s=>{const w=nrm(s).split(' ')[0]||'';const m=w.slice(0,5);return MOVES.includes(m)?m:null};
 const sameMove=(a,b)=>{const x=moveOf(a),y=moveOf(b);return!x||!y||x===y};
-function matchEx(raw){const n=nrm(raw),A=allEx();
+/* słowa, które oznaczają inną wersję ćwiczenia: gdy nie ma ich w nazwie z katalogu, zostawiamy własną nazwę (z partią z katalogu) */
+const VARS=['kleku','klecz','bosu','trx','okrez','piono','stance','pochy','wypro','szero','wasko','waski','jedno','defic','pauz'];
+const otherVar=(raw,name)=>{const a=nrm(raw),b=nrm(name);return VARS.some(v=>a.includes(v)&&!b.includes(v))};
+function matchEx(raw){const n=nrm(raw),A=allEx(),own=part=>({name:raw.trim(),part:part||guessPart({name:raw}),unit:null,how:'new'});
  const ex=A.find(e=>nrm(e.name)===n);if(ex)return{...ex,how:'exact'};
- for(const[re,name]of ALIAS)if(re.test(n)&&sameMove(raw,name)){const e=A.find(x=>x.name===name);if(e)return{...e,how:'alias'}}
+ for(const[re,name,sure]of ALIAS)if(re.test(n)&&(sure||sameMove(raw,name))){const e=A.find(x=>x.name===name);if(e)return!sure&&otherVar(raw,name)?own(e.part):{...e,how:sure==='chk'?'fuzzy':'alias'}}
  const S=stems(raw);let best=null,bs=0;for(const e of A){if(!sameMove(raw,e.name))continue;const T=stems(e.name);let c=0;S.forEach(x=>{if(T.has(x))c++});const sc=2*c/(S.size+T.size||1);if(sc>bs){bs=sc;best=e}}
- if(best&&bs>=0.6)return{...best,how:'fuzzy'};
- return{name:raw.trim(),part:guessPart({name:raw}),unit:null,how:'new'}}
+ if(best&&bs>=0.6)return otherVar(raw,best.name)?own(best.part):{...best,how:'fuzzy'};
+ return own()}
 
 /* --- budowanie historii i planu --- */
 const median=a=>{const s=[...a].sort((x,y)=>x-y);return s.length?s[Math.floor(s.length/2)]:null};
 function impAnalyze(res){
- const recs=res.flatMap(r=>r.recs),M={},L={};
+ const recs=res.flatMap(r=>r.recs),plans=res.flatMap(r=>r.plans||[]),M={},L={};
  [...recs,...res.flatMap(r=>r.vlinks||[])].forEach(r=>{if(r.link)L[r.ex]=r.link});
- [...new Set([...recs.map(r=>r.ex),...Object.keys(L)])].forEach(raw=>{M[raw]=matchEx(raw)});
- return{res,recs,M,L}}
+ [...new Set([...plans.flatMap(p=>p.items.map(x=>x.ex)),...recs.map(r=>r.ex),...Object.keys(L)])].forEach(raw=>{M[raw]=matchEx(raw)});
+ return{res,recs,plans,M,L}}
 function impBuild(I){
  const fin=raw=>{const m=I.M[raw];return m};
  /* jednostka ćwiczenia: z katalogu, albo z danych (ciężar → kg, sekundy → czas) */
  const unitOf=raw=>{const m=fin(raw),ss=I.recs.filter(r=>r.ex===raw).flatMap(r=>r.sets);
-  if(m.unit&&m.how!=='new')return m.unit;if(!ss.length)return'kg';if(ss.some(s=>s.t!=null&&s.r==null))return'time';return ss.some(s=>s.w)?'kg':'reps'};
+  if(m.unit&&m.how!=='new')return m.unit==='reps'&&ss.some(s=>s.w)?'kg':m.unit;if(!ss.length)return'kg';if(ss.some(s=>s.t!=null&&s.r==null))return'time';return ss.some(s=>s.w)?'kg':'reps'};
  const U={};Object.keys(I.M).forEach(raw=>U[raw]=unitOf(raw));
  const exId=name=>{for(const w of db.plan)for(const e of w.ex)if(e.name===name)return e.id;return'imp_'+nrm(name).replace(/ /g,'_')};
- const toSet=(s,u)=>u==='time'?{w:null,r:s.t??s.r}:u==='reps'?{w:null,r:s.r??s.t}:{w:s.w??0,r:s.r??s.t};
+ const toSet=(s,u)=>u==='time'?{w:null,r:s.t??s.r}:u==='reps'?{w:null,r:s.r??s.t}:{w:(s.w??0)*(I.dbl&&s.k||1),r:s.r??s.t};
  /* treningi z datą → historia; grupujemy po dniu i nazwie treningu */
  const G=new Map();I.recs.filter(r=>r.date).forEach(r=>{const k=dKey(r.date)+'|'+(r.workout||'');if(!G.has(k))G.set(k,{date:r.date,workout:r.workout,items:[]});G.get(k).items.push(r)});
  let sess=[...G.values()].sort((a,b)=>a.date-b.date);
@@ -2160,6 +2215,12 @@ function impBuild(I){
    const e={id:exId(n),name:n,part:m.part,unit:u,sets:Math.min(10,Math.max(1,median(its.map(r=>r.sets.length))||3)),min:Math.max(1,Math.round(mn)),max:Math.max(1,Math.round(mx))};autoVid(e);
    const lk=raws.map(r=>(I.L||{})[r]).filter(Boolean).pop();if(lk)e.video=lk;return e});
   return{name,ex,n:list.filter(l=>l.date).length}}).filter(w=>w.ex.length);
+ /* plik ma gotowy plan (serie, zakres, przerwa) – bierzemy go wprost, a nie z historii */
+ const seen={};(I.plans||[]).forEach(p=>{const ex=[];p.items.forEach(x=>{const m=fin(x.ex),u=U[x.ex];if(ex.some(e=>e.name===m.name))return;
+   const mn=Math.max(1,Math.round(x.min||8)),e={id:exId(m.name),name:m.name,part:m.part,unit:u,sets:Math.min(10,Math.max(1,x.sets||3)),min:mn,max:Math.max(mn,Math.round(x.max||x.min||12))};
+   if(x.rest)e.rest=x.rest;const nt=[...x.note,...(x.k&&!I.dbl&&u==='kg'?['ciężar jednej strony (×2)']:[])].join(' · ');if(nt)e.note=nt;autoVid(e);if(x.link)e.video=x.link;ex.push(e)});
+  const o=plan.find(w=>w.name===p.name),n=sess.filter(s=>s.workout===p.name).length;if(o&&!seen[p.name])o.ex=ex;else plan.push({name:p.name,ex,n});seen[p.name]=1});
+ if((I.plans||[]).length){const or=I.plans.map(p=>p.name);plan.sort((a,b)=>(or.indexOf(a.name)+1||99)-(or.indexOf(b.name)+1||99))}
  return{sess,plan,U,exId,toSet}}
 function impApply(I,opt){
  const B=impBuild(I),fin=raw=>I.M[raw];
@@ -2189,7 +2250,7 @@ async function impFile(inp){const f=inp.files&&inp.files[0];if(!f)return;imp.ste
   if(/\.csv$|\.txt$/i.test(f.name))sheets=readCsv(new TextDecoder().decode(buf));else sheets=await readXlsx(buf);
   impDone(sheets.map(parseSheet),f.name)}catch(e){imp.step='pick';imp.err=e.message||'Nie udało się odczytać pliku.';render()}}
 function impText(){const t=($('#impTa')||{}).value||'';if(!t.trim()){note('Wklej najpierw tekst z treningami.');return}impDone([parseText(t)],'Wklejony tekst')}
-function impDone(res,file){const I=impAnalyze(res),ok=I.recs.length||Object.keys(I.L).length;imp={...imp,step:ok?'review':'pick',file,I,opt:{hist:true,plan:true,vid:true},err:ok?'':'Nie znalazłem w pliku ćwiczeń z seriami. Sprawdź, czy kolumny mają nagłówki, np. Data, Ćwiczenie, Ciężar, Powtórzenia.'};render();window.scrollTo(0,0)}
+function impDone(res,file){const I=impAnalyze(res),ok=I.recs.length||I.plans.length||Object.keys(I.L).length;imp={...imp,step:ok?'review':'pick',file,I,opt:{hist:true,plan:true,vid:true},err:ok?'':'Nie znalazłem w pliku ćwiczeń z seriami. Sprawdź, czy kolumny mają nagłówki, np. Data, Ćwiczenie, Ciężar, Powtórzenia.'};render();window.scrollTo(0,0)}
 function impMatch(raw,v){const m=imp.I.M[raw];if(v==='__new')imp.I.M[raw]={name:raw.trim(),part:m.part&&m.how==='new'?m.part:guessPart({name:raw}),unit:null,how:'new'};
  else{const e=allEx().find(x=>x.name===v);if(e)imp.I.M[raw]={...e,how:'user'}}render()}
 function impPart(raw,k){imp.I.M[raw].part=k;render()}
@@ -2213,6 +2274,7 @@ function vImport(){
   <li><b>Jedno ćwiczenie w wierszu:</b> Data · Ćwiczenie · Serie x powt. (np. 4x8) · Ciężar</li>
   <li><b>Serie w kolumnach:</b> Ćwiczenie · Seria 1 · Seria 2… z wpisami „80x8”, „8” albo „45 s”</li>
   <li><b>Zeszyt:</b> wiersz z datą i nazwą treningu (np. „Pon 03.03.2025 – FBW A”), pod nim ćwiczenia</li>
+  <li><b>Treningi w kolumnach:</b> Ćwiczenie · Serie · Powtórzenia, a dalej kolumny z datami i wpisami „60kg (8/8/8)” albo „2x20kg (12/12/12)”. RIR trafia do notatki, a odpoczynek do przerwy.</li>
   <li>Każdy arkusz może być innym treningiem (nazwa arkusza = nazwa treningu). Nagłówki po polsku lub angielsku.</li></ul></details>`}
  if(imp.step==='done'){const r=imp.r;return`<h1>Gotowe!</h1><div class="card" style="text-align:center;padding:24px"><div class="upd-ic">✓</div>
   <div class="ex-h" style="margin-top:8px">Zaimportowano z: ${esc(imp.file)}</div>
@@ -2220,22 +2282,24 @@ function vImport(){
   ${r.nPlan?`<button class="btn" onclick="imp=null;go('plan')">Zobacz plan</button>`:''}${r.nSess?`<button class="btn ${r.nPlan?'sec':''}" onclick="imp=null;go('history')">Zobacz postępy</button>`:''}
   <div class="mut" style="font-size:var(--f-s);margin-top:12px;text-align:center">Coś nie tak? Import cofniesz w Ustawieniach → „Cofnij ostatni import”.</div>`}
  /* podgląd */
- const I=imp.I,B=impBuild(I),ds=B.sess.map(s=>s.date),raws=Object.keys(I.M),nSets=I.recs.reduce((a,r)=>a+r.sets.length,0),skips=I.res.flatMap(r=>r.skip.map(s=>({...s,sh:r.name})));
+ const I=imp.I,B=impBuild(I),ds=B.sess.map(s=>s.date),raws=Object.keys(I.M),nSets=I.recs.reduce((a,r)=>a+r.sets.length,0),skips=I.res.flatMap(r=>r.skip.map(s=>({...s,sh:r.name}))),warns=I.res.flatMap(r=>r.warn||[]);
  const cnt=raw=>I.recs.filter(r=>r.ex===raw).length,how={exact:['✓','ok'],alias:['✓','ok'],user:['✓','ok'],fuzzy:['?','chk'],new:['★','new']};
  const opts=sel=>PARTS.filter(p=>exList(p.k).length).map(p=>`<optgroup label="${esc(p.l)}">${exList(p.k).map(r=>`<option ${exName(r)===sel?'selected':''}>${esc(exName(r))}</option>`).join('')}</optgroup>`).join('');
  const dr=ds.length?`${ds[0].toLocaleDateString('pl-PL',{day:'numeric',month:'short',year:'numeric'})} – ${ds[ds.length-1].toLocaleDateString('pl-PL',{day:'numeric',month:'short',year:'numeric'})}`:'';
  let h=`<button class="back" onclick="imp={step:'pick',from:imp.from};render()">‹ Inny plik</button><h1>Podgląd importu</h1>
  <div class="card"><div class="ex-h">${esc(imp.file)}</div>
- ${I.res.filter(r=>r.recs.length).map(r=>`<div class="mut" style="font-size:var(--f-s)">• ${esc(r.name)}: ${r.recs.length} ${plf(r.recs.length,'wpis','wpisy','wpisów')}${r.fmt?' ('+esc(r.fmt)+')':''}</div>`).join('')}
- ${I.res.filter(r=>!r.recs.length).length?`<div class="mut" style="font-size:var(--f-s)">• Pominięte arkusze: ${esc(I.res.filter(r=>!r.recs.length).map(r=>r.name).join(', '))} (brak treningów)</div>`:''}
+ ${I.res.filter(r=>r.recs.length||(r.plans||[]).length).map(r=>`<div class="mut" style="font-size:var(--f-s)">• ${esc(r.name)}: ${r.recs.length} ${plf(r.recs.length,'wpis','wpisy','wpisów')}${r.fmt?' ('+esc(r.fmt)+')':''}</div>`).join('')}
+ ${I.res.filter(r=>!r.recs.length&&!(r.plans||[]).length).length?`<div class="mut" style="font-size:var(--f-s)">• Pominięte arkusze: ${esc(I.res.filter(r=>!r.recs.length&&!(r.plans||[]).length).map(r=>r.name).join(', '))} (brak treningów)</div>`:''}
  <div class="stat" style="margin-top:10px"><div><b>${B.sess.length}</b><span class="mut">${plf(B.sess.length,'trening','treningi','treningów')}</span></div><div><b>${new Set(raws.map(r=>I.M[r].name)).size}</b><span class="mut">ćwiczeń</span></div><div><b>${nSets}</b><span class="mut">${plf(nSets,'seria','serie','serii')}</span></div></div>
  ${dr?`<div class="mut" style="font-size:var(--f-s);margin-top:6px;text-align:center">${dr}</div>`:''}
- ${skips.length?`<details style="margin-top:8px"><summary class="mut" style="font-size:var(--f-s)">Pominięto ${skips.length} ${plf(skips.length,'wiersz','wiersze','wierszy')} – pokaż</summary><div class="mut" style="font-size:var(--f-xs)">${skips.slice(0,30).map(s=>`${esc(s.sh)}, wiersz ${s.i+1}: ${s.why}`).join('<br>')}</div></details>`:''}</div>
+ ${skips.length?`<details style="margin-top:8px"><summary class="mut" style="font-size:var(--f-s)">Pominięto ${skips.length} ${plf(skips.length,'wiersz','wiersze','wierszy')} – pokaż</summary><div class="mut" style="font-size:var(--f-xs)">${skips.slice(0,30).map(s=>`${esc(s.sh)}, wiersz ${s.i+1}: ${s.why}`).join('<br>')}</div></details>`:''}
+ ${warns.length?`<div class="imp-warn"><b>Sprawdź w pliku – ${warns.length} ${plf(warns.length,'wpis','wpisy','wpisów')}</b>${warns.slice(0,30).map(x=>`<span>${esc(x.ex)}: ${esc(x.why)}</span>`).join('')}</div>`:''}</div>
  <h2>Ćwiczenia</h2><div class="mut" style="font-size:var(--f-s);margin:-4px 2px 6px">✓ rozpoznane · ? sprawdź dopasowanie · ★ nowe (dodane jako własne). Dotknij listy, żeby zmienić.</div>
- <div class="card" style="padding:4px 14px">${raws.map(raw=>{const m=I.M[raw],[ic,c]=how[m.how];return`<div class="imp-ex"><div class="row"><span class="imp-b ${c}">${ic}</span><span class="sp"><b>${esc(raw)}</b><small class="mut"> · ${cnt(raw)?cnt(raw)+'×':'tylko link'}</small>${(I.L||{})[raw]?'<small style="color:var(--acc);display:block">'+ico('link')+' link do filmu</small>':''}</span></div>
+ <div class="card" style="padding:4px 14px">${raws.map(raw=>{const m=I.M[raw],[ic,c]=how[m.how];return`<div class="imp-ex"><div class="row"><span class="imp-b ${c}">${ic}</span><span class="sp"><b>${esc(raw)}</b><small class="mut"> · ${cnt(raw)?cnt(raw)+'×':I.plans.some(p=>p.items.some(x=>x.ex===raw))?'tylko w planie':'tylko link'}</small>${(I.L||{})[raw]?'<small style="color:var(--acc);display:block">'+ico('link')+' link do filmu</small>':''}</span></div>
   <select onchange="impMatch(${esc(JSON.stringify(raw))},this.value)"><option value="__new" ${m.how==='new'?'selected':''}>★ Zostaw jako własne: ${esc(raw)}</option>${opts(m.how==='new'?'':m.name)}</select>
   ${m.how==='new'?`<div class="row imp-part"><span class="mut">Partia:</span><select class="sp" onchange="impPart(${esc(JSON.stringify(raw))},this.value)">${PARTS.filter(p=>p.k!=='dom').map(p=>`<option value="${p.k}" ${p.k===m.part?'selected':''}>${esc(p.l)}</option>`).join('')}</select></div>${m.part==='inne'?`<div class="mut imp-hint">Nie rozpoznałem partii – wybierz ją, żeby ćwiczenie było na właściwej liście.</div>`:''}`:''}</div>`}).join('')}</div>
  <h2>Co zaimportować</h2><div class="card">
+ ${I.recs.some(r=>r.sets.some(q=>q.k))?`<label class="imp-chk"><input type="checkbox" ${I.dbl?'checked':''} onchange="imp.I.dbl=this.checked;render()"><span><b>Licz „2x20 kg” jako 40 kg</b><small class="mut">Bez zaznaczenia zapisze się 20 kg, czyli ciężar jednej hantli lub strony.</small></span></label>`:''}
  ${Object.keys(I.L||{}).length?`<label class="imp-chk"><input type="checkbox" ${imp.opt.vid?'checked':''} onchange="imp.opt.vid=this.checked"><span><b>Linki do filmów – ${Object.keys(I.L).length}</b><small class="mut">Ćwiczenia z linkiem w pliku dostaną ten film w Twoim planie (obecny link zostanie zastąpiony).</small></span></label>`:''}
  <label class="imp-chk"><input type="checkbox" ${imp.opt.hist&&B.sess.length?'checked':''} ${B.sess.length?'':'disabled'} onchange="imp.opt.hist=this.checked"><span><b>Historia – ${B.sess.length} ${plf(B.sess.length,'trening','treningi','treningów')}</b><small class="mut">${B.sess.length?'Wykresy postępów i „Ostatni trening” przy ćwiczeniach.':'W pliku nie ma dat – można zbudować tylko plan.'}</small></span></label>
  <label class="imp-chk"><input type="checkbox" ${imp.opt.plan?'checked':''} onchange="imp.opt.plan=this.checked"><span><b>Plan – ${B.plan.length} ${plf(B.plan.length,'trening','treningi','treningów')}</b><small class="mut">Nowe kafelki w Planie z ćwiczeniami, seriami i zakresami powtórzeń.</small></span></label>
@@ -2407,8 +2471,9 @@ async function prevUndo(){let b,d;try{b=JSON.parse(localStorage.getItem(KEY_PREV
 
 /* ---------- WERSJA I OKIENKO PO AKTUALIZACJI ----------
  Przy każdym wgraniu poprawek: podnieś APP_VERSION i dopisz zmiany na początku CHANGES. */
-const APP_VERSION='1.39';
+const APP_VERSION='1.40';
 const CHANGES=[
+ {v:'1.40',d:'2026-12-30',items:['Import z Excela rozumie plan, w którym każdy trening ma swoją kolumnę z datą, a wpisy wyglądają jak „60kg (8/8/8)”.','Import lepiej rozpoznaje nazwy ćwiczeń i pokazuje wpisy, które warto sprawdzić.']},
  {v:'1.39',d:'2026-12-28',items:['Ustawienia → Prywatność: gdzie są Twoje dane, z czym łączy się aplikacja i jak wszystko usunąć.','„Zresetuj aplikację” usuwa też połączenie ze Spotify.']},
  {v:'1.38',d:'2026-12-28',items:['Spotify: Play nie wychodzi z Treningu i nie pokazuje okienka. Aplikacja dłużej próbuje włączyć muzykę na telefonie, a Spotify otwiera tylko z osobnego przycisku.']},
  {v:'1.37',d:'2026-12-28',items:['Spotify: Play najpierw próbuje włączyć muzykę na telefonie bez wychodzenia z Treningu. Aplikację Spotify otwiera dopiero, gdy to się nie uda.']},
